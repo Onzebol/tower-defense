@@ -1,5 +1,6 @@
 import type { Enemy, Game } from '../core/game';
 import type { Point } from '../core/map';
+import type { Cell } from '../core/types';
 import { colorFor, drawOrder, healthBar, initial } from './shapes';
 import { fitView, toScreen, type View } from './view';
 
@@ -20,6 +21,8 @@ const SIZE = { tower: 0.76, enemy: 0.3, goal: 0.52, prop: 0.34, projectile: 0.09
 export interface RenderOptions {
   /** Círculo de alcance: su centro y su radio, en casillas. */
   range?: Point & { range: number };
+  /** Torre que se está colocando. Sin `cell` solo se señalan las casillas libres. */
+  placing?: { towerId: string; cell: Cell | null; valid: boolean };
 }
 
 /** Algo que se pinta de pie sobre el mapa, en el orden que toque. */
@@ -63,11 +66,12 @@ export class Renderer {
     this.background = null;
   }
 
-  render({ range }: RenderOptions = {}): void {
+  render({ range, placing }: RenderOptions = {}): void {
     const { ctx, game, view } = this;
     if (!view || view.width === 0 || view.height === 0) return;
     this.background ??= this.paintBackground(view);
     ctx.drawImage(this.background, 0, 0);
+    if (placing) this.paintCells(placing.cell, placing.valid, view);
 
     const standing: Standing[] = [...this.scenery];
     for (const { x, y, defId, def } of game.towers) {
@@ -86,6 +90,34 @@ export class Renderer {
     // Encima de todo, para que ningún vecino las tape.
     for (const enemy of game.enemies) this.paintHealth(enemy, view);
     if (range) this.paintRange(range, view);
+    if (placing?.cell && placing.valid) this.paintPreview(placing.towerId, placing.cell, view);
+  }
+
+  private paintCells(chosen: Cell | null, valid: boolean, view: View): void {
+    const { map } = this.game;
+    const inset = view.cell * 0.08;
+    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    for (let row = 0; row < map.rows; row++) {
+      for (let col = 0; col < map.cols; col++) {
+        if (!map.cell(col, row)?.buildable || this.game.towerAt(col, row)) continue;
+        const { x, y } = toScreen(view, col, row);
+        this.ctx.fillRect(x + inset, y + inset, view.cell - inset * 2, view.cell - inset * 2);
+      }
+    }
+    if (!chosen) return;
+    const { x, y } = toScreen(view, ...chosen);
+    this.ctx.fillStyle = valid ? 'rgba(255, 255, 255, 0.4)' : 'rgba(225, 50, 40, 0.55)';
+    this.ctx.fillRect(x, y, view.cell, view.cell);
+  }
+
+  private paintPreview(towerId: string, [col, row]: Cell, view: View): void {
+    const def = this.game.def.towers[towerId];
+    if (!def) return;
+    const center = { x: col + 0.5, y: row + 0.5 };
+    this.paintRange({ ...center, range: def.range }, view);
+    this.ctx.globalAlpha = 0.75;
+    this.paintTower(toScreen(view, center.x, center.y), towerId, def.name);
+    this.ctx.globalAlpha = 1;
   }
 
   private props(): Standing[] {

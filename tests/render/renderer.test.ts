@@ -118,6 +118,22 @@ describe('Renderer', () => {
     expect(canvas.calls.filter((call) => call.name === 'arc').map((call) => call.args.slice(0, 3))).toEqual([[250, 50, 200]]);
   });
 
+  it('al colocar enseña las casillas libres y, sobre la elegida, la torre con su alcance', () => {
+    const { game, canvas, renderer } = setup();
+    renderer.resize(800, 400);
+    game.build('torre', 2, 0);
+    const draw = (cell: [number, number] | null, valid = true) => {
+      canvas.calls.length = 0;
+      renderer.render({ placing: { towerId: 'torre', cell, valid } });
+      return { towers: canvas.texts().filter((text) => text === 'T').length, ranges: canvas.count('arc'), cells: canvas.count('fillRect') };
+    };
+    // 32 casillas menos 17 de camino, 2 adornos y 1 torre.
+    expect(draw(null)).toEqual({ towers: 1, ranges: 0, cells: 12 });
+    expect(draw([4, 0])).toEqual({ towers: 2, ranges: 1, cells: 13 });
+    // Si no vale, la casilla se marca pero no hay vista previa.
+    expect(draw([3, 1], false)).toEqual({ towers: 1, ranges: 0, cells: 13 });
+  });
+
   it('el fondo se pinta una vez y se rehace solo al cambiar de tamaño', () => {
     const { renderer, backgrounds } = setup();
     renderer.resize(800, 400);
