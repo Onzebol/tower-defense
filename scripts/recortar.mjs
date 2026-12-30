@@ -11,7 +11,7 @@ const RIM = 3;
 /** Un dibujo con menos de esta parte de los píxeles del mayor es una mota. */
 const SPECK = 0.005;
 
-export function removeBackground({ width, height, data }, { tolerance = TOLERANCE } = {}) {
+export function removeBackground({ width, height, data }, { tolerance = TOLERANCE, interior = false } = {}) {
   const background = backgroundColor({ width, height, data }, tolerance);
   const isBackground = (i) =>
     Math.hypot(data[i * 4] - background[0], data[i * 4 + 1] - background[1], data[i * 4 + 2] - background[2]) <= tolerance;
@@ -47,6 +47,13 @@ export function removeBackground({ width, height, data }, { tolerance = TOLERANC
       }
     }
     front = reached;
+  }
+  if (interior) {
+    for (let i = 0; i < depth.length; i++) {
+      if (depth[i] !== 255) continue;
+      if (isBackground(i)) clean.fill(0, i * 4, i * 4 + 4);
+      else unmix(clean, i * 4, background, tint(clean.subarray(i * 4, i * 4 + 3)), 0, full);
+    }
   }
   return { width, height, data: clean };
 }

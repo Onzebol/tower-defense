@@ -1,7 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { greedy, passive, playLevel } from '../../src/engine/core/bot';
 import type { GameDefinition } from '../../src/engine/core/types';
+import { imageFiles, validateArt, type ArtPack } from '../../src/engine/render/art';
 import { validateGame } from '../../src/engine/core/validate';
 
 const folder = new URL('../../public/games/', import.meta.url);
@@ -17,6 +18,25 @@ it.each(ids)('el game.json de «%s» pasa la validación y su id es el de la car
 it('el índice, que es lo que lee el menú, tiene todos los juegos de la carpeta', () => {
   const index = JSON.parse(readFileSync(new URL('index.json', folder), 'utf8'));
   expect(index.games.map((game: { id: string }) => game.id).sort()).toEqual([...ids].sort());
+});
+
+const index: { games: { id: string; art?: string[] }[] } = JSON.parse(readFileSync(new URL('index.json', folder), 'utf8'));
+const packs = index.games.flatMap(({ id, art = [] }) => art.map((pack) => [id, pack] as const));
+const loadPack = (game: string, pack: string): ArtPack =>
+  JSON.parse(readFileSync(new URL(`${game}/art/${pack}/art.json`, folder), 'utf8'));
+
+it.each(packs)('el paquete de arte de «%s» «%s» es válido y tiene todas sus imágenes', (game, id) => {
+  const pack = loadPack(game, id);
+  expect(validateArt(pack, load(game))).toEqual([]);
+  expect(pack.id).toBe(id);
+  const missing = [...imageFiles(pack)].filter((file) => !existsSync(new URL(`${game}/art/${id}/${file}`, folder)));
+  expect(missing).toEqual([]);
+});
+
+it('en «Almenas», el paquete «dibujos» tiene todas las torres y la meta', () => {
+  const pack = loadPack('almenas', 'dibujos');
+  expect(Object.keys(pack.towers ?? {}).sort()).toEqual(Object.keys(load('almenas').towers).sort());
+  expect(pack.goal?.image).toBeDefined();
 });
 
 describe('Almenas: la dificultad sube poco a poco', () => {
