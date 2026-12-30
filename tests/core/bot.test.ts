@@ -96,3 +96,32 @@ it('greedy prefiere la torre que más daño da por lo que cuesta', () => {
   expect(game.towers.map((tower) => tower.defId)).toEqual(['buena', 'buena']);
   expect(game.phase).toBe('wave');
 });
+
+it('greedy cuenta el camino que cubriría cada torre, no solo lo que pega', () => {
+  const def = toy(10);
+  const corta = { ...def.towers.arco!, range: 1.2 };
+  // Pega un poco menos por lo que cuesta, pero alcanza mucho más camino.
+  const larga = { ...def.towers.arco!, range: 3, attack: { damage: 4 } };
+  def.towers = { corta, larga };
+  const game = new Game(def, 'uno');
+  greedy()(game);
+  expect(game.towers[0]?.defId).toBe('larga');
+});
+
+it('greedy ahorra para la torre que más rinde, pero no antes de la primera oleada', () => {
+  const def = toy(10);
+  const barata = { ...def.towers.arco!, attack: { damage: 2 } };
+  const buena = { ...def.towers.arco!, cost: 150, attack: { damage: 40 } };
+  def.towers = { barata, buena };
+  const game = new Game(def, 'uno');
+  const play = greedy();
+  play(game);
+  expect(game.towers.map((tower) => tower.defId)).toEqual(['barata', 'barata']);
+  expect(game.phase).toBe('wave');
+  game.money = 149;
+  play(game);
+  expect(game.towers).toHaveLength(2);
+  game.money = 150;
+  play(game);
+  expect(game.towers.map((tower) => tower.defId)).toEqual(['barata', 'barata', 'buena']);
+});
