@@ -1,0 +1,22 @@
+# Herramientas
+
+## `preparar-imagenes.mjs`
+
+Convierte una hoja de dibujos sobre fondo liso, como las que pide [`docs/arte/encargo-agy.md`](../docs/arte/encargo-agy.md), en dibujos sueltos con transparencia, listos para un paquete de arte. Lee PNG, JPG y WebP, y guarda PNG.
+
+```sh
+node scripts/preparar-imagenes.mjs arte-original/almenas/torres.png \
+  --salida public/games/almenas/art/dibujos \
+  --nombres arqueros,ballesta,mago,bombarda,escarcha,castillo
+```
+
+Los nombres van en orden de lectura: por filas, de izquierda a derecha. Con `-` se salta un dibujo. Si no hay tantos dibujos como nombres, no guarda nada y dice qué ha encontrado.
+
+| Opción | Por defecto | Para qué |
+|---|---|---|
+| `--hoja` | — | No recorta: guarda la hoja sin fondo y escribe el `frame` de cada dibujo, para copiarlo en `art.json` |
+| `--margen` | 4 | Píxeles transparentes alrededor de cada recorte |
+| `--tolerancia` | 60 | Cuánto puede variar el color del fondo. Súbela si quedan restos; bájala si se come el dibujo |
+| `--union` | 3 % de la hoja | Distancia máxima entre las piezas de un mismo dibujo, como un orbe flotando sobre su torre |
+
+El fondo tiene que ser verde o magenta puros. Solo se quita lo que se alcanza desde el borde de la hoja: un hueco cerrado, como el de un arco con su cuerda, conserva el color del fondo y hay que limpiarlo a mano.
