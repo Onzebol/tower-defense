@@ -64,18 +64,19 @@ describe('loadGames', () => {
 
   it('carga los juegos del índice, en su orden', async () => {
     const read = files({
-      'games/index.json': { games: ['otro', 'bueno'] },
+      'games/index.json': { games: [{ id: 'otro', art: ['dibujos', 'militar'] }, { id: 'bueno' }] },
       'games/bueno/game.json': valid,
       'games/otro/game.json': { ...valid, id: 'otro' },
     });
-    const { games, failures } = await loadGames(read);
+    const { games, art, failures } = await loadGames(read);
     expect(games.map((game) => game.id)).toEqual(['otro', 'bueno']);
+    expect(art).toEqual({ otro: ['dibujos', 'militar'], bueno: [] });
     expect(failures).toEqual([]);
   });
 
   it('un game.json con errores da la lista de problemas, no una excepción', async () => {
     const read = files({
-      'games/index.json': { games: ['malo', 'bueno'] },
+      'games/index.json': { games: [{ id: 'malo' }, { id: 'bueno' }] },
       'games/malo/game.json': { ...valid, name: '', rules: null },
       'games/bueno/game.json': valid,
     });
@@ -87,19 +88,19 @@ describe('loadGames', () => {
   });
 
   it('un juego que no se puede descargar no impide cargar los demás', async () => {
-    const read = files({ 'games/index.json': { games: ['perdido', 'bueno'] }, 'games/bueno/game.json': valid });
+    const read = files({ 'games/index.json': { games: [{ id: 'perdido' }, { id: 'bueno' }] }, 'games/bueno/game.json': valid });
     const { games, failures } = await loadGames(read);
     expect(games).toEqual([valid]);
     expect(failures).toEqual([{ id: 'perdido', problems: ['No se ha podido cargar games/perdido/game.json (404).'] }]);
   });
 
   it('el id del juego debe ser el de su carpeta: es el que va en la URL', async () => {
-    const read = files({ 'games/index.json': { games: ['uno'] }, 'games/uno/game.json': valid });
+    const read = files({ 'games/index.json': { games: [{ id: 'uno' }] }, 'games/uno/game.json': valid });
     expect((await loadGames(read)).failures).toEqual([{ id: 'uno', problems: ['id: debe ser «uno», como su carpeta.'] }]);
   });
 
   it('avisa si el índice falta o está mal escrito', async () => {
-    for (const read of [files({}), files({ 'games/index.json': null }), files({ 'games/index.json': { games: [3] } })]) {
+    for (const read of [files({}), files({ 'games/index.json': null }), files({ 'games/index.json': { games: [3] } }), files({ 'games/index.json': { games: [{ id: 'a', art: 'x' }] } })]) {
       const { games, failures } = await loadGames(read);
       expect(games).toEqual([]);
       expect(failures.map((failure) => failure.id)).toEqual(['index.json']);
