@@ -2,11 +2,12 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import sharp from 'sharp';
-import { crop, findDrawings, removeBackground } from './recortar.mjs';
+import { crop, findDrawings, joinFrames, removeBackground } from './recortar.mjs';
 
 const USAGE = `Uso: node scripts/preparar-imagenes.mjs <hoja> --salida <carpeta> --nombres a,b,c
 
   --nombres     Nombre de cada dibujo, en orden de lectura. Con «-» se salta uno.
+                Un nombre repetido une esos dibujos en una tira de fotogramas.
   --hoja        No recorta: guarda la hoja entera sin fondo y da el \`frame\` de cada dibujo.
   --interior    Quita el color del fondo también de dentro: huecos cerrados y resplandores.
   --margen      Píxeles transparentes alrededor de cada recorte (4).
@@ -65,11 +66,12 @@ async function main() {
     return;
   }
   const margin = number(values.margen, 'margen') ?? 4;
-  for (const [i, name] of names.entries()) {
+  for (const name of new Set(names)) {
     if (name === '-') continue;
-    const cut = crop(clean, boxes[i], margin);
-    await save(cut, name);
-    console.log(`${name}.png  ${cut.width}×${cut.height}`);
+    const cuts = boxes.filter((_, i) => names[i] === name).map((box) => crop(clean, box, margin));
+    const image = cuts.length === 1 ? cuts[0] : joinFrames(cuts);
+    await save(image, name);
+    console.log(`${name}.png  ${image.width}×${image.height}${cuts.length > 1 ? `, ${cuts.length} fotogramas` : ''}`);
   }
 }
 

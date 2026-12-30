@@ -15,6 +15,10 @@ describe('placeImage', () => {
     expect(placeImage({ frame: [10, 20, 30, 60] }, 500, 100, 40)).toMatchObject({ width: 40, height: 80 });
   });
 
+  it('con `frames`, mide lo que un fotograma de la tira', () => {
+    expect(placeImage({ frames: 4 }, 400, 200, 50)).toMatchObject({ width: 50, height: 100 });
+  });
+
   it('`anchor` es el punto que cae sobre la posición', () => {
     const { x, y } = placeImage({ anchor: [0.5, 0.8] }, 128, 160, 64);
     expect([x, y]).toEqual([-32, -64]);
@@ -112,6 +116,18 @@ describe('SpritePainter', () => {
     expect(only('rotate')).toEqual([['rotate', 1]]);
   });
 
+  it('recorta de la tira el fotograma que toca', () => {
+    const { draw, created, image } = setup();
+    draw({ image: 'a.png', frames: 4 }, 64, { step: 2 });
+    expect(created[0]!.calls.find(([name]) => name === 'drawImage')?.slice(0, 6)).toEqual(['drawImage', image, 64, 0, 32, 160]);
+  });
+
+  it('`offset` mueve la pieza sin que el giro cambie su sitio', () => {
+    const { draw, only } = setup();
+    draw({ image: 'a.png', rotate: true, offset: [0.5, -0.25] }, 64, { angle: 1 });
+    expect(only('translate')).toEqual([['translate', 132, 34]]);
+  });
+
   it('pinta `over` encima, con la misma colocación', () => {
     const { draw, only } = setup();
     draw({ image: 'a.png', rotate: true, over: { image: 'b.png', size: 0.5 } }, 64, { angle: 1 });
@@ -136,6 +152,15 @@ describe('SpritePainter', () => {
     draw({ image: 'perdida.png', shape: 'circle', size: 0.5, color: '#f00' });
     expect(only('arc')).toEqual([['arc', 0, 0, 16, 0, Math.PI * 2]]);
     expect(only('fillText')).toHaveLength(0);
+  });
+
+  it('la miniatura cuenta también con la pieza de encima', () => {
+    const { painter, created } = setup();
+    // La torre va de -1,25 a 0 de alto y la pieza, de -2,25 a -1: en total, 2,25.
+    const over = { image: 'a.png', anchor: [0.5, 1] as [number, number], offset: [0, -1] as [number, number] };
+    painter.icon({ image: 'a.png', anchor: [0.5, 1], over }, fallback, 90);
+    expect(created[0]!.calls.find(([name]) => name === 'translate')).toEqual(['translate', 45, 90]);
+    expect(created[0]!.calls.find(([name]) => name === 'drawImage')?.slice(4)).toEqual([40, 50]);
   });
 
   it('la miniatura encaja el dibujo entero en un cuadrado', () => {

@@ -3,6 +3,7 @@ import type { Point } from '../core/map';
 import type { Cell } from '../core/types';
 import { SHAPES_PACK, type LoadedArt, type SpriteDef } from './art';
 import { facesLeft, projectileSprite, terrainArt, towerSprite } from './look';
+import { recoilAt, turnToward, TURN_SPEED, walkFrame } from './motion';
 import { colorFor, drawOrder, healthBar, initial } from './shapes';
 import { bobOffset, SpritePainter, type Fallback, type Placement } from './sprites';
 import { fitView, screenDirection, toScreen, type View } from './view';
@@ -10,6 +11,8 @@ import { fitView, screenDirection, toScreen, type View } from './view';
 /** Camino y alrededores cuando el paquete no los define. Medidas en casillas. */
 const PATH = { color: '#d9bd84', edge: '#8f7443', width: 0.72, edgeWidth: 0.07 } as const;
 const OUTSIDE = '#22301f';
+/** Lo que retrocede una torreta al disparar, en casillas. */
+const RECOIL = 0.13;
 
 /** Las formas de lo que no tiene nombre propio. */
 const PROP: Fallback = { shape: 'triangle', color: '#3d7a3a', size: 0.78 };
@@ -46,8 +49,10 @@ export class Renderer {
   private background: HTMLCanvasElement | null = null;
   /** Hacia dónde miraba cada enemigo la última vez que avanzó en horizontal. */
   private readonly lookingLeft = new WeakMap<Enemy, boolean>();
-  /** Hacia dónde apuntaba cada torre la última vez que tuvo objetivo. */
-  private readonly aim = new WeakMap<Tower, number>();
+  /** Hacia dónde apunta cada torre en pantalla, y en qué momento de la partida se miró. */
+  private readonly aim = new WeakMap<Tower, { angle: number; time: number }>();
+  /** Cuándo disparó cada torre por última vez. */
+  private readonly firedAt = new WeakMap<Tower, number>();
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -58,6 +63,7 @@ export class Renderer {
     this.ctx = contextOf(canvas);
     this.painter = new SpritePainter(art, createCanvas);
     this.scenery = [...this.props(), ...this.spawns(), ...this.goals()];
+    game.hooks.on('towerFired', (tower) => this.firedAt.set(tower, game.time));
   }
 
   /** Miniatura de una torre para su botón, o `null` si el paquete no la dibuja. */
@@ -91,7 +97,9 @@ export class Renderer {
 
     const standing: Standing[] = [...this.scenery];
     for (const tower of game.towers) {
-      standing.push({ x: tower.x, y: tower.y, paint: (at) => this.paintTower(at, tower.defId, this.aimOf(tower, view)) });
+      const fired = this.firedAt.get(tower);
+      const recoil = recoilAt(fired === undefined ? undefined : game.time - fired);
+      standing.push({ x: tower.x, y: tower.y, paint: (at) => this.paintTower(at, tower.defId, this.aimOf(tower, view), recoil) });
     }
     for (const enemy of game.enemies) {
       standing.push({ x: enemy.x, y: enemy.y, paint: (at) => this.paintEnemy(at, enemy, view) });
@@ -228,7 +236,7 @@ export class Renderer {
     return pattern;
   }
 
-  private paintSprite(sprite: SpriteDef | undefined, fallback: Fallback, at: Point, turn: Pick<Placement, 'angle' | 'left'> = {}): void {
+  private paintSprite(sprite: SpriteDef | undefined, fallback: Fallback, at: Point, turn: Omit<Placement, 'x' | 'y' | 'cell'> = {}): void {
     const { ctx, cell } = this;
     if (sprite?.shadow && this.painter.usable(sprite)) {
       const radius = (sprite.size ?? 1) * 0.34 * cell;
@@ -240,12 +248,19 @@ export class Renderer {
     this.painter.draw(ctx, sprite, fallback, { x: at.x, y: at.y, cell, ...turn });
   }
 
-  private paintTower(at: Point, id: string, angle?: number): void {
+  private paintTower(at: Point, id: string, angle?: number, recoil = 0): void {
     const { pack } = this.art;
     const turn = angle === undefined ? {} : { angle };
-    this.paintSprite(towerSprite(pack, id), this.towerFallback(id), at, turn);
     const turret = pack.towers?.[id]?.turret;
-    if (this.painter.usable(turret)) this.paintSprite(turret, this.towerFallback(id), at, turn);
+    if (!this.painter.usable(turret)) {
+      this.paintSprite(towerSprite(pack, id), this.towerFallback(id), at, { ...turn, recoil });
+      return;
+    }
+    this.paintSprite(towerSprite(pack, id), this.towerFallback(id), at, turn);
+    // Solo retrocede la pieza que dispara, en contra de donde apunta.
+    const kick = angle === undefined ? 0 : recoil * RECOIL * this.cell;
+    const back = { x: at.x - Math.cos(angle ?? 0) * kick, y: at.y - Math.sin(angle ?? 0) * kick };
+    this.paintSprite(turret, this.towerFallback(id), back, turn);
   }
 
   private paintEnemy({ x, y }: Point, enemy: Enemy, view: View): void {
@@ -255,7 +270,7 @@ export class Renderer {
     this.lookingLeft.set(enemy, left);
     const lift = sprite ? bobOffset(sprite, enemy.traveled) * view.cell : 0;
     const angle = Math.atan2(direction.y, direction.x);
-    this.paintSprite(sprite, enemyFallback(enemy), { x, y: y + lift }, { left, angle });
+    this.paintSprite(sprite, enemyFallback(enemy), { x, y: y + lift }, { left, angle, step: walkFrame(sprite ?? {}, enemy.traveled) });
   }
 
   private paintProjectile({ x, y, targetX, targetY, attack }: Projectile, view: View): void {
@@ -270,11 +285,18 @@ export class Renderer {
   /** Hacia dónde apunta una torre en pantalla. Sin objetivo, donde lo tuvo por última vez. */
   private aimOf(tower: Tower, view: View): number | undefined {
     const { target } = tower;
+    const { time } = this.game;
+    const last = this.aim.get(tower);
     if (target) {
       const direction = screenDirection(view, target.x - tower.x, target.y - tower.y);
-      this.aim.set(tower, Math.atan2(direction.y, direction.x));
+      const wanted = Math.atan2(direction.y, direction.x);
+      const angle = last ? turnToward(last.angle, wanted, (time - last.time) * TURN_SPEED) : wanted;
+      this.aim.set(tower, { angle, time });
+    } else if (last) {
+      // El tiempo sin objetivo no cuenta como tiempo de giro.
+      last.time = time;
     }
-    return this.aim.get(tower);
+    return this.aim.get(tower)?.angle;
   }
 
   private towerFallback(id: string): Fallback {

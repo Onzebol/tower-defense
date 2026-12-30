@@ -104,6 +104,35 @@ export function crop(picture, box, margin = 0) {
   return { width, height, data };
 }
 
+export function joinFrames(frames) {
+  const centers = frames.map(weightCenter);
+  const half = Math.ceil(Math.max(...frames.map(({ width }, i) => Math.max(centers[i], width - centers[i]))));
+  const column = half * 2;
+  const height = Math.max(...frames.map((frame) => frame.height));
+  const width = column * frames.length;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (const [i, frame] of frames.entries()) {
+    const left = i * column + Math.min(column - frame.width, Math.max(0, half - Math.round(centers[i])));
+    for (let row = 0; row < frame.height; row++) {
+      const line = frame.data.subarray(row * frame.width * 4, (row + 1) * frame.width * 4);
+      data.set(line, ((height - frame.height + row) * width + left) * 4);
+    }
+  }
+  return { width, height, data };
+}
+
+/** Dónde cae a lo ancho el peso del dibujo: el centro de su caja se movería con cada zancada. */
+function weightCenter({ width, height, data }) {
+  let total = 0;
+  let sum = 0;
+  for (let i = 0; i < width * height; i++) {
+    const alpha = data[i * 4 + 3];
+    total += alpha;
+    sum += alpha * ((i % width) + 0.5);
+  }
+  return total === 0 ? width / 2 : sum / total;
+}
+
 /** El color que más se repite en el borde: la mediana de cada canal. */
 function backgroundColor({ width, height, data }, tolerance) {
   const border = borderOf(width, height);

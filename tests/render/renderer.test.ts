@@ -203,6 +203,72 @@ describe('Renderer', () => {
       expect(turn()).toEqual([Math.PI / 2]);
     });
 
+    it('cambia de objetivo girando poco a poco, y en pausa se queda quieta', () => {
+      const { game, canvas, renderer } = setup(art);
+      renderer.resize(800, 400);
+      const tower = game.build('torre', 4, 0)!;
+      const enemy = game.spawn('peon');
+      const aim = (dx: number, dy: number) => {
+        Object.assign(enemy, { x: tower.x + dx, y: tower.y + dy });
+        tower.target = enemy;
+        canvas.calls.length = 0;
+        renderer.render();
+        return canvas.calls.find(({ name }) => name === 'rotate')?.args[0] as number;
+      };
+      expect(aim(0, 1)).toBeCloseTo(Math.PI / 2);
+      expect(aim(-1, 0)).toBeCloseTo(Math.PI / 2);
+      game.time += 0.05;
+      const turning = aim(-1, 0);
+      expect(turning).toBeGreaterThan(Math.PI / 2);
+      expect(turning).toBeLessThan(Math.PI);
+      game.time += 1;
+      expect(Math.cos(aim(-1, 0))).toBeCloseTo(-1);
+    });
+
+    it('tras un rato sin objetivo, también gira poco a poco hacia el siguiente', () => {
+      const { game, canvas, renderer } = setup(art);
+      renderer.resize(800, 400);
+      const tower = game.build('torre', 4, 0)!;
+      const enemy = game.spawn('peon');
+      const angle = () => {
+        canvas.calls.length = 0;
+        renderer.render();
+        return canvas.calls.find(({ name }) => name === 'rotate')?.args[0] as number;
+      };
+      Object.assign(enemy, { x: tower.x, y: tower.y + 1 });
+      tower.target = enemy;
+      angle();
+      tower.target = null;
+      game.time += 5;
+      angle();
+      Object.assign(enemy, { x: tower.x - 1, y: tower.y });
+      tower.target = enemy;
+      game.time += 0.05;
+      expect(angle()).toBeLessThan(Math.PI * 0.8);
+    });
+
+    it('al disparar, la torreta retrocede y vuelve a su sitio', () => {
+      const { game, canvas, renderer } = setup(art);
+      renderer.resize(800, 400);
+      const tower = game.build('torre', 4, 0)!;
+      const enemy = game.spawn('peon');
+      Object.assign(enemy, { x: tower.x + 1, y: tower.y });
+      tower.target = enemy;
+      /** La torreta es lo único que gira: su sitio es el del `translate` anterior. */
+      const place = () => {
+        canvas.calls.length = 0;
+        renderer.render();
+        const at = canvas.calls.findIndex(({ name }) => name === 'rotate');
+        const before = canvas.calls.slice(0, at === -1 ? undefined : at).filter(({ name }) => name === 'translate');
+        return before.map(({ args }) => args[0] as number);
+      };
+      const still = place();
+      game.hooks.emit('towerFired', tower, enemy);
+      expect(Math.min(...place().map((x, i) => x - still[i]!))).toBeLessThan(-5);
+      game.time += 1;
+      expect(place()).toEqual(still);
+    });
+
     it('la miniatura de una torre lleva también su torreta, y sin dibujo no hay miniatura', () => {
       const { renderer } = setup(art);
       const icon = renderer.towerIcon('torre', 40) as unknown as FakeCanvas;

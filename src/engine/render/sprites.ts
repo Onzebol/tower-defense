@@ -10,6 +10,10 @@ export interface Placement {
   angle?: number;
   /** Va hacia la izquierda de la pantalla. Solo lo usan los dibujos con `flip`. */
   left?: boolean;
+  /** Qué fotograma de la tira toca. Por defecto, el primero. */
+  step?: number;
+  /** Cuánto se encoge, de 0 a 1, por el retroceso de un disparo. */
+  recoil?: number;
 }
 
 /** La forma que se pinta cuando el paquete no trae dibujo para algo. */
@@ -30,11 +34,17 @@ interface Box {
 
 /** Caja de una imagen respecto a la posición en la que se apoya, en píxeles. */
 export function placeImage(sprite: SpriteDef, imageWidth: number, imageHeight: number, cell: number): Box {
-  const [, , frameWidth, frameHeight] = sprite.frame ?? [0, 0, imageWidth, imageHeight];
+  const [, , frameWidth, frameHeight] = frameOf(sprite, imageWidth, imageHeight);
   const width = (sprite.size ?? 1) * cell;
   const height = (width * frameHeight) / frameWidth;
   const [anchorX, anchorY] = sprite.anchor ?? [0.5, 0.5];
   return { x: -width * anchorX, y: -height * anchorY, width, height };
+}
+
+/** El trozo de la imagen que se pinta: el recorte, o el fotograma `step` si es una tira. */
+function frameOf({ frame, frames = 1 }: Pick<SpriteDef, 'frame' | 'frames'>, imageWidth: number, imageHeight: number, step = 0): Frame {
+  const [x, y, width, height] = frame ?? [0, 0, imageWidth, imageHeight];
+  return [x + (width / frames) * step, y, width / frames, height];
 }
 
 /** Cuánto se gira, en radianes, y si se pinta en espejo. */
@@ -73,10 +83,12 @@ export class SpritePainter {
     const own = this.usable(sprite);
     const { angle, mirror } = own ? orient(sprite, at) : { angle: 0, mirror: false };
     ctx.save();
-    ctx.translate(at.x, at.y);
+    const [offsetX, offsetY] = (own && sprite.offset) || [0, 0];
+    ctx.translate(at.x + offsetX * at.cell, at.y + offsetY * at.cell);
     if (angle !== 0) ctx.rotate(angle);
-    if (mirror) ctx.scale(-1, 1);
-    if (own) this.paint(ctx, sprite, at.cell);
+    const recoil = at.recoil ?? 0;
+    if (mirror || recoil > 0) ctx.scale((mirror ? -1 : 1) * (1 + recoil * 0.05), 1 - recoil * 0.08);
+    if (own) this.paint(ctx, sprite, at.cell, at.step);
     else paintShape(ctx, fallback, at.cell);
     ctx.restore();
   }
@@ -113,27 +125,43 @@ export class SpritePainter {
 
   private boxOf(sprite: SpriteDef | undefined, fallback: Fallback): Box {
     const image = sprite && this.imageOf(sprite);
-    if (image) return placeImage(sprite, image.naturalWidth, image.naturalHeight, 1);
-    const size = (this.usable(sprite) ? sprite.size : fallback.size) ?? 1;
-    return { x: -size / 2, y: -size / 2, width: size, height: size };
+    const own = this.usable(sprite);
+    const size = (own ? sprite.size : fallback.size) ?? 1;
+    const box = image
+      ? placeImage(sprite!, image.naturalWidth, image.naturalHeight, 1)
+      : { x: -size / 2, y: -size / 2, width: size, height: size };
+    if (!own) return box;
+    const over = this.usable(sprite.over) ? this.boxOf(sprite.over, fallback) : box;
+    const x = Math.min(box.x, over.x);
+    const y = Math.min(box.y, over.y);
+    const [offsetX, offsetY] = sprite.offset ?? [0, 0];
+    return {
+      x: x + offsetX,
+      y: y + offsetY,
+      width: Math.max(box.x + box.width, over.x + over.width) - x,
+      height: Math.max(box.y + box.height, over.y + over.height) - y,
+    };
   }
 
-  private paint(ctx: CanvasRenderingContext2D, sprite: SpriteDef, cell: number): void {
+  private paint(ctx: CanvasRenderingContext2D, sprite: SpriteDef, cell: number, step = 0): void {
     const image = this.imageOf(sprite);
     if (image) {
       const { x, y, width, height } = placeImage(sprite, image.naturalWidth, image.naturalHeight, cell);
-      ctx.drawImage(this.raster(sprite, width, height)!, x, y, width, height);
+      ctx.drawImage(this.raster(sprite, width, height, step)!, x, y, width, height);
     } else if (sprite.shape) {
       paintShape(ctx, { shape: sprite.shape, color: sprite.color ?? '#888888', size: sprite.size ?? 1 }, cell);
     }
-    if (sprite.over) this.paint(ctx, sprite.over, cell);
+    if (!sprite.over) return;
+    const [offsetX, offsetY] = sprite.over.offset ?? [0, 0];
+    if (offsetX !== 0 || offsetY !== 0) ctx.translate(offsetX * cell, offsetY * cell);
+    this.paint(ctx, sprite.over, cell, step % (sprite.over.frames ?? 1));
   }
 
   /** La imagen, o su recorte, ya escalada a ese tamaño. `undefined` si no se ha cargado. */
-  raster(source: { image?: string; frame?: Frame }, width: number, height: number): HTMLCanvasElement | undefined {
+  raster(source: Pick<SpriteDef, 'image' | 'frame' | 'frames'>, width: number, height: number, step = 0): HTMLCanvasElement | undefined {
     const image = this.imageOf(source);
     if (!image) return undefined;
-    const frame: Frame = source.frame ?? [0, 0, image.naturalWidth, image.naturalHeight];
+    const frame = frameOf(source, image.naturalWidth, image.naturalHeight, step);
     const pixelWidth = Math.max(1, Math.round(width));
     const pixelHeight = Math.max(1, Math.round(height));
     const key = `${source.image}|${frame}|${pixelWidth}x${pixelHeight}`;
