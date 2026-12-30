@@ -265,6 +265,19 @@ Se trabaja con TDD: primero la prueba que falla, después el código.
 | Equilibrio | Un bot juega cada nivel: sin torres se pierde, con una estrategia sencilla se gana |
 | Dibujo e interfaz | La lógica pura (medidas, casilla bajo el cursor, orden de pintado, qué botones salen) se separa y se prueba. El resultado visual se comprueba con capturas |
 
+## Qué deja preparado el diseño y qué no
+
+El [estudio de mercado](estudio-de-mercado.md) señala que unas pocas decisiones tempranas determinan qué mecánicas siguen siendo alcanzables más adelante.
+
+| Para poder añadir… | Hace falta… | Estado |
+|---|---|---|
+| Laberinto y camino con losetas | Mapa como rejilla de casillas con tipo, y la ruta como dato | **Previsto**: el mapa ya es así |
+| Bot, repeticiones y cooperativo | Simulación determinista de paso fijo | **Previsto** |
+| Modos, dificultades y mejoras permanentes | Que una variante sea una transformación de los datos antes de empezar | **A medias**: las opciones de partida ya cambian las mecánicas; falta extenderlo al resto de los datos |
+| Cuarteles, héroe y carriles | Piezas del jugador con vida, y enemigos que atacan | **No previsto**: se diseña con la candidata #47 |
+| Modo infinito y recompensas al azar | Azar con semilla dentro del núcleo | **No previsto**: hoy el núcleo no usa azar; se añade con #52 o #54 |
+| Hechizos | Acciones del jugador que no cuelgan de una torre | **No previsto**: se añade con #46 |
+
 ## Prototipo
 
 Antes de este análisis se escribió un prototipo del núcleo, las nueve mecánicas básicas y el renderer para validar el diseño. Está en la rama local `prototipo-motor`. **No se hizo con pruebas primero y no se fusiona**: sirve de referencia al implementar cada issue con TDD.

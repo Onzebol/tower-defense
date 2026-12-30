@@ -49,7 +49,86 @@ Las nueve mecánicas del hito 2. Son las que aparecen en casi cualquier tower de
 
 «Almenas» lleva datos preparados para las cuatro apagadas, de modo que se pueden encender desde el menú para probarlas.
 
-<!-- CANDIDATAS -->
+## Mecánicas candidatas
+
+Salen del [estudio de mercado](estudio-de-mercado.md), que las ordena en cuatro tandas: de lo barato y casi universal a lo que cambia la estructura del juego. **Ninguna está aprobada**: aquí se elige cuáles entran y en qué orden. Las de las tres primeras tandas tienen issue en el hito «Candidatas». El coste es una estimación; ninguna fuente lo mide.
+
+### Tanda 1 · Baratas y casi universales
+
+De esta tanda ya están en el hito 2 las mejoras, la venta, el daño en área, la ralentización, los modos de objetivo, la armadura, los voladores y el bono de oleada.
+
+| Candidata | Qué añade | Dónde aparece | Qué necesita del motor | Coste | Issue |
+|---|---|---|---|---|---|
+| Estrellas y dificultades | Valoración de 1 a 3 al ganar; varios niveles de dificultad | Kingdom Rush, Orcs Must Die!, Defense Grid, Bloons TD 6 | Cálculo al ganar; la dificultad transforma los datos | Bajo | #41 |
+| Jefes y oleadas hito | Oleadas señaladas con un jefe anunciado | Kingdom Rush, Bloons TD 6, Plants vs. Zombies | Aviso, barra de vida e inmunidades | Bajo | #42 |
+| Rasgos de enemigo | Escudo, regeneración, sanador, invocador, división, sigilo | Bloons TD 6, Defense Grid, Kingdom Rush | Una mecánica pequeña por rasgo; un gancho nuevo para aparecer a mitad de camino | Bajo por rasgo | #43 |
+| Mejoras con ramas | Elegir especialización en el último nivel | Kingdom Rush, Bloons TD 6 | Ampliar los datos de `upgrades` | Bajo en código, medio en contenido | #44 |
+| Solares de construcción | Torres solo en puntos fijos | Kingdom Rush, Defense Grid, Thronefall | Ya se puede con datos; falta el dibujo del solar | Bajo | #45 |
+| Más tipos de ataque | Cadena, perforación y rayo continuo | Varios; cinco clases de ataque cubren casi todas las torres | Cadena con el filtro que ya hay; los otros dos tocan el núcleo | Bajo a medio | #59 |
+
+### Tanda 2 · Unidades aliadas, hechizos y modos
+
+De esta tanda ya están la llamada anticipada (`earlyCall`) y los mapas con varias rutas (núcleo).
+
+| Candidata | Qué añade | Dónde aparece | Qué necesita del motor | Coste | Issue |
+|---|---|---|---|---|---|
+| Hechizos con recarga | Habilidades que el jugador lanza sobre el mapa | Kingdom Rush, Defense Grid, GemCraft | Acciones del jugador que no cuelgan de una torre | Bajo-medio | #46 |
+| **Unidades aliadas** | Cuartel con soldados que bloquean y pelean; punto de reunión | Kingdom Rush, Arknights, Orcs Must Die! 2 | Piezas del jugador con vida y enemigos que atacan | Medio-alto | #47 |
+| Héroe | Un personaje que el jugador mueve | Kingdom Rush, Bloons TD 6, Nordhold | Las unidades aliadas, más órdenes y habilidades | Medio | #48 |
+| Mejoras permanentes | Árbol que se compra con estrellas y se reasigna gratis | Kingdom Rush, Bloons TD 6, Outhold | Transformar los datos antes de cada partida | Bajo en código | #49 |
+| Modos por reglas | Un modo es un conjunto de reglas con nombre | Kingdom Rush 6, Bloons TD 6 (CHIMPS) | `modes` en el `game.json` | Bajo | #50 |
+
+### Tanda 3 · Rejugabilidad con poco contenido nuevo
+
+De esta tanda ya está el interés (`interest`).
+
+| Candidata | Qué añade | Dónde aparece | Qué necesita del motor | Coste | Issue |
+|---|---|---|---|---|---|
+| Modificadores apilables | Retos opcionales que suben la recompensa | GemCraft, Sanctum 2, Dungeon Warfare 2 | Lista de transformaciones de datos | Bajo | #51 |
+| Modo infinito | Oleadas generadas, cada vez más duras | Bloons TD 6, GemCraft, Infinitode 2 | Generador por presupuesto y azar con semilla | Medio | #52 |
+| Equipo previo | Elegir unas pocas torres antes del nivel | Plants vs. Zombies, Sanctum 2, Clash Royale | Pantalla de selección | Bajo | #53 |
+| Recompensas entre oleadas | Elegir una de varias al azar tras cada oleada | Rogue Tower, Tower Dominion, Nordhold | Sistema de ofertas y azar con semilla | Medio | #54 |
+| Edificios de ingresos | Construcciones que dan dinero | Plants vs. Zombies, Bloons TD 6, Thronefall | Torres sin ataque | Bajo | #55 |
+| Torres de apoyo | Mejoran a las torres vecinas | Bloons TD 6, GemCraft, Infinitode 2 | Recalcular al construir y regla de acumulación | Bajo-medio | #56 |
+| Progresión entre partidas | Recorrido roguelite o árbol incremental | Rogue Tower, Emberward, The Tower, Outhold | Progreso guardado y ofertas | Medio-alto | #57 |
+
+### Tanda 4 · Estructurales
+
+Cambian el modelo de mapa, la forma de conseguir torres o exigen red. El estudio aconseja preverlas pronto e implementarlas tarde. **No tienen issue** hasta que se decida abordar alguna.
+
+| Candidata | Qué cambia | Dónde aparece | Coste |
+|---|---|---|---|
+| Campo abierto con laberinto | Las torres forman el camino; hay que recalcular rutas y garantizar que siempre queda paso | Desktop Tower Defense, Fieldrunners, Sanctum 2 | Alto |
+| Camino construido con losetas | El jugador coloca el camino pieza a pieza | Rogue Tower, Isle of Arrows, Emberward | Alto |
+| Carriles | Filas rectas; los enemigos atacan a las defensas | Plants vs. Zombies, Legion TD 2 | Alto |
+| Invocación al azar y fusión | Las torres salen al azar y se fusionan | Rush Royale, Lucky Defense | Medio-alto |
+| Cooperativo | Varios jugadores, cada uno en su zona | Bloons TD 6, Element TD 2, Roblox | Alto |
+| Competitivo | Enviar enemigos al rival | Legion TD 2, Clash Royale | Muy alto |
+| Avatar de acción o economía de producción | Pasa a ser otro género | Orcs Must Die!, Mindustry | Muy alto |
+
+### Otras funciones
+
+| Función | Qué añade | Coste | Issue |
+|---|---|---|---|
+| Progreso guardado | Niveles superados, ajustes y desbloqueo en orden | Bajo | #40 |
+| Sonido y música | Efectos nacidos de los eventos; los sonidos van en el paquete de arte | Medio | #58 |
+| Editor de mapas, idiomas, tiendas de aplicaciones | — | — | Sin issue |
+
+### Fuera a propósito
+
+Las mecánicas que existen sobre todo para monetizar un juego gratuito: gacha, energía, temporizadores que se saltan pagando y pases de temporada. Exigen cuentas y servidor, y el estudio muestra que un juego se sostiene sin ellas.
+
+### Orden que se propone
+
+Es una propuesta para decidir, no un plan cerrado:
+
+1. **Progreso guardado (#40) y estrellas y dificultades (#41).** Baratas, casi universales y base de todo lo que da sensación de avance.
+2. **Jefes (#42) y rasgos de enemigo (#43).** Variedad de amenaza con cambios pequeños.
+3. **Hechizos (#46).** Dan algo que hacer durante la oleada.
+4. **Unidades aliadas (#47) y después héroe (#48).** Es la pieza más cara, pero el estudio la señala como la que da identidad a un juego de caballeros y como la que mantiene alcanzables los carriles.
+5. **Modos (#50) y modificadores (#51).** La rejugabilidad más barata sobre los mismos niveles.
+
+Antes de entrar en la tanda 3 conviene decidir qué tipo de juego se quiere (campaña clásica, roguelite o incremental): el estudio muestra que el clásico nuevo sin una capa de progresión propia se vende poco, y que esa capa es cara en contenido, no en código.
 
 ## Cómo se añade una mecánica
 
