@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { greedy, passive, playLevel, type PlayResult } from '../../src/engine/core/bot';
+import { greedy, passive, playLevel } from '../../src/engine/core/bot';
 import type { GameDefinition } from '../../src/engine/core/types';
 import { validateGame } from '../../src/engine/core/validate';
 
@@ -19,31 +19,62 @@ it('el índice, que es lo que lee el menú, tiene todos los juegos de la carpeta
   expect([...index.games].sort()).toEqual([...ids].sort());
 });
 
-describe('Almenas: «El camino real»', () => {
+describe('Almenas: la dificultad sube poco a poco', () => {
   const def = load('almenas');
-  const play = (change: Partial<GameDefinition> = {}, strategy = greedy()) =>
-    playLevel({ ...def, ...change }, 'camino-real', strategy);
-  /** Para comparar: ganar con más vidas es mejor, y perder más tarde también. */
-  const merit = ({ phase, lives, wave }: PlayResult) => (phase === 'won' ? 1000 + lives : wave);
-  const towers = Object.keys(def.towers);
-  const all = play();
+  const play = (level: string, change: Partial<GameDefinition> = {}, strategy = greedy()) =>
+    playLevel({ ...def, ...change }, level, strategy);
+  /** El mismo juego con la vida de los enemigos multiplicada. */
+  const harder = (factor: number): Partial<GameDefinition> => ({
+    enemies: Object.fromEntries(
+      Object.entries(def.enemies).map(([id, enemy]) => [id, { ...enemy, health: enemy.health * factor }]),
+    ),
+  });
+  const halfMoney = { rules: { ...def.rules, startingMoney: def.rules.startingMoney / 2 } };
+  const levels = def.levels.map(({ id }) => id);
 
-  it('sin construir nada se pierde', () => {
-    expect(play({}, passive).phase).toBe('lost');
+  it('los niveles van en este orden', () => {
+    expect(levels).toEqual(['la-aldea', 'la-colina', 'el-bosque', 'camino-real']);
   });
 
-  it('el bot lo supera conservando vidas, pero no todas', () => {
-    expect(all.phase).toBe('won');
-    expect(all.lives).toBeGreaterThanOrEqual(5);
-    expect(all.lives).toBeLessThan(def.rules.startingLives);
+  it.each(def.levels)('«$name»: sin construir nada se pierde', ({ id }) => {
+    expect(play(id, {}, passive).phase).toBe('lost');
   });
 
-  it('con la mitad del dinero inicial no lo supera', () => {
-    expect(play({ rules: { ...def.rules, startingMoney: def.rules.startingMoney / 2 } }).phase).toBe('lost');
+  // Cada nivel aguanta menos que el anterior: con el factor que uno supera, el siguiente se pierde.
+  it.each([
+    ['la-aldea', 3, 3.6],
+    ['la-colina', 1.7, 3],
+    ['el-bosque', 1.3, 1.7],
+    ['camino-real', 1, 1.3],
+  ])('«%s»: el bot gana con la vida de los enemigos ×%d y pierde con ×%d', (id, wins, loses) => {
+    expect(play(id, harder(wins)).phase).toBe('won');
+    expect(play(id, harder(loses)).phase).toBe('lost');
   });
 
-  // Que ninguna baste es lo que obliga a combinarlas.
-  it.each(towers)('solo con «%s» le va peor que con las tres', (id) => {
-    expect(merit(play({ towers: { [id]: def.towers[id]! } }))).toBeLessThan(merit(all));
+  it('el primero perdona: se gana sin perder vidas, y también con la mitad del dinero', () => {
+    expect(play('la-aldea')).toMatchObject({ phase: 'won', lives: def.rules.startingLives });
+    expect(play('la-aldea', halfMoney).phase).toBe('won');
+  });
+
+  it('el último exige: con la mitad del dinero se pierde', () => {
+    expect(play('camino-real', halfMoney).phase).toBe('lost');
+  });
+
+  it.each(def.levels)('«$name»: ninguna oleada llega al doble de vida que la mayor de las anteriores', ({ waves }) => {
+    const totals = waves.map(({ groups }) =>
+      groups.reduce((sum, { enemy, count }) => sum + count * def.enemies[enemy]!.health, 0),
+    );
+    for (let i = 1; i < totals.length; i++) {
+      expect(totals[i]! / Math.max(...totals.slice(0, i)), `oleada ${i + 1}`).toBeLessThan(2);
+    }
+  });
+
+  it('ninguna oleada estrena más de un tipo de enemigo', () => {
+    const seen = new Set<string>();
+    for (const { groups } of def.levels.flatMap(({ waves }) => waves)) {
+      const before = seen.size;
+      for (const { enemy } of groups) seen.add(enemy);
+      expect(seen.size - before).toBeLessThanOrEqual(1);
+    }
   });
 });
