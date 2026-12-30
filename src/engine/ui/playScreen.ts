@@ -4,6 +4,7 @@ import type { Cell } from '../core/types';
 import { Renderer } from '../render/renderer';
 import { colorFor, initial } from '../render/shapes';
 import { cellAt, toScreen } from '../render/view';
+import { button, element } from './dom';
 import { buildBar, endScreen, refusalText, waveButton } from './hud';
 import { IDLE, interact, type Interaction, type UserInput } from './interaction';
 import './playScreen.css';
@@ -82,6 +83,7 @@ export class PlayScreen {
     setText(this.wave, `${game.wave}/${game.level.waves.length}`);
     setText(this.pauseButton, this.paused ? '▶' : '❚❚');
     this.pauseButton.ariaLabel = this.paused ? 'Continuar' : 'Pausa';
+    this.root.classList.toggle('play-paused', this.paused);
     setText(this.speedButton, `×${this.speed}`);
     this.speedButton.ariaLabel = `Velocidad ×${this.speed}`;
 
@@ -260,20 +262,6 @@ export class PlayScreen {
     this.root.append(overlay);
     retry.focus();
   }
-}
-
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
-  const created = document.createElement(tag);
-  if (className) created.className = className;
-  if (text) created.textContent = text;
-  return created;
-}
-
-function button(className: string, onClick: () => void, text = ''): HTMLButtonElement {
-  const created = element('button', className, text);
-  created.type = 'button';
-  created.addEventListener('click', onClick);
-  return created;
 }
 
 /** Solo toca la página si cambia: se llama en cada fotograma. */
