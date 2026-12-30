@@ -49,7 +49,7 @@ export interface AttackDef {
   damage: number;
   /** `projectile` (por defecto) viaja hasta el objetivo; `instant` impacta al disparar. */
   delivery?: 'projectile' | 'instant';
-  /** Casillas por segundo. */
+  /** Casillas por segundo. Por defecto, 8. */
   projectileSpeed?: number;
   /** Id del proyectil en el paquete de arte. */
   projectile?: string;
