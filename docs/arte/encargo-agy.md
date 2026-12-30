@@ -1,0 +1,114 @@
+# Encargo para agy: imágenes de «Almenas»
+
+Este fichero contiene todo lo necesario. Lo lee y lo ejecuta `agy`, abierto en la carpeta raíz del repo:
+
+> Lee `docs/arte/encargo-agy.md` y haz lo que pide.
+
+## Tu tarea
+
+Genera **cuatro hojas de dibujos** con tu herramienta de generación de imágenes y guárdalas como PNG en `arte-original/almenas/`, en la raíz del repo. Crea la carpeta si no existe.
+
+| Fichero | Contenido | Cuadrícula | Fondo |
+|---|---|---|---|
+| `torres.png` | 5 torres y el castillo | 2 filas × 3 columnas | Verde `#00FF00` |
+| `enemigos.png` | 6 enemigos | 2 filas × 3 columnas | Verde `#00FF00` |
+| `adornos.png` | 4 adornos del terreno | 2 filas × 2 columnas | Magenta `#FF00FF` |
+| `proyectiles.png` | 5 proyectiles y 3 iconos | 2 filas × 4 columnas | Verde `#00FF00` |
+
+## Normas
+
+- Las imágenes tienen que salir de un generador de imágenes. No las sustituyas por dibujos hechos con código, SVG ni imágenes descargadas.
+- No toques ningún otro fichero del repo, no cambies de rama y no hagas commits.
+- No recortes las hojas ni quites el fondo: de eso se encarga otra herramienta.
+- Usa la mayor resolución que permita el generador, con formato apaisado 3:2 para las hojas de 2×3, cuadrado para la de 2×2 y 2:1 (o lo más parecido) para la de 2×4.
+- Haz primero `torres.png`. Si el generador admite una imagen de referencia, usa esa hoja como referencia de estilo para las otras tres.
+- Diseños originales: no copies personajes ni edificios de juegos existentes.
+- Si el generador falla por cuota o por otro motivo, para y di qué hojas faltan y el error exacto.
+
+## Textos para el generador
+
+Cada petición es el texto de la hoja seguido del **estilo común**, con el color de fondo que indica la tabla en lugar de `BACKGROUND_COLOR`.
+
+### Estilo común
+
+```
+Art style: vibrant stylized cartoon art for a casual mobile strategy game, chunky exaggerated proportions, bold clean shapes, smooth cel shading with soft highlights, thick dark outlines, saturated cheerful colors, three-quarter top-down view (seen from above and slightly from the front), consistent light from the top-left. Original designs.
+
+Every item is centered in its own cell with generous empty margin, fully visible, nothing overlapping or touching. Items must read clearly when shrunk to 64 pixels: big simple shapes, few small details.
+
+Background: one perfectly uniform flat pure BACKGROUND_COLOR across the whole image, no gradient, no texture, no shadows on the background. The background color must not appear anywhere in the items. No text, no labels, no numbers, no frames, no grid lines.
+```
+
+### 1. `torres.png` — fondo `green #00FF00`
+
+```
+Game asset sprite sheet with 6 separate medieval fantasy tower-defense buildings in a clean grid of 2 rows by 3 columns, evenly spaced.
+
+The buildings belong to the player's army: light grey stone with blue accents. Each tower stands on a small round grey stone base of the same size. No grass, no ground plane.
+
+In reading order:
+1. Archer tower: tall round light stone tower with a wooden roofed lookout, a blue banner, a bow and a quiver on top.
+2. Ballista tower: low stone-and-timber platform with one very large wooden ballista on top, loaded with a heavy bolt.
+3. Mage tower: slender wizard spire with a purple conical roof with gold stars and a glowing violet crystal orb on its tip.
+4. Cannon tower: squat sturdy stone bastion with a big black iron cannon on top and a pile of cannonballs.
+5. Frost tower: icy pale-blue crystal tower with a snow-capped roof and sharp frozen shards.
+6. Royal castle keep, larger than the towers: proud light stone castle with a big wooden gate facing the viewer, two side turrets with blue cone roofs and blue flags.
+```
+
+### 2. `enemigos.png` — fondo `green #00FF00`
+
+```
+Game asset sprite sheet with 6 separate enemy units of a red-and-dark-steel invading army, in a clean grid of 2 rows by 3 columns, evenly spaced, all facing right, in a walking pose. No shadows under them.
+
+In reading order:
+1. Footman: small soldier with a round helmet, red tunic, wooden shield and short spear.
+2. Rider: light scout on a galloping brown horse, red plume.
+3. Armored knight: bulky knight in heavy dark steel plate with a tower shield and a sword, red plume.
+4. Bat: big purple bat with spread wings, flying.
+5. Battering ram: wooden siege ram on four wheels with a small protective roof and an iron ram head.
+6. Warlord: huge intimidating knight commander with a horned helmet, a red cape and a giant two-handed sword.
+```
+
+### 3. `adornos.png` — fondo `magenta #FF00FF`
+
+```
+Game asset sprite sheet with 4 separate small nature props in a clean grid of 2 rows by 2 columns, evenly spaced. No ground plane, no pink or purple in the props.
+
+In reading order:
+1. Round leafy green tree with a short brown trunk.
+2. Dark green pine tree.
+3. Grey boulder with a little moss.
+4. Round green bush with small white and yellow flowers.
+```
+
+### 4. `proyectiles.png` — fondo `green #00FF00`
+
+```
+Game asset sprite sheet with 8 separate small items in a clean grid of 2 rows by 4 columns, evenly spaced. The projectiles are seen exactly from the side and point horizontally to the right.
+
+In reading order:
+1. Wooden arrow with blue feathers, pointing right.
+2. Thick heavy ballista bolt with a big iron head, pointing right.
+3. Black iron cannonball.
+4. Glowing violet magic bolt with a short trail to the left, pointing right.
+5. Pale-blue ice shard, pointing right.
+6. Shiny gold coin.
+7. Red heart.
+8. Red war banner on a wooden pole.
+```
+
+## Revisa cada hoja antes de darla por buena
+
+Abre la imagen y comprueba:
+
+1. Están todos los dibujos, en el orden pedido, enteros y sin tocarse.
+2. El fondo es de un solo color liso, sin sombras ni degradados.
+3. No hay letras, números ni líneas de cuadrícula.
+4. Los enemigos y los proyectiles miran a la derecha.
+5. El estilo coincide con el de `torres.png`.
+
+Si algo falla, vuelve a generarla, hasta tres veces por hoja. Quédate con la mejor y apunta lo que siga mal.
+
+## Al terminar
+
+Escribe `arte-original/almenas/creditos.md` con el modelo que generó cada hoja, la fecha, el texto exacto que usaste y los defectos que queden. Después responde con la lista de ficheros guardados y sus medidas en píxeles.
