@@ -1,5 +1,7 @@
 import { Game, STEP } from './engine/core/game';
 import type { GameDefinition } from './engine/core/types';
+import { fetchImage, loadArt, SHAPES_PACK, type LoadedArt } from './engine/render/art';
+import { chooseArt } from './engine/render/look';
 import { fetchJson, loadGames } from './engine/ui/loadGames';
 import { StepLoop } from './engine/ui/loop';
 import { createMenu } from './engine/ui/menu';
@@ -12,34 +14,77 @@ if (!app) throw new Error('Falta el elemento #app en index.html.');
 
 const loaded = await loadGames(fetchJson);
 let closeScreen = (): void => {};
+/** Cada visita a una dirección; si llega otra mientras se cargaba el arte, la primera se abandona. */
+let visit = 0;
+/** Aspecto elegido en el menú para cada juego. */
+const chosenArt = new Map<string, string>();
+const artLoads = new Map<string, Promise<LoadedArt>>();
 
 /** Enseña lo que pide la URL: una partida o el menú. */
-function route(): void {
+async function route(): Promise<void> {
   closeScreen();
+  closeScreen = () => {};
+  const current = ++visit;
   const params = parseParams(location.search);
   const def = loaded.games.find(({ id }) => id === params.game);
   // Con el juego solo, se abre su primer nivel.
   const level = def?.levels.find(({ id }) => params.level === null || id === params.level);
-  if (def && level) return play(def, level.id);
+  if (def && level) {
+    const { id, missing } = chooseArt(loaded.art[def.id] ?? [], params.art);
+    chosenArt.set(def.id, id);
+    const art = await artOf(def, id);
+    if (current !== visit) return;
+    let notice: string | undefined;
+    if (missing) notice = `El aspecto «${params.art}» no existe: se usa «${id}».`;
+    if (art.problems.some((problem) => problem.level === 'error')) notice = `El aspecto «${id}» tiene errores: se juega con formas.`;
+    return play(def, level.id, art, notice);
+  }
 
   const notice = params.game === null ? undefined : 'Esa partida no existe. Elige una de estas:';
   const menu = createMenu(loaded, {
     ...(notice !== undefined && { notice }),
-    onPlay: (gameId, levelId) => goTo(playUrl(gameId, levelId)),
+    artOf: currentArt,
+    onArt: (gameId, art) => chosenArt.set(gameId, art),
+    onPlay: (gameId, levelId) => {
+      const packs = loaded.art[gameId] ?? [];
+      goTo(playUrl(gameId, levelId, packs.length > 0 ? currentArt(gameId) : undefined));
+    },
   });
   app!.append(menu);
   closeScreen = () => menu.remove();
 }
 
+const currentArt = (gameId: string): string => chooseArt(loaded.art[gameId] ?? [], chosenArt.get(gameId) ?? null).id;
+
+/** El arte de un juego. Se carga una vez, y lo que falte se detalla en la consola. */
+function artOf(def: GameDefinition, id: string): Promise<LoadedArt> {
+  if (id === SHAPES_PACK.id) return Promise.resolve({ pack: SHAPES_PACK, images: new Map(), problems: [] });
+  const folder = `games/${def.id}/art/${id}`;
+  let load = artLoads.get(folder);
+  if (!load) {
+    load = loadArt(folder, def, fetchJson, fetchImage).then((art) => {
+      for (const { where, message } of art.problems) console.warn(`[arte] ${folder} · ${where}: ${message}`);
+      return art;
+    });
+    artLoads.set(folder, load);
+  }
+  return load;
+}
+
 /** Cada pantalla tiene su dirección: «atrás» en el móvil vuelve al menú en vez de salir. */
 function goTo(url: string): void {
   history.pushState(null, '', url);
-  route();
+  void route();
 }
 
-function play(def: GameDefinition, levelId: string): void {
+function play(def: GameDefinition, levelId: string, art: LoadedArt, notice?: string): void {
   const game = new Game(def, levelId);
-  const screen = new PlayScreen(app!, game, { onRetry: route, onMenu: () => goTo(location.pathname) });
+  const screen = new PlayScreen(app!, game, {
+    art,
+    notice,
+    onRetry: () => void route(),
+    onMenu: () => goTo(location.pathname),
+  });
   const loop = new StepLoop();
   let last: number | null = null;
 
@@ -65,5 +110,5 @@ function play(def: GameDefinition, levelId: string): void {
   };
 }
 
-window.addEventListener('popstate', route);
-route();
+window.addEventListener('popstate', () => void route());
+void route();

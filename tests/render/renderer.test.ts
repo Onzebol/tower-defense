@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/engine/core/game';
 import type { GameDefinition } from '../../src/engine/core/types';
+import type { LoadedArt } from '../../src/engine/render/art';
 import { Renderer } from '../../src/engine/render/renderer';
 
 const definition: GameDefinition = {
@@ -46,7 +47,7 @@ class FakeCanvas {
   }
 }
 
-function setup() {
+function setup(art?: LoadedArt) {
   const game = new Game(definition, 'uno');
   const canvas = new FakeCanvas();
   const backgrounds: FakeCanvas[] = [];
@@ -55,7 +56,7 @@ function setup() {
     backgrounds.push(created);
     return created as unknown as HTMLCanvasElement;
   };
-  const renderer = new Renderer(canvas as unknown as HTMLCanvasElement, game, createCanvas);
+  const renderer = new Renderer(canvas as unknown as HTMLCanvasElement, game, art, createCanvas);
   return { game, canvas, renderer, backgrounds };
 }
 
@@ -145,6 +146,94 @@ describe('Renderer', () => {
     renderer.resize(400, 800);
     renderer.render();
     expect(backgrounds).toHaveLength(2);
+  });
+
+  describe('con un paquete de arte', () => {
+    const image = (name: string) => ({ name, naturalWidth: 100, naturalHeight: 200 }) as unknown as HTMLImageElement;
+    const files = ['torre', 'torreta', 'peon', 'arbol', 'castillo', 'flecha', 'hierba'];
+    const art: LoadedArt = {
+      problems: [],
+      images: new Map(files.map((name) => [`${name}.png`, image(name)])),
+      pack: {
+        id: 'p',
+        name: 'P',
+        terrain: { ground: { image: 'hierba.png' } },
+        towers: { torre: { image: 'torre.png', turret: { image: 'torreta.png', rotate: true } } },
+        enemies: { peon: { image: 'peon.png', flip: true, shadow: true, anchor: [0.5, 1] } },
+        projectiles: { '*': { image: 'flecha.png', rotate: true } },
+        props: { arbol: { image: 'arbol.png' } },
+        goal: { image: 'castillo.png' },
+      },
+    };
+    /** Qué imágenes se han pintado en el lienzo, siguiendo cada copia escalada hasta su original. */
+    const painted = (canvas: FakeCanvas) =>
+      canvas.calls
+        .filter(({ name }) => name === 'drawImage')
+        .map(({ args }) => (args[0] as FakeCanvas).calls.find(({ name }) => name === 'drawImage')?.args[0])
+        .flatMap((source) => (source && 'name' in (source as object) ? [(source as { name: string }).name] : []));
+
+    it('cada cosa se pinta con su imagen y no queda ninguna forma', () => {
+      const { game, canvas, renderer, backgrounds } = setup(art);
+      renderer.resize(800, 400);
+      game.build('torre', 2, 0);
+      game.spawn('peon');
+      renderer.render();
+      expect(painted(canvas).filter((name) => name !== 'hierba').sort()).toEqual(['arbol', 'arbol', 'castillo', 'peon', 'torre', 'torreta']);
+      expect(canvas.texts()).toEqual([]);
+      expect(backgrounds[0]!.count('drawImage')).toBe(32);
+    });
+
+    it('la torreta gira hacia su objetivo y se queda ahí cuando lo pierde', () => {
+      const { game, canvas, renderer } = setup(art);
+      renderer.resize(800, 400);
+      const tower = game.build('torre', 4, 0)!;
+      const turn = () => {
+        canvas.calls.length = 0;
+        renderer.render();
+        return canvas.calls.filter(({ name }) => name === 'rotate').map(({ args }) => args[0]);
+      };
+      // Sin haber apuntado nunca se queda como está dibujada.
+      expect(turn()).toEqual([]);
+      const enemy = game.spawn('peon');
+      enemy.x = tower.x;
+      enemy.y = tower.y + 1;
+      tower.target = enemy;
+      expect(turn()).toEqual([Math.PI / 2]);
+      tower.target = null;
+      expect(turn()).toEqual([Math.PI / 2]);
+    });
+
+    it('la miniatura de una torre lleva también su torreta, y sin dibujo no hay miniatura', () => {
+      const { renderer } = setup(art);
+      const icon = renderer.towerIcon('torre', 40) as unknown as FakeCanvas;
+      expect(painted(icon)).toEqual(['torre', 'torreta']);
+      expect(setup().renderer.towerIcon('torre', 40)).toBeNull();
+    });
+
+    it('la barra de vida va por encima del dibujo, aunque sea alto', () => {
+      const { game, canvas, renderer } = setup(art);
+      renderer.resize(800, 400);
+      const enemy = game.spawn('peon');
+      enemy.health = 5;
+      renderer.render();
+      const bar = canvas.calls.find(({ name }) => name === 'fillRect')!;
+      // Casillas de 100 px: el dibujo mide 200 de alto y se apoya en los pies.
+      expect(bar.args[1] as number).toBeLessThan(enemy.y * 100 - 200);
+    });
+
+    it('un enemigo hacia la izquierda se pinta en espejo', () => {
+      const { game, canvas, renderer } = setup(art);
+      renderer.resize(800, 400);
+      const enemy = game.spawn('peon');
+      renderer.render();
+      expect(canvas.count('scale')).toBe(0);
+      enemy.dirX = -1;
+      renderer.render();
+      expect(canvas.count('scale')).toBe(1);
+      Object.assign(enemy, { dirX: 0, dirY: 1 });
+      renderer.render();
+      expect(canvas.count('scale')).toBe(2);
+    });
   });
 
   it('antes de saber su tamaño no pinta nada', () => {
