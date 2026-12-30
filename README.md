@@ -4,7 +4,7 @@ Motor de juegos tower defense configurable por datos. Un juego nuevo se crea con
 
 ## Estado
 
-En desarrollo: hito 1, núcleo jugable. El trabajo está repartido en [hitos](https://github.com/Onzebol/tower-defense/milestones) e [issues](https://github.com/Onzebol/tower-defense/issues).
+Ya se puede jugar a «Almenas», el primer juego, con formas en lugar de dibujos. El trabajo está repartido en [hitos](https://github.com/Onzebol/tower-defense/milestones) e [issues](https://github.com/Onzebol/tower-defense/issues).
 
 ## Dirección pública
 
