@@ -15,5 +15,5 @@ render pantalla-juego 1280 880
 render mapa-y-camino 1280 640
 render sprites-vista 1280 540
 render pantalla-movil 1280 944
-[ -f "$here/plan-de-hitos.html" ] && render plan-de-hitos 1280 760
+render plan-de-hitos 1280 1018
 exit 0

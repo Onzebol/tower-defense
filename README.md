@@ -6,6 +6,12 @@ Motor de juegos tower defense configurable por datos. Un juego nuevo se crea con
 
 En análisis. El trabajo está repartido en [hitos](https://github.com/Onzebol/tower-defense/milestones) e [issues](https://github.com/Onzebol/tower-defense/issues).
 
+## Plan
+
+![Plan por hitos](docs/img/plan-de-hitos.png)
+
+Cada issue lleva sus primeras pruebas, su criterio de «hecho» y sus dependencias. Las de una misma columna se pueden hacer a la vez, cada una en su worktree.
+
 ## Documentos
 
 | Documento | Qué cuenta |
