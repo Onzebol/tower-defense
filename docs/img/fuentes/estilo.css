@@ -1,0 +1,16 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #faf8f3; font-family: 'Segoe UI', system-ui, sans-serif; color: #1f2430; position: relative; overflow: hidden; }
+h1 { position: absolute; left: 40px; top: 22px; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.2px; }
+.sub { position: absolute; left: 40px; top: 60px; font-size: 15px; color: #5b6272; }
+.box { position: absolute; border-radius: 12px; padding: 14px 16px; border: 2px solid; background: #fff; }
+.box .tag { font-size: 12px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; margin-bottom: 6px; }
+.box .name { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+.box p { margin: 0; font-size: 14px; line-height: 1.4; color: #3b4252; }
+.datos { border-color: #3f9a5a; background: #f1f8f2; } .datos .tag { color: #2c7a45; }
+.nucleo { border-color: #2f6fdf; background: #eef4ff; } .nucleo .tag { color: #1f56b8; }
+.mec { border-color: #e07b2e; background: #fff5ea; } .mec .tag { color: #b85a12; }
+.vista { border-color: #7b5bd6; background: #f4f0ff; } .vista .tag { color: #5a3cb5; }
+.chip { display: inline-block; font: 600 13px Consolas, monospace; background: #fff; border: 1.5px solid #e07b2e; color: #8f4508; border-radius: 999px; padding: 3px 10px; margin: 3px 4px 3px 0; }
+.chip.nueva { border-style: dashed; color: #b85a12; background: transparent; }
+.lbl { position: absolute; font-size: 13px; color: #3b4252; background: #faf8f3; padding: 1px 6px; white-space: nowrap; }
+svg.lines { position: absolute; left: 0; top: 0; }

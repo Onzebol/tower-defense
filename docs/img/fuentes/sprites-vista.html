@@ -1,0 +1,57 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="estilo.css">
+<style>
+.panel { position:absolute; top:100px; width:590px; height:400px; border-radius:14px; border:2px solid #c9cdd6; background:#fff; }
+.panel h2 { margin:16px 20px 2px; font-size:19px; } .panel .d { margin:0 20px; font-size:14px; color:#5b6272; }
+.k { position:absolute; font:600 13px Consolas, monospace; color:#8f4508; background:#fff5ea; border:1.5px solid #e07b2e; border-radius:6px; padding:2px 7px; white-space:nowrap; }
+.t { position:absolute; font-size:13px; color:#3b4252; white-space:nowrap; }
+</style>
+<body style="width:1280px;height:540px">
+<h1>Dos tipos de arte</h1>
+<div class="sub">El paquete de arte dice, dibujo a dibujo, si se voltea o si gira. El motor admite los dos a la vez.</div>
+
+<div class="panel" style="left:40px"><h2>Vista 3/4 o de perfil</h2><p class="d">El dibujo no gira. Se apoya en un punto y se voltea al ir a la izquierda.</p></div>
+<div class="panel" style="left:650px"><h2>Vista cenital</h2><p class="d">El dibujo gira hacia donde avanza o hacia donde apunta.</p></div>
+
+<svg class="lines" width="1280" height="540" style="font-family:'Segoe UI',system-ui,sans-serif">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5163"/></marker></defs>
+  <!-- torre 3/4 -->
+  <rect x="100" y="388" width="80" height="80" fill="#e7f3d9" stroke="#b9cfa4"/>
+  <rect x="96" y="250" width="88" height="200" fill="none" stroke="#2f6fdf" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <ellipse cx="140" cy="432" rx="34" ry="13" fill="#8c94a8" stroke="#2b1d3a" stroke-width="3"/>
+  <path d="M112,432 V318 H168 V432 Z" fill="#b9c0cf" stroke="#2b1d3a" stroke-width="3"/>
+  <path d="M104,320 L140,262 L176,320 Z" fill="#3d7dd8" stroke="#2b1d3a" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="133" y="360" width="14" height="26" rx="7" fill="#2b1d3a"/>
+  <circle cx="140" cy="428" r="6" fill="#e8632a" stroke="#fff" stroke-width="2"/>
+  <path d="M190,428 H240" stroke="#4a5163" stroke-width="1.5" fill="none"/>
+  <!-- enemigos volteados -->
+  <g transform="translate(450,300)"><ellipse cx="0" cy="22" rx="22" ry="7" fill="rgba(0,0,0,.18)"/><circle cx="0" cy="-8" r="20" fill="#c94f4f" stroke="#2b1d3a" stroke-width="3"/><rect x="-12" y="8" width="24" height="16" rx="5" fill="#8f2f2f" stroke="#2b1d3a" stroke-width="3"/><circle cx="8" cy="-10" r="3.5" fill="#2b1d3a"/><path d="M18,-2 L36,-8" stroke="#2b1d3a" stroke-width="4" stroke-linecap="round"/></g>
+  <g transform="translate(570,300) scale(-1,1)"><ellipse cx="0" cy="22" rx="22" ry="7" fill="rgba(0,0,0,.18)"/><circle cx="0" cy="-8" r="20" fill="#c94f4f" stroke="#2b1d3a" stroke-width="3"/><rect x="-12" y="8" width="24" height="16" rx="5" fill="#8f2f2f" stroke="#2b1d3a" stroke-width="3"/><circle cx="8" cy="-10" r="3.5" fill="#2b1d3a"/><path d="M18,-2 L36,-8" stroke="#2b1d3a" stroke-width="4" stroke-linecap="round"/></g>
+  <path d="M435,245 H475" stroke="#4a5163" stroke-width="2" marker-end="url(#a)" fill="none"/>
+  <path d="M585,245 H545" stroke="#4a5163" stroke-width="2" marker-end="url(#a)" fill="none"/>
+
+  <!-- torreta cenital -->
+  <rect x="720" y="300" width="120" height="120" fill="#e7f3d9" stroke="#b9cfa4"/>
+  <rect x="742" y="322" width="76" height="76" rx="10" fill="#a9b6c2" stroke="#2b1d3a" stroke-width="3"/>
+  <g transform="translate(780,360) rotate(-35)"><rect x="-8" y="-52" width="16" height="50" rx="4" fill="#5b6272" stroke="#2b1d3a" stroke-width="3"/><circle r="20" fill="#3fa66a" stroke="#2b1d3a" stroke-width="3"/></g>
+  <circle cx="900" cy="250" r="14" fill="#c94f4f" stroke="#2b1d3a" stroke-width="3"/>
+  <path d="M795,338 L880,262" stroke="#e8632a" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#a)"/>
+  <!-- enemigo cenital girando -->
+  <path d="M990,430 H1100 Q1130,430 1130,400 V330" fill="none" stroke="#d9bd84" stroke-width="34" stroke-linecap="round"/>
+  <g transform="translate(1030,430)"><rect x="-20" y="-13" width="40" height="26" rx="6" fill="#3fa66a" stroke="#2b1d3a" stroke-width="3"/><path d="M8,0 H30" stroke="#2b1d3a" stroke-width="5" stroke-linecap="round"/></g>
+  <g transform="translate(1130,360) rotate(-90)"><rect x="-20" y="-13" width="40" height="26" rx="6" fill="#3fa66a" stroke="#2b1d3a" stroke-width="3"/><path d="M8,0 H30" stroke="#2b1d3a" stroke-width="5" stroke-linecap="round"/></g>
+</svg>
+
+<div class="k" style="left:244px;top:417px">anchor: [0.5, 0.86]</div>
+<div class="t" style="left:244px;top:444px">el punto naranja cae en el centro de la casilla</div>
+<div class="k" style="left:196px;top:262px">size: 1.1</div>
+<div class="t" style="left:196px;top:289px">ancho en casillas;<br>el alto sale solo</div>
+<div class="k" style="left:466px;top:196px">flip: true</div>
+<div class="t" style="left:418px;top:338px">→ derecha</div><div class="t" style="left:535px;top:338px">← izquierda</div>
+
+<div class="k" style="left:860px;top:330px">turret · rotate: true</div>
+<div class="t" style="left:860px;top:357px">la pieza de arriba apunta al objetivo</div>
+<div class="k" style="left:700px;top:440px">facing: -90</div>
+<div class="t" style="left:700px;top:467px">hacia dónde mira el dibujo original</div>
+<div class="k" style="left:960px;top:260px">rotate: true</div>
+<div class="t" style="left:960px;top:287px">el enemigo gira con el camino</div>
+</body>

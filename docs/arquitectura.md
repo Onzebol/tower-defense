@@ -1,0 +1,270 @@
+# Arquitectura del motor
+
+Diseño del motor de tower defense: qué piezas tiene, cómo se configuran los juegos y cómo se añaden mecánicas sin tocar el núcleo. Parte de las conclusiones del [análisis del género](analisis-del-genero.md).
+
+## Objetivos
+
+1. **Un juego nuevo es una carpeta de datos**, no código: `game.json` (reglas) y uno o varios paquetes de arte.
+2. **Las mecánicas se activan o desactivan por juego.** Añadir una mecánica es añadir un fichero; el núcleo no cambia.
+3. **El arte es intercambiable.** El mismo juego funciona con dibujos distintos, y también sin ninguno.
+4. **Todo lo que es regla se puede probar sin pantalla.** La simulación no depende del navegador y es determinista. Se desarrolla con TDD.
+5. **Funciona en web y en móvil** con el mismo código: entrada táctil y pantalla adaptable desde el primer hito.
+
+## Capas
+
+![Capas del motor](img/arquitectura-capas.png)
+
+| Capa | Carpeta | Qué hace | Depende de |
+|---|---|---|---|
+| **Datos** | `public/games/<juego>/` | `game.json` y paquetes de arte | — |
+| **Núcleo** | `src/engine/core/` | Simula la partida: mapa, enemigos, torres, dinero, vidas, oleadas | Solo de los datos |
+| **Mecánicas** | `src/engine/core/mechanics/` | Reglas opcionales, enganchadas al núcleo | Núcleo |
+| **Dibujo** | `src/engine/render/` | Pinta el estado en un lienzo con el paquete de arte | Núcleo (solo lectura) |
+| **Interfaz** | `src/engine/ui/` | Menú, marcadores, construir, acciones de torre | Núcleo y dibujo |
+
+Dos reglas mantienen las capas separadas:
+
+- El **núcleo no importa nada** del dibujo ni de la interfaz, ni usa el DOM. Se ejecuta igual en Node, que es donde corren las pruebas.
+- El **dibujo solo lee** el estado de la partida. Las órdenes del jugador entran por la interfaz y llegan al núcleo como llamadas (`build`, `startNextWave`, acciones de torre).
+
+## Tecnología
+
+| Decisión | Elección | Por qué |
+|---|---|---|
+| Lenguaje | TypeScript estricto | Los formatos de datos quedan descritos como tipos |
+| Herramientas | Vite y Vitest | Arranque rápido y pruebas sin configuración |
+| Dibujo | Canvas 2D propio, sin biblioteca de juegos | El motor es pequeño y así no arrastra las ideas de otro motor |
+| Datos | JSON cargado en tiempo de ejecución | Añadir un juego no exige recompilar |
+| Dependencias de ejecución | Ninguna | Menos que mantener |
+
+Alternativas descartadas:
+
+- **Phaser o PixiJS.** Resuelven dibujo y sonido, pero lo difícil aquí son las reglas configurables, no pintar. Se puede cambiar la capa de dibujo más adelante sin tocar el núcleo.
+- **Entidad-componente-sistema (ECS).** Aporta flexibilidad para miles de entidades distintas. Aquí hay tres tipos (torre, enemigo, proyectil) y unos cientos de objetos: objetos sencillos y ganchos bastan.
+- **Juegos definidos en TypeScript.** Daría comprobación de tipos, pero obliga a recompilar y a saber programar para crear un juego. A cambio, el JSON se valida al cargar con mensajes claros.
+
+## Los datos de un juego
+
+Unidades: las distancias van en **casillas** y los tiempos en **segundos**. Así los datos no dependen del tamaño de pantalla.
+
+```jsonc
+{
+  "id": "almenas",
+  "name": "Almenas",
+  "rules": { "startingMoney": 170, "startingLives": 20, "timeBetweenWaves": 20 },
+
+  // Qué mecánicas tiene este juego: true, false o su configuración.
+  "mechanics": {
+    "upgrades": true,
+    "selling": { "refund": 0.7 },
+    "areaDamage": true,
+    "flying": false
+  },
+
+  "towers": {
+    "bombarda": {
+      "name": "Bombarda",
+      "cost": 100, "range": 2.3, "cooldown": 1.7,
+      "attack": { "damage": 22, "splash": 1.0, "projectile": "bala" },
+      "upgrades": [{ "cost": 80, "attack": { "damage": 36 } }]
+    }
+  },
+
+  "enemies": {
+    "peon": { "name": "Peón", "health": 34, "speed": 1.05, "reward": 6 }
+  },
+
+  "levels": [{
+    "id": "camino-real",
+    "name": "El camino real",
+    "map": {
+      "cols": 16, "rows": 9,
+      // Opcional: adornos y casillas no edificables, una letra por casilla.
+      "layout": ["..T.....P....T..", "…"],
+      "legend": { "T": { "terrain": "ground", "prop": "arbol" } },
+      // Tramos rectos entre casillas. Puede empezar fuera del mapa.
+      "paths": { "camino": [[-1, 1], [3, 1], [3, 5], [7, 5], [14, 5]] }
+    },
+    "waves": [
+      { "reward": 20, "groups": [{ "enemy": "peon", "count": 8, "interval": 1.2 }] }
+    ]
+  }]
+}
+```
+
+Los campos que pertenecen a una mecánica (`upgrades`, `splash`, `effects`, `resist`, `flying`…) **se ignoran si la mecánica está apagada**. Un mismo fichero sirve para probar el juego con y sin ella.
+
+### Validación
+
+Los datos los escribe una persona, así que se comprueban al cargar. Cada problema dice dónde está y qué se esperaba:
+
+```
+El juego «almenas» tiene 2 error(es):
+  · towers.bombarda.cooldown: debe ser mayor que 0.
+  · levels[0].waves[3].groups[1].enemy: no existe el enemigo «jinette».
+```
+
+Hay dos niveles: **error** (el juego no arranca) y **nota** (datos que no se usan porque su mecánica está apagada).
+
+## El núcleo
+
+El núcleo es una clase `Game` con el estado de la partida y un método `step(dt)` que la avanza un paso fijo de 1/60 s.
+
+| Estado | Contenido |
+|---|---|
+| `money`, `lives`, `time` | Marcadores |
+| `phase` | `build` (entre oleadas), `wave`, `won`, `lost` |
+| `wave`, `countdown` | Oleada en curso y segundos para que salga la siguiente |
+| `towers`, `enemies`, `projectiles` | Lo que hay en el mapa |
+
+| Orden del jugador | Efecto |
+|---|---|
+| `canBuild(torre, col, fila)` | Dice si se puede construir y, si no, por qué |
+| `build(torre, col, fila)` | Construye y cobra |
+| `startNextWave()` | Lanza la siguiente oleada |
+| `towerActions[i].run(torre)` | Acciones que añaden las mecánicas (mejorar, vender…) |
+
+Cada paso hace, en este orden: cuenta atrás → aparecen enemigos → se mueven → las torres apuntan y disparan → avanzan los proyectiles → se retiran los muertos → se comprueba fin de oleada y de partida.
+
+**Determinismo.** No se usa el reloj ni números al azar dentro del núcleo. La misma partida con las mismas órdenes en los mismos pasos da el mismo resultado, y eso es lo que permite probarla.
+
+## Ganchos: cómo se enchufa una mecánica
+
+El núcleo ofrece dos tipos de punto de extensión:
+
+- **Eventos**: avisan de que algo ha pasado. Una mecánica reacciona.
+- **Filtros**: dejan modificar un valor antes de que el núcleo lo use.
+
+Si nadie escucha un evento ni un filtro, el núcleo se comporta como el juego más básico.
+
+![Recorrido de un impacto por los filtros](img/impacto-filtros.png)
+
+| Evento | Cuándo |
+|---|---|
+| `waveStarted`, `waveCleared` | Empieza o se supera una oleada |
+| `enemySpawned`, `enemyTick`, `enemyKilled`, `enemyLeaked` | Vida de un enemigo |
+| `towerBuilt`, `towerChanged`, `towerRemoved`, `towerFired` | Vida de una torre |
+| `impact`, `hit` | Un ataque llega; un enemigo recibe daño |
+| `gameWon`, `gameLost` | Fin de partida |
+
+| Filtro | Qué valor deja cambiar | Quién lo usa hoy |
+|---|---|---|
+| `towerStats` | Estadísticas efectivas de una torre | `upgrades` |
+| `canBuild` | Si se puede construir en una casilla | — |
+| `canTarget` | Si una torre puede disparar a un enemigo | `flying` |
+| `pickTarget` | A cuál dispara de los que tiene a tiro | `targeting` |
+| `hitVictims` | A quién alcanza un impacto | `areaDamage` |
+| `damage` | Cuánto daño hace | `areaDamage`, `resistances` |
+| `enemySpeed` | A qué velocidad avanza un enemigo | `statusEffects` |
+| `reward` | Cuánto dinero da una baja | — |
+| `earlyBonus` | Dinero por adelantar la oleada | `earlyCall` |
+| `statsInfo` | Líneas de la ficha de una torre | Casi todas |
+
+Además, una mecánica puede añadir **acciones de torre** (`towerActions`): la interfaz las pinta como botones sin saber qué hacen.
+
+### Una mecánica completa
+
+Así es `resistances` entera. No hay ninguna línea suya en el núcleo:
+
+```ts
+export const resistances: Mechanic = {
+  id: 'resistances',
+  name: 'Tipos de daño y resistencias',
+  description: 'Cada ataque tiene un tipo de daño y cada enemigo puede resistir algunos.',
+  defaults: {},
+  install(game) {
+    game.hooks.filter('damage', (amount, hit, victim) => {
+      const type = hit.attack.damageType;
+      if (!type) return amount;
+      return amount * (1 - (victim.def.resist?.[type] ?? 0));
+    });
+  },
+};
+```
+
+Añadir una mecánica es: escribir sus pruebas y crear su fichero en `mechanics/`. El catálogo descubre solo los ficheros de esa carpeta, así que dos personas pueden añadir mecánicas a la vez sin pisarse. Si necesita un punto de extensión que no existe, se añade el gancho al núcleo en una issue aparte.
+
+El catálogo de mecánicas, hechas y candidatas, está en [mecánicas](mecanicas.md).
+
+## Paquetes de arte
+
+Un paquete de arte es una carpeta con `art.json` y sus imágenes. Dice cómo se ve cada cosa del juego, por su id:
+
+```jsonc
+{
+  "id": "dibujos",
+  "name": "Dibujos",
+  "terrain": { "ground": { "colors": ["#7cc254", "#74b94d"] } },
+  "path": { "color": "#e2c58c", "edge": "#9b7a45", "width": 0.72 },
+  "towers": {
+    "bombarda": { "image": "bombarda.png", "size": 1.2, "anchor": [0.5, 0.8] }
+  },
+  "enemies": {
+    "peon": { "image": "peon.png", "size": 0.8, "anchor": [0.5, 0.9], "flip": true, "bob": 0.06 }
+  },
+  "projectiles": { "bala": { "image": "bala.png", "size": 0.25 } },
+  "goal": { "image": "castillo.png", "size": 2.4, "anchor": [0.5, 0.85] },
+  // Un paquete también puede cambiar los nombres: mismo juego, otra ambientación.
+  "texts": { "towers": { "bombarda": { "name": "Cañón de plasma" } } }
+}
+```
+
+| Capacidad | Cómo |
+|---|---|
+| Imágenes sueltas o **hojas de sprites** | `frame: [x, y, ancho, alto]` recorta dentro de una imagen |
+| **Vista 3/4 o de perfil** (dibujos que no giran) | `flip`: se voltea al ir a la izquierda; `bob`: balanceo al andar |
+| **Vista cenital** (dibujos que giran) | `rotate` y `facing`; las torres pueden llevar una pieza `turret` que apunta al objetivo |
+| Terreno | Color, damero de dos colores o imagen por casilla |
+| Camino | Banda con color y borde, o con textura |
+| Interfaz | Colores y tipografía |
+| **Sin arte** | Lo que el paquete no define se pinta con una forma y la inicial del nombre |
+
+El último punto es importante: un juego recién creado, sin una sola imagen, ya se puede jugar y equilibrar. El arte llega después.
+
+## Interfaz
+
+La interfaz no conoce las mecánicas. Pinta lo que el núcleo le ofrece:
+
+- La **ficha de una torre** son las líneas que devuelve `describeStats` (cada mecánica añade las suyas).
+- Los **botones de una torre** son las `towerActions` registradas.
+- El **menú** lista las mecánicas del catálogo para activarlas o desactivarlas antes de jugar.
+
+![Boceto de la pantalla de juego](img/pantalla-juego.png)
+
+## Web y móvil
+
+El juego es una aplicación web que debe jugarse igual de bien en un navegador de escritorio y en un móvil. No hay dos versiones: es el mismo código y los mismos datos.
+
+![Boceto de la partida en el móvil](img/pantalla-movil.png)
+
+| Aspecto | Decisión |
+|---|---|
+| Entrada | Eventos de puntero: ratón, dedo y lápiz con el mismo código. Ninguna acción depende de pasar el cursor por encima ni del teclado; los atajos de teclado son un extra |
+| Construir | Con el dedo, dos toques: elegir casilla (se ve el alcance) y confirmar. Con ratón, la vista previa sigue al cursor y un clic construye |
+| Tamaño de los botones | Al menos 44 px de lado |
+| Pantalla | El mapa se escala para caber. En pantallas altas (móvil en vertical) se dibuja **traspuesto**, para que las casillas sigan siendo grandes |
+| Disposición | Marcadores arriba y construcción abajo. La ficha de torre es un panel lateral en pantallas anchas y una hoja inferior en las estrechas |
+| Gestos del navegador | Desactivados sobre el mapa: sin zoom ni desplazamiento accidentales |
+| Segundo plano | La partida se pausa sola cuando la pestaña o la app dejan de verse |
+| Instalación | Aplicación web instalable (PWA) que funciona sin conexión |
+| Rendimiento | Resolución del lienzo limitada, imágenes ya escaladas en caché y sin crear objetos en cada fotograma |
+
+La trasposición es solo de la vista: el núcleo sigue trabajando con las casillas del `game.json`. El dibujo convierte casilla ↔ pantalla en un único sitio, y esa conversión se prueba.
+
+Publicar en las tiendas de aplicaciones (envolviendo la web) queda como candidata.
+
+## Estrategia de pruebas
+
+Se trabaja con TDD: primero la prueba que falla, después el código.
+
+| Qué | Cómo se prueba |
+|---|---|
+| Núcleo y mecánicas | Pruebas unitarias en Node con juegos mínimos escritos en la propia prueba. Cada mecánica se prueba **encendida y apagada** |
+| Validación | Un caso por cada error que debe detectar |
+| Datos de los juegos | Todos los `game.json` del repo pasan la validación |
+| Equilibrio | Un bot juega cada nivel: sin torres se pierde, con una estrategia sencilla se gana |
+| Dibujo e interfaz | La lógica pura (medidas, casilla bajo el cursor, orden de pintado, qué botones salen) se separa y se prueba. El resultado visual se comprueba con capturas |
+
+## Prototipo
+
+Antes de este análisis se escribió un prototipo del núcleo, las nueve mecánicas básicas y el renderer para validar el diseño. Está en la rama local `prototipo-motor`. **No se hizo con pruebas primero y no se fusiona**: sirve de referencia al implementar cada issue con TDD.

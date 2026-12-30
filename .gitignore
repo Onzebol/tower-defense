@@ -6,3 +6,6 @@ dist/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+# Worktrees de trabajo (uno por issue)
+.claude/worktrees/
