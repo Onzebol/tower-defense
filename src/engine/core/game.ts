@@ -1,7 +1,8 @@
 import { Hooks } from './hooks';
 import { GameMap, positionOn, type PathData } from './map';
-import type { AttackDef, EnemyDef, GameDefinition, LevelDef, TowerDef } from './types';
+import type { AttackDef, EnemyDef, GameDefinition, LevelDef, TowerDef, WaveDef } from './types';
 import { assertValidGame } from './validate';
+import { scheduleWave, type Spawn } from './waves';
 
 /** Paso fijo de la simulación, en segundos. */
 export const STEP = 1 / 60;
@@ -96,6 +97,11 @@ export interface GameEvents {
   impact: [hit: Hit];
   /** Un enemigo recibe un impacto. El daño ya está aplicado: puede haber muerto. */
   hit: [hit: Hit, victim: Enemy, amount: number];
+  /** `wave` empieza en 1. */
+  waveStarted: [wave: number];
+  /** No quedan enemigos de la oleada, y su recompensa ya está cobrada. */
+  waveCleared: [wave: number];
+  gameWon: [];
   gameLost: [];
 }
 
@@ -113,6 +119,8 @@ export interface GameFilters {
   damage: [amount: number, hit: Hit, victim: Enemy];
   /** Dinero por una baja. */
   reward: [amount: number, enemy: Enemy];
+  /** Dinero extra por lanzar la oleada antes de que acabe la cuenta atrás. */
+  earlyBonus: [bonus: number, secondsEarly: number];
 }
 
 /** Diferencia (en casillas o segundos) que solo se debe al redondeo de sumar pasos. */
@@ -137,7 +145,15 @@ export class Game {
   /** Segundos simulados. */
   time = 0;
   phase: Phase = 'build';
+  /** Oleadas lanzadas: 0 antes de la primera. */
+  wave = 0;
+  /** Segundos para que la siguiente oleada salga sola, o `null` si espera al jugador. */
+  countdown: number | null = null;
 
+  /** Segundos desde que salió la oleada en curso. */
+  private waveTime = 0;
+  /** Lo que falta por salir de ella, en orden. */
+  private pending: Spawn[] = [];
   private nextId = 1;
 
   constructor(
@@ -155,6 +171,32 @@ export class Game {
 
   get finished(): boolean {
     return this.phase === 'won' || this.phase === 'lost';
+  }
+
+  /** La oleada que se puede lanzar a continuación, si queda alguna. */
+  get nextWave(): WaveDef | undefined {
+    return this.level.waves[this.wave];
+  }
+
+  /** Dinero extra que daría lanzar ahora la siguiente oleada. */
+  get earlyBonus(): number {
+    return this.countdown !== null && this.countdown > ROUNDING
+      ? this.hooks.apply('earlyBonus', 0, this.countdown)
+      : 0;
+  }
+
+  /** Lanza la siguiente oleada. Devuelve `false` si no es el momento o no quedan. */
+  startNextWave(): boolean {
+    const wave = this.nextWave;
+    if (this.phase !== 'build' || !wave) return false;
+    this.money += this.earlyBonus;
+    this.countdown = null;
+    this.phase = 'wave';
+    this.wave++;
+    this.waveTime = 0;
+    this.pending = scheduleWave(wave, this.map.defaultPath.id);
+    this.hooks.emit('waveStarted', this.wave);
+    return true;
   }
 
   /** Hace aparecer un enemigo al principio de un camino; por defecto, el primero del mapa. */
@@ -242,14 +284,48 @@ export class Game {
   step(dt: number): void {
     if (this.finished) return;
     this.time += dt;
+    this.updateCountdown(dt);
+    this.spawnPending(dt);
     for (const enemy of this.enemies) this.moveEnemy(enemy, dt);
     for (const tower of this.towers) this.updateTower(tower, dt);
     for (const projectile of this.projectiles) this.moveProjectile(projectile, dt);
     removeWhere(this.projectiles, (projectile) => projectile.done);
     removeWhere(this.enemies, (enemy) => !enemy.alive);
+    this.checkEnd();
+  }
+
+  private updateCountdown(dt: number): void {
+    if (this.countdown === null) return;
+    this.countdown = Math.max(0, this.countdown - dt);
+    if (this.countdown <= ROUNDING) this.startNextWave();
+  }
+
+  private spawnPending(dt: number): void {
+    if (this.phase !== 'wave') return;
+    this.waveTime += dt;
+    while (this.pending[0] && this.pending[0].at <= this.waveTime + ROUNDING) {
+      const { enemy, path } = this.pending.shift()!;
+      this.spawn(enemy, path);
+    }
+  }
+
+  /** La derrota se mira antes: perder la última vida en la última oleada no es ganar. */
+  private checkEnd(): void {
     if (this.lives <= 0) {
       this.phase = 'lost';
       this.hooks.emit('gameLost');
+      return;
+    }
+    if (this.phase !== 'wave' || this.pending.length > 0 || this.enemies.length > 0) return;
+
+    this.money += this.level.waves[this.wave - 1]?.reward ?? 0;
+    this.hooks.emit('waveCleared', this.wave);
+    if (this.nextWave) {
+      this.phase = 'build';
+      this.countdown = this.def.rules.timeBetweenWaves ?? null;
+    } else {
+      this.phase = 'won';
+      this.hooks.emit('gameWon');
     }
   }
 
