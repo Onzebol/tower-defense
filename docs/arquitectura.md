@@ -256,7 +256,7 @@ Cada **dibujo** lleva `image` o `shape`:
 | `over` | — | Segundo dibujo encima, con la misma colocación |
 | `shape`, `color` | — | Forma sin imagen: `circle`, `square`, `diamond`, `triangle` o `hexagon` |
 
-**Dónde va.** El paquete `dibujos` de «Almenas» está en `public/games/almenas/art/dibujos/`, y `public/games/index.json` lo nombra: `{ "id": "almenas", "art": ["dibujos"] }`. El primero de la lista es el que se usa si no se elige otro.
+**Dónde va.** El paquete `dibujos` de «Almenas» está en `public/games/almenas/art/dibujos/`, y `public/games/index.json` lo nombra: `{ "id": "almenas", "art": ["dibujos"] }`. El primero de la lista es el que se usa si no se elige otro. El jugador lo cambia en el menú o con la dirección: `?game=almenas&level=la-aldea&art=dibujos`. Las formas siempre se pueden elegir, con `art=formas`.
 
 **Si algo falla, se juega igual.** Con un `art.json` que no se descarga o tiene errores se usa el aspecto de formas, y una imagen que falta deja ese dibujo en su forma. Un id que el juego no tiene es solo una nota.
 

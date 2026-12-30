@@ -98,12 +98,17 @@ export class SpritePainter {
   }
 
   /** Si el dibujo tiene algo que pintar: una imagen cargada o una forma. */
-  private usable(sprite: SpriteDef | undefined): sprite is SpriteDef {
+  usable(sprite: SpriteDef | undefined): sprite is SpriteDef {
     return sprite !== undefined && (sprite.shape !== undefined || this.imageOf(sprite) !== undefined);
   }
 
-  private imageOf({ image }: SpriteDef): HTMLImageElement | undefined {
+  private imageOf({ image }: { image?: string }): HTMLImageElement | undefined {
     return image === undefined ? undefined : this.art.images.get(image);
+  }
+
+  /** Lo que un dibujo sobresale por encima de su posición, en píxeles. */
+  heightAbove(sprite: SpriteDef | undefined, fallback: Fallback, cell: number): number {
+    return -this.boxOf(sprite, fallback).y * cell;
   }
 
   private boxOf(sprite: SpriteDef | undefined, fallback: Fallback): Box {
@@ -117,18 +122,21 @@ export class SpritePainter {
     const image = this.imageOf(sprite);
     if (image) {
       const { x, y, width, height } = placeImage(sprite, image.naturalWidth, image.naturalHeight, cell);
-      ctx.drawImage(this.scale(sprite, image, width, height), x, y, width, height);
+      ctx.drawImage(this.raster(sprite, width, height)!, x, y, width, height);
     } else if (sprite.shape) {
       paintShape(ctx, { shape: sprite.shape, color: sprite.color ?? '#888888', size: sprite.size ?? 1 }, cell);
     }
     if (sprite.over) this.paint(ctx, sprite.over, cell);
   }
 
-  private scale(sprite: SpriteDef, image: HTMLImageElement, width: number, height: number): HTMLCanvasElement {
-    const frame: Frame = sprite.frame ?? [0, 0, image.naturalWidth, image.naturalHeight];
+  /** La imagen, o su recorte, ya escalada a ese tamaño. `undefined` si no se ha cargado. */
+  raster(source: { image?: string; frame?: Frame }, width: number, height: number): HTMLCanvasElement | undefined {
+    const image = this.imageOf(source);
+    if (!image) return undefined;
+    const frame: Frame = source.frame ?? [0, 0, image.naturalWidth, image.naturalHeight];
     const pixelWidth = Math.max(1, Math.round(width));
     const pixelHeight = Math.max(1, Math.round(height));
-    const key = `${sprite.image}|${frame}|${pixelWidth}x${pixelHeight}`;
+    const key = `${source.image}|${frame}|${pixelWidth}x${pixelHeight}`;
     let canvas = this.scaled.get(key);
     if (!canvas) {
       canvas = this.createCanvas();

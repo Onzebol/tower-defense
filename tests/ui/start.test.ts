@@ -36,13 +36,15 @@ describe('StepLoop', () => {
 
 describe('parámetros de la URL', () => {
   it('da el juego y el nivel, e ignora lo que no conoce', () => {
-    expect(parseParams('?game=almenas&level=camino-real')).toEqual({ game: 'almenas', level: 'camino-real' });
-    expect(parseParams('?game=almenas&utm=x')).toEqual({ game: 'almenas', level: null });
-    expect(parseParams('')).toEqual({ game: null, level: null });
+    expect(parseParams('?game=almenas&level=camino-real')).toEqual({ game: 'almenas', level: 'camino-real', art: null });
+    expect(parseParams('?game=almenas&art=dibujos')).toEqual({ game: 'almenas', level: null, art: 'dibujos' });
+    expect(parseParams('?game=almenas&utm=x')).toEqual({ game: 'almenas', level: null, art: null });
+    expect(parseParams('')).toEqual({ game: null, level: null, art: null });
   });
 
   it('playUrl hace el camino contrario', () => {
-    expect(parseParams(playUrl('a&b', 'uno dos'))).toEqual({ game: 'a&b', level: 'uno dos' });
+    expect(parseParams(playUrl('a&b', 'uno dos'))).toEqual({ game: 'a&b', level: 'uno dos', art: null });
+    expect(parseParams(playUrl('a', 'b', 'dibujos'))).toEqual({ game: 'a', level: 'b', art: 'dibujos' });
   });
 });
 

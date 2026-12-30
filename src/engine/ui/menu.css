@@ -74,3 +74,45 @@
   padding-left: 20px;
   overflow-wrap: anywhere;
 }
+
+.menu-art {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.menu-art legend {
+  margin-bottom: 6px;
+  color: #c3ccda;
+}
+
+.menu-art label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border: 2px solid #4a566b;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.menu-art label:has(:checked) {
+  border-color: #c9952a;
+}
+
+.menu-art label:has(:focus-visible) {
+  outline: 3px solid #ffd84a;
+  outline-offset: 2px;
+}
+
+.menu-art input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #ffd84a;
+}

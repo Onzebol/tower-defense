@@ -66,6 +66,11 @@ export function toScreen(view: View, x: number, y: number): { x: number; y: numb
   return { x: view.originX + across * view.cell, y: view.originY + down * view.cell };
 }
 
+/** Una dirección del nivel, vista en pantalla. */
+export function screenDirection(view: View, dirX: number, dirY: number): { x: number; y: number } {
+  return view.transposed ? { x: dirY, y: dirX } : { x: dirX, y: dirY };
+}
+
 /** Casilla que hay en un punto del lienzo, o `null` si cae fuera del mapa. */
 export function cellAt(view: View, px: number, py: number): Cell | null {
   const across = Math.floor((px - view.originX) / view.cell);

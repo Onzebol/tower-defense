@@ -1,6 +1,7 @@
 import { formatNumber } from '../core/format';
 import type { Game } from '../core/game';
 import type { Cell } from '../core/types';
+import type { LoadedArt } from '../render/art';
 import { Renderer } from '../render/renderer';
 import { colorFor, initial } from '../render/shapes';
 import { cellAt, toScreen } from '../render/view';
@@ -10,12 +11,17 @@ import { IDLE, interact, type Interaction, type UserInput } from './interaction'
 import './playScreen.css';
 
 export interface PlayScreenOptions {
+  art: LoadedArt;
+  /** Aviso que se enseña al empezar. */
+  notice?: string | undefined;
   onRetry(): void;
   onMenu(): void;
 }
 
 const SPEEDS = [1, 2, 3] as const;
 const MESSAGE_MS = 2500;
+/** Lado de la miniatura de una torre, en píxeles CSS. */
+const ICON_SIZE = 44;
 
 /**
  * La pantalla de una partida. No la hace avanzar: quien lleva el bucle lee
@@ -63,16 +69,17 @@ export class PlayScreen {
     this.confirmBox.hidden = true;
     this.message.role = 'status';
 
+    this.renderer = new Renderer(this.canvas, game, options.art);
     this.map.append(this.canvas, this.confirmBox, this.message);
     this.root.append(this.topBar(), this.map, this.bottomBar());
     container.append(this.root);
 
-    this.renderer = new Renderer(this.canvas, game);
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(this.map);
     this.resize();
     this.listen();
     this.update();
+    if (options.notice) this.say(options.notice);
   }
 
   /** Pone al día los marcadores y pinta la partida. */
@@ -132,8 +139,12 @@ export class PlayScreen {
     const towers = element('div', 'play-towers');
     for (const { id, name, cost } of buildBar(this.game)) {
       const towerButton = button('play-tower', () => this.send({ type: 'choose', towerId: id }));
-      const icon = element('span', 'play-tower-icon', initial(name));
-      icon.style.background = colorFor(id);
+      const drawing = this.renderer.towerIcon(id, Math.round(ICON_SIZE * window.devicePixelRatio));
+      const icon = element('span', 'play-tower-icon', drawing ? '' : initial(name));
+      if (drawing) {
+        icon.classList.add('play-tower-drawing');
+        icon.append(drawing);
+      } else icon.style.background = colorFor(id);
       icon.ariaHidden = 'true';
       const price = element('strong', 'play-tower-cost', formatNumber(cost));
       towerButton.append(icon, element('span', 'play-tower-name', name), price);

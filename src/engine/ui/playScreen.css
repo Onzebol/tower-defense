@@ -200,6 +200,15 @@
   font-weight: 700;
 }
 
+.play-tower-drawing {
+  border-color: transparent;
+}
+
+.play-tower-drawing canvas {
+  width: 100%;
+  height: 100%;
+}
+
 .play-tower-cost {
   color: var(--gold);
 }
