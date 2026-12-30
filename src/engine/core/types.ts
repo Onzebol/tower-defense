@@ -1,0 +1,122 @@
+/**
+ * Formato de datos de un juego (`game.json`).
+ *
+ * Unidades: las distancias van en casillas y los tiempos en segundos.
+ *
+ * Aquí solo están los campos del núcleo. Son `interface` para que cada
+ * mecánica pueda añadir los suyos desde su propio fichero.
+ */
+
+/** Casilla del mapa: `[columna, fila]`, con el origen arriba a la izquierda. */
+export type Cell = [col: number, row: number];
+
+/** `true`, `false` o la configuración de la mecánica (que también la enciende). */
+export type MechanicSetting = boolean | Record<string, unknown>;
+
+export interface GameDefinition {
+  id: string;
+  name: string;
+  description?: string;
+  rules: RulesDef;
+  /** Mecánicas por id. Las que no aparecen quedan apagadas. */
+  mechanics?: Record<string, MechanicSetting>;
+  towers: Record<string, TowerDef>;
+  enemies: Record<string, EnemyDef>;
+  levels: LevelDef[];
+}
+
+export interface RulesDef {
+  startingMoney: number;
+  startingLives: number;
+  /**
+   * Espera entre oleadas. Sin este campo, la siguiente no sale hasta que el
+   * jugador la lanza. La primera siempre espera al jugador.
+   */
+  timeBetweenWaves?: number;
+}
+
+export interface TowerDef {
+  name: string;
+  description?: string;
+  cost: number;
+  range: number;
+  /** Tiempo entre disparos. */
+  cooldown: number;
+  attack: AttackDef;
+}
+
+export interface AttackDef {
+  damage: number;
+  /** `projectile` (por defecto) viaja hasta el objetivo; `instant` impacta al disparar. */
+  delivery?: 'projectile' | 'instant';
+  /** Casillas por segundo. */
+  projectileSpeed?: number;
+  /** Id del proyectil en el paquete de arte. */
+  projectile?: string;
+}
+
+export interface EnemyDef {
+  name: string;
+  description?: string;
+  health: number;
+  /** Casillas por segundo. */
+  speed: number;
+  /** Dinero al eliminarlo. */
+  reward: number;
+  /** Vidas que quita si llega a la meta. Por defecto, 1. */
+  damage?: number;
+}
+
+export interface LevelDef {
+  id: string;
+  name: string;
+  description?: string;
+  map: MapDef;
+  waves: WaveDef[];
+  /** Si se indican, sustituyen a los de `rules` en este nivel. */
+  startingMoney?: number;
+  startingLives?: number;
+}
+
+export interface MapDef {
+  cols: number;
+  rows: number;
+  /**
+   * Un texto por fila y un carácter por casilla, que se traduce con `legend`.
+   * El punto es terreno `ground` edificable aunque no esté en la leyenda.
+   * Sin `layout`, todo el mapa lo es.
+   */
+  layout?: string[];
+  legend?: Record<string, TerrainDef>;
+  /**
+   * Caminos por nombre: casillas unidas por tramos horizontales o verticales.
+   * Pueden empezar fuera del mapa; la última casilla es la meta.
+   */
+  paths: Record<string, Cell[]>;
+}
+
+export interface TerrainDef {
+  /** Id del terreno en el paquete de arte. */
+  terrain: string;
+  /** Por defecto sí, salvo que la casilla tenga `prop`. */
+  buildable?: boolean;
+  /** Id del adorno que ocupa la casilla (árbol, roca…). */
+  prop?: string;
+}
+
+export interface WaveDef {
+  groups: WaveGroupDef[];
+  /** Dinero al superar la oleada. */
+  reward?: number;
+}
+
+export interface WaveGroupDef {
+  enemy: string;
+  count: number;
+  /** Tiempo entre un enemigo y el siguiente. Por defecto, 1. */
+  interval?: number;
+  /** Tiempo desde el inicio de la oleada hasta el primero. Por defecto, 0. */
+  delay?: number;
+  /** Camino por el que entra. Por defecto, el primero del mapa. */
+  path?: string;
+}
