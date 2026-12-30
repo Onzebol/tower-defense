@@ -39,6 +39,12 @@ it('en «Almenas», el paquete «dibujos» tiene todas las torres y la meta', ()
   expect(pack.goal?.image).toBeDefined();
 });
 
+it('en «Almenas», el paquete «dibujos» tiene a todos los enemigos andando', () => {
+  const { enemies = {} } = loadPack('almenas', 'dibujos');
+  expect(Object.keys(enemies).sort()).toEqual(Object.keys(load('almenas').enemies).sort());
+  for (const sprite of Object.values(enemies)) expect(sprite.frames).toBeGreaterThan(1);
+});
+
 describe('Almenas: la dificultad sube poco a poco', () => {
   const def = load('almenas');
   const play = (level: string, change: Partial<GameDefinition> = {}, strategy = greedy()) =>

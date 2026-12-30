@@ -12,5 +12,10 @@
     },
     "mago": { "image": "mago.png", "size": 0.95, "anchor": [0.5, 0.86] }
   },
+  "enemies": {
+    "peon": { "image": "peon.png", "frames": 4, "stride": 0.8, "size": 0.95, "anchor": [0.5, 0.88], "flip": true, "shadow": true },
+    "jinete": { "image": "jinete.png", "frames": 4, "stride": 1.5, "size": 1.05, "anchor": [0.5, 0.88], "flip": true, "shadow": true },
+    "caballero": { "image": "caballero.png", "frames": 4, "stride": 0.8, "size": 1.1, "anchor": [0.5, 0.88], "flip": true, "shadow": true }
+  },
   "goal": { "image": "castillo.png", "size": 2.4, "anchor": [0.5, 0.74] }
 }
