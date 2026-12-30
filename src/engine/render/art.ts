@@ -1,0 +1,315 @@
+import type { GameDefinition } from '../core/types';
+import { Checker, isObject, type JsonObject, type Problem } from '../core/validate';
+
+/**
+ * Formato de un paquete de arte (`art.json`) y su carga.
+ *
+ * Todo es opcional salvo `id` y `name`: lo que el paquete no define se pinta
+ * con una forma y la inicial del nombre. Las medidas van en casillas.
+ */
+export interface ArtPack {
+  id: string;
+  name: string;
+  /** Autoría y licencia de las imágenes. */
+  credits?: string;
+  /** Color de fuera del mapa. */
+  background?: string;
+  /** Por el id de terreno de la leyenda. `*` vale para los no listados. */
+  terrain?: Record<string, TerrainArt>;
+  path?: PathArt;
+  towers?: Record<string, TowerArt>;
+  enemies?: Record<string, SpriteDef>;
+  /** Por la clave `attack.projectile`. `*` vale para los no listados. */
+  projectiles?: Record<string, SpriteDef>;
+  /** Por la clave `prop` de la leyenda. */
+  props?: Record<string, SpriteDef>;
+  /** Lo que se defiende, al final de cada camino. */
+  goal?: SpriteDef;
+  /** Por donde entran, al principio de cada camino. */
+  spawn?: SpriteDef;
+  ui?: UiArt;
+  /** Sustituyen a los del juego: las mismas reglas con otra ambientación. */
+  texts?: ArtTexts;
+}
+
+/** Recorte dentro de una imagen, en sus píxeles. */
+export type Frame = [x: number, y: number, width: number, height: number];
+
+export const SHAPES = ['circle', 'square', 'diamond', 'triangle', 'hexagon'] as const;
+export type Shape = (typeof SHAPES)[number];
+
+/** Un dibujo: una imagen, o una forma si no la tiene. */
+export interface SpriteDef {
+  image?: string;
+  frame?: Frame;
+  /** Ancho en casillas; el alto sale de la proporción. Por defecto, 1. */
+  size?: number;
+  /** Punto de la imagen (0–1) que se apoya en la posición. Por defecto, el centro. */
+  anchor?: [x: number, y: number];
+  /** Se voltea al ir hacia la izquierda (vista 3/4 o de perfil). */
+  flip?: boolean;
+  /** Gira con la dirección (vista cenital). */
+  rotate?: boolean;
+  /** Hacia dónde mira la imagen original, en grados: 0 derecha, -90 arriba. */
+  facing?: number;
+  /** Balanceo al andar, en casillas. */
+  bob?: number;
+  /** Sombra en el suelo. */
+  shadow?: boolean;
+  /** Segundo dibujo encima, con la misma colocación. */
+  over?: SpriteDef;
+  shape?: Shape;
+  /** Color de la forma. */
+  color?: string;
+}
+
+export interface TowerArt extends SpriteDef {
+  /** Pieza de encima que apunta al objetivo. */
+  turret?: SpriteDef;
+  /** Aspecto en cada nivel de mejora; el primero es sin mejoras. */
+  levels?: SpriteDef[];
+}
+
+/** Lleva al menos uno de los tres: color, damero de dos colores o imagen. */
+export interface TerrainArt {
+  color?: string;
+  colors?: [string, string];
+  image?: string;
+  frame?: Frame;
+}
+
+export interface PathArt {
+  color?: string;
+  edge?: string;
+  /** Ancho en casillas, hasta 1. */
+  width?: number;
+  /** Imagen que se repite como textura. */
+  image?: string;
+  frame?: Frame;
+}
+
+export interface UiArt {
+  font?: string;
+  /** `panel`, `text`, `accent`, `good`, `danger`, `border`. */
+  colors?: Record<string, string>;
+  /** Radio de las esquinas, en píxeles. */
+  radius?: number;
+}
+
+export interface ArtTexts {
+  name?: string;
+  description?: string;
+  towers?: Record<string, { name?: string; description?: string }>;
+  enemies?: Record<string, { name?: string; description?: string }>;
+}
+
+export interface LoadedArt<Image = HTMLImageElement> {
+  pack: ArtPack;
+  /** Por el nombre que tienen en `art.json`. Las que han fallado no están. */
+  images: Map<string, Image>;
+  problems: Problem[];
+}
+
+/** El aspecto integrado: no define nada, así que todo se pinta con formas. */
+export const SHAPES_PACK: ArtPack = { id: 'formas', name: 'Formas' };
+
+/**
+ * Carga un paquete y sus imágenes. Nunca falla: si el paquete no sirve devuelve
+ * el de formas, y si falta una imagen ese dibujo cae a su forma. `problems`
+ * cuenta lo que ha pasado.
+ */
+export async function loadArt<Image = HTMLImageElement>(
+  folder: string,
+  game: GameDefinition,
+  readJson: (url: string) => Promise<unknown>,
+  readImage: (url: string) => Promise<Image>,
+): Promise<LoadedArt<Image>> {
+  let input: unknown;
+  try {
+    input = await readJson(`${folder}/art.json`);
+  } catch (error) {
+    const problem: Problem = { level: 'error', where: 'art.json', message: `no se ha podido cargar (${reason(error)}).` };
+    return { pack: SHAPES_PACK, images: new Map(), problems: [problem] };
+  }
+  const problems = validateArt(input, game);
+  if (problems.some(({ level }) => level === 'error')) return { pack: SHAPES_PACK, images: new Map(), problems };
+
+  const pack = input as ArtPack;
+  const images = new Map<string, Image>();
+  await Promise.all(
+    [...imageFiles(pack)].map(async (file) => {
+      try {
+        images.set(file, await readImage(`${folder}/${file}`));
+      } catch (error) {
+        const message = `no se ha podido cargar (${reason(error)}): se dibuja su forma de reserva.`;
+        problems.push({ level: 'note', where: file, message });
+      }
+    }),
+  );
+  return { pack, images, problems };
+}
+
+const reason = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+/** Descarga una imagen y espera a que se pueda pintar. */
+export async function fetchImage(url: string): Promise<HTMLImageElement> {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  return image;
+}
+
+/** Los ficheros de imagen que nombra un paquete, a cualquier profundidad. */
+export function imageFiles(pack: ArtPack): Set<string> {
+  const files = new Set<string>();
+  const visit = (value: unknown): void => {
+    if (typeof value !== 'object' || value === null) return;
+    for (const [key, child] of Object.entries(value)) {
+      if (key === 'image' && typeof child === 'string') files.add(child);
+      else visit(child);
+    }
+  };
+  visit(pack);
+  return files;
+}
+
+/** Comprueba un `art.json` contra su juego. Nunca lanza por la forma de los datos. */
+export function validateArt(input: unknown, game: GameDefinition): Problem[] {
+  const check = new Checker();
+  if (!isObject(input)) {
+    check.error('(raíz)', 'debe ser un objeto.');
+    return check.problems;
+  }
+  check.text(input, 'id', '');
+  check.text(input, 'name', '');
+  checkTexts(input, ['credits', 'background'], '', check);
+
+  const legend = game.levels.flatMap(({ map }) => Object.values(map.legend ?? {}));
+  const known = {
+    terrain: ['*', 'ground', ...legend.map(({ terrain }) => terrain)],
+    towers: Object.keys(game.towers),
+    enemies: Object.keys(game.enemies),
+    projectiles: ['*', ...Object.values(game.towers).map(({ attack }) => attack.projectile)],
+    props: legend.map(({ prop }) => prop),
+  };
+  checkGroup(input, 'terrain', known.terrain, check, checkTerrain);
+  if (input.path !== undefined) checkPath(input.path, check);
+  checkGroup(input, 'towers', known.towers, check, checkTower);
+  checkGroup(input, 'enemies', known.enemies, check, checkSprite);
+  checkGroup(input, 'projectiles', known.projectiles, check, checkSprite);
+  checkGroup(input, 'props', known.props, check, checkSprite);
+  for (const key of ['goal', 'spawn']) {
+    if (input[key] !== undefined) checkSprite(input[key], key, check);
+  }
+  checkUi(input.ui, check);
+  checkArtTexts(input.texts, known, check);
+  return check.problems;
+}
+
+type CheckPart = (value: unknown, where: string, check: Checker) => void;
+
+/** Un dibujo por id. Uno que el juego no tiene no estorba: solo se avisa. */
+function checkGroup(
+  parent: JsonObject,
+  key: string,
+  known: readonly (string | undefined)[],
+  check: Checker,
+  part: CheckPart,
+  path = key,
+): void {
+  const group = parent[key];
+  if (group === undefined || !check.object(group, path)) return;
+  for (const [id, value] of Object.entries(group)) {
+    if (!known.includes(id)) check.note(`${path}.${id}`, 'no se usa: el juego no tiene ese id.');
+    part(value, `${path}.${id}`, check);
+  }
+}
+
+function checkSprite(value: unknown, where: string, check: Checker): void {
+  if (!check.object(value, where)) return;
+  if (value.image === undefined && value.shape === undefined) check.error(where, 'debe tener `image` o `shape`.');
+  if (value.image !== undefined) check.text(value, 'image', where);
+  checkFrame(value, where, check);
+  check.number(value, 'size', where, { above: 0, optional: true });
+  if (value.anchor !== undefined && !areNumbers(value.anchor, 2)) {
+    check.expected(`${where}.anchor`, value.anchor, '[x, y], con números de 0 a 1');
+  }
+  for (const key of ['flip', 'rotate', 'shadow']) {
+    if (value[key] !== undefined && typeof value[key] !== 'boolean') {
+      check.expected(`${where}.${key}`, value[key], 'true o false');
+    }
+  }
+  check.number(value, 'facing', where, { optional: true });
+  check.number(value, 'bob', where, { min: 0, optional: true });
+  if (value.shape !== undefined && !SHAPES.some((shape) => shape === value.shape)) {
+    check.expected(`${where}.shape`, value.shape, `una de estas formas: ${SHAPES.join(', ')}`);
+  }
+  checkTexts(value, ['color'], where, check);
+  if (value.over !== undefined) checkSprite(value.over, `${where}.over`, check);
+}
+
+function checkTower(value: unknown, where: string, check: Checker): void {
+  checkSprite(value, where, check);
+  if (!isObject(value)) return;
+  if (value.turret !== undefined) checkSprite(value.turret, `${where}.turret`, check);
+  if (value.levels === undefined) return;
+  check
+    .list(value.levels, `${where}.levels`, 'un dibujo')
+    .forEach((level, i) => checkSprite(level, `${where}.levels[${i}]`, check));
+}
+
+function checkTerrain(value: unknown, where: string, check: Checker): void {
+  if (!check.object(value, where)) return;
+  const { color, colors, image } = value;
+  if (color === undefined && colors === undefined && image === undefined) {
+    check.error(where, 'debe tener `color`, `colors` o `image`.');
+  }
+  checkTexts(value, ['color', 'image'], where, check);
+  if (colors !== undefined && !(Array.isArray(colors) && colors.length === 2 && colors.every((c) => typeof c === 'string'))) {
+    check.expected(`${where}.colors`, colors, 'una lista con dos colores');
+  }
+  checkFrame(value, where, check);
+}
+
+function checkPath(value: unknown, check: Checker): void {
+  if (!check.object(value, 'path')) return;
+  checkTexts(value, ['color', 'edge', 'image'], 'path', check);
+  const width = check.number(value, 'width', 'path', { above: 0, optional: true });
+  if (width !== undefined && width > 1) check.error('path.width', 'debe ser 1 como mucho: es el ancho en casillas.');
+  checkFrame(value, 'path', check);
+}
+
+function checkUi(ui: unknown, check: Checker): void {
+  if (ui === undefined || !check.object(ui, 'ui')) return;
+  checkTexts(ui, ['font'], 'ui', check);
+  check.number(ui, 'radius', 'ui', { min: 0, optional: true });
+  if (ui.colors !== undefined && check.object(ui.colors, 'ui.colors')) {
+    checkTexts(ui.colors, Object.keys(ui.colors), 'ui.colors', check);
+  }
+}
+
+function checkArtTexts(texts: unknown, known: { towers: string[]; enemies: string[] }, check: Checker): void {
+  if (texts === undefined || !check.object(texts, 'texts')) return;
+  const keys = ['name', 'description'];
+  checkTexts(texts, keys, 'texts', check);
+  const part: CheckPart = (value, where) => {
+    if (check.object(value, where)) checkTexts(value, keys, where, check);
+  };
+  checkGroup(texts, 'towers', known.towers, check, part, 'texts.towers');
+  checkGroup(texts, 'enemies', known.enemies, check, part, 'texts.enemies');
+}
+
+/** Campos de texto opcionales. */
+function checkTexts(obj: JsonObject, keys: readonly string[], where: string, check: Checker): void {
+  for (const key of keys) check.text(obj, key, where, { optional: true });
+}
+
+function checkFrame({ frame }: JsonObject, where: string, check: Checker): void {
+  if (frame === undefined) return;
+  if (!areNumbers(frame, 4) || frame[2]! <= 0 || frame[3]! <= 0) {
+    check.expected(`${where}.frame`, frame, '[x, y, ancho, alto], con ancho y alto mayores que 0');
+  }
+}
+
+const areNumbers = (value: unknown, count: number): value is number[] =>
+  Array.isArray(value) && value.length === count && value.every((item) => Number.isFinite(item));

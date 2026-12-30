@@ -223,6 +223,43 @@ Un paquete de arte es una carpeta con `art.json` y sus imágenes. Dice cómo se 
 
 El último punto es importante: un juego recién creado, sin una sola imagen, ya se puede jugar y equilibrar. El arte llega después.
 
+### Referencia de `art.json`
+
+Solo `id` y `name` son obligatorios. Las medidas van en casillas y los colores son los de CSS. Los tipos están en `src/engine/render/art.ts`.
+
+| Campo | Qué es |
+|---|---|
+| `credits` | Autoría y licencia de las imágenes |
+| `background` | Color de fuera del mapa |
+| `terrain.<id>` | Terreno de la leyenda: `color`, `colors` (damero de dos) o `image`, con `frame` opcional. `*` vale para los no listados |
+| `path` | `color`, `edge` (borde), `width` (hasta 1) e `image` con `frame` (textura) |
+| `towers.<id>` | Un dibujo, y además `turret` (pieza que apunta al objetivo) y `levels` (un dibujo por nivel de mejora; el primero es sin mejoras) |
+| `enemies.<id>`, `props.<id>` | Un dibujo por enemigo y por adorno de la leyenda |
+| `projectiles.<id>` | Un dibujo por clave `attack.projectile`. `*` vale para los no listados |
+| `goal`, `spawn` | Un dibujo al final y al principio de cada camino |
+| `ui` | `font`, `radius` (píxeles) y `colors`: `panel`, `text`, `accent`, `good`, `danger`, `border` |
+| `texts` | `name`, `description`, y `towers.<id>` y `enemies.<id>` con los suyos |
+
+Cada **dibujo** lleva `image` o `shape`:
+
+| Campo | Por defecto | Qué es |
+|---|---|---|
+| `image` | — | Fichero dentro de la carpeta del paquete |
+| `frame` | Imagen entera | Recorte `[x, y, ancho, alto]`, en píxeles de la imagen |
+| `size` | 1 | Ancho; el alto sale de la proporción de la imagen o del recorte |
+| `anchor` | `[0.5, 0.5]` | Punto de la imagen (0–1) que se apoya en la posición |
+| `flip` | `false` | Se voltea al ir hacia la izquierda |
+| `rotate` | `false` | Gira con la dirección |
+| `facing` | 0 | Hacia dónde mira la imagen original, en grados: 0 derecha, −90 arriba |
+| `bob` | 0 | Balanceo al andar |
+| `shadow` | `false` | Sombra en el suelo |
+| `over` | — | Segundo dibujo encima, con la misma colocación |
+| `shape`, `color` | — | Forma sin imagen: `circle`, `square`, `diamond`, `triangle` o `hexagon` |
+
+**Dónde va.** El paquete `dibujos` de «Almenas» está en `public/games/almenas/art/dibujos/`, y `public/games/index.json` lo nombra: `{ "id": "almenas", "art": ["dibujos"] }`. El primero de la lista es el que se usa si no se elige otro.
+
+**Si algo falla, se juega igual.** Con un `art.json` que no se descarga o tiene errores se usa el aspecto de formas, y una imagen que falta deja ese dibujo en su forma. Un id que el juego no tiene es solo una nota.
+
 ## Interfaz
 
 La interfaz no conoce las mecánicas. Pinta lo que el núcleo le ofrece:

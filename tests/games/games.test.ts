@@ -16,7 +16,7 @@ it.each(ids)('el game.json de «%s» pasa la validación y su id es el de la car
 
 it('el índice, que es lo que lee el menú, tiene todos los juegos de la carpeta', () => {
   const index = JSON.parse(readFileSync(new URL('index.json', folder), 'utf8'));
-  expect([...index.games].sort()).toEqual([...ids].sort());
+  expect(index.games.map((game: { id: string }) => game.id).sort()).toEqual([...ids].sort());
 });
 
 describe('Almenas: la dificultad sube poco a poco', () => {
