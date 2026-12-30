@@ -1,6 +1,6 @@
 import { Game, STEP, type Phase } from './game';
 import type { GameMap } from './map';
-import type { Cell, GameDefinition, TowerDef } from './types';
+import type { Cell, GameDefinition } from './types';
 
 /** Juega una partida: se llama antes de cada paso y da las órdenes que quiera. */
 export type Strategy = (game: Game) => void;
@@ -38,9 +38,9 @@ export const passive: Strategy = (game) => {
 };
 
 /**
- * Se gasta el dinero en cuanto puede: compra la torre que más daño por segundo
- * da por lo que cuesta, la pone donde cubre más camino y, cuando ya no puede
- * comprar, lanza la oleada.
+ * Compra la torre que más daño haría a quien recorra el camino por lo que
+ * cuesta y la pone donde cubre más. Si aún no puede pagarla, ahorra; mientras
+ * tanto lanza las oleadas. En la primera gasta todo lo que tiene.
  */
 export function greedy(): Strategy {
   // Si no pudo comprar, no vuelve a buscar casilla hasta que tenga más dinero.
@@ -55,35 +55,37 @@ export function greedy(): Strategy {
 }
 
 function buyOne(game: Game): boolean {
-  const affordable = Object.entries(game.def.towers)
-    .filter(([, def]) => def.cost <= game.money)
-    .sort(([, a], [, b]) => value(b) - value(a));
-  for (const [id] of affordable) {
-    const cell = bestCell(game, id);
-    if (cell && game.build(id, ...cell)) return true;
+  let best: { id: string; cell: Cell; cost: number; value: number } | null = null;
+  for (const [id, { cost, cooldown, attack }] of Object.entries(game.def.towers)) {
+    // Antes de la primera oleada no entra dinero: ahorrar no sirve de nada.
+    if (cost > game.money && game.wave === 0) continue;
+    const spot = bestSpot(game, id);
+    if (!spot) continue;
+    const value = ((attack.damage / cooldown) * spot.covered) / Math.max(cost, 1);
+    if (!best || value > best.value) best = { id, cell: spot.cell, cost, value };
   }
-  return false;
+  return best !== null && best.cost <= game.money && game.build(best.id, ...best.cell) !== null;
 }
 
-const value = ({ attack, cooldown, cost }: TowerDef): number => attack.damage / cooldown / Math.max(cost, 1);
-
 /**
- * La casilla donde esa torre cubre más camino, entre las que se puede construir
- * ahora. `null` si no hay ninguna desde la que lo alcance.
+ * La casilla donde esa torre cubre más camino, entre las que se puede construir,
+ * alcance o no el dinero. `null` si no hay ninguna desde la que lo alcance.
  */
 export function bestCell(game: Game, towerId: string): Cell | null {
+  return bestSpot(game, towerId)?.cell ?? null;
+}
+
+function bestSpot(game: Game, towerId: string): { cell: Cell; covered: number } | null {
   const { map, def } = game;
   const range = def.towers[towerId]?.range ?? 0;
-  let best: Cell | null = null;
-  let most = 0;
+  let best: { cell: Cell; covered: number } | null = null;
   for (let row = 0; row < map.rows; row++) {
     for (let col = 0; col < map.cols; col++) {
-      if (!game.canBuild(towerId, col, row).ok) continue;
+      const check = game.canBuild(towerId, col, row);
+      if (!check.ok && check.reason !== 'money') continue;
       const covered = coverage(map, col + 0.5, row + 0.5, range);
       // El margen evita que el redondeo decida los empates: gana la primera.
-      if (covered <= most + 1e-9) continue;
-      most = covered;
-      best = [col, row];
+      if (covered > (best?.covered ?? 0) + 1e-9) best = { cell: [col, row], covered };
     }
   }
   return best;
