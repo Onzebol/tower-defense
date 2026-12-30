@@ -99,12 +99,14 @@ Los campos que pertenecen a una mecánica (`upgrades`, `splash`, `effects`, `res
 Los datos los escribe una persona, así que se comprueban al cargar. Cada problema dice dónde está y qué se esperaba:
 
 ```
-El juego «almenas» tiene 2 error(es):
-  · towers.bombarda.cooldown: debe ser mayor que 0.
+El juego «almenas» tiene 2 errores:
+  · towers.bombarda.cooldown: debe ser un número mayor que 0.
   · levels[0].waves[3].groups[1].enemy: no existe el enemigo «jinette».
 ```
 
 Hay dos niveles: **error** (el juego no arranca) y **nota** (datos que no se usan porque su mecánica está apagada).
+
+`validateGame(datos, extensiones)` comprueba los campos del núcleo. Los de cada mecánica los comprueba ella misma con una extensión, que recibe los datos y anota sus problemas en la misma lista.
 
 ## El núcleo
 
