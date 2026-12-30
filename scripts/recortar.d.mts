@@ -1,0 +1,20 @@
+export interface Picture {
+  width: number;
+  height: number;
+  /** RGBA, cuatro bytes por píxel. */
+  data: Uint8Array | Uint8ClampedArray;
+}
+
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Copia de la imagen con el fondo transparente. Lanza si el fondo no es liso o no es de un color vivo. */
+export function removeBackground(picture: Picture, options?: { tolerance?: number }): Picture;
+/** Caja de cada dibujo, en orden de lectura. Las piezas a `join` píxeles o menos son del mismo. */
+export function findDrawings(picture: Picture, options?: { join?: number }): Box[];
+/** Recorte con `margin` píxeles transparentes alrededor. */
+export function crop(picture: Picture, box: Box, margin?: number): Picture;

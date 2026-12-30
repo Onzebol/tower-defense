@@ -1,0 +1,79 @@
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import sharp from 'sharp';
+import { crop, findDrawings, removeBackground } from './recortar.mjs';
+
+const USAGE = `Uso: node scripts/preparar-imagenes.mjs <hoja> --salida <carpeta> --nombres a,b,c
+
+  --nombres     Nombre de cada dibujo, en orden de lectura. Con «-» se salta uno.
+  --hoja        No recorta: guarda la hoja entera sin fondo y da el \`frame\` de cada dibujo.
+  --margen      Píxeles transparentes alrededor de cada recorte (4).
+  --tolerancia  Cuánto puede variar el color del fondo (60).
+  --union       Distancia máxima entre las piezas de un mismo dibujo (3 % de la hoja).`;
+
+try {
+  await main();
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}
+
+async function main() {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      salida: { type: 'string' },
+      nombres: { type: 'string' },
+      hoja: { type: 'boolean', default: false },
+      margen: { type: 'string' },
+      tolerancia: { type: 'string' },
+      union: { type: 'string' },
+    },
+  });
+  const [source] = positionals;
+  if (!source || !values.salida || !values.nombres) throw new Error(USAGE);
+  const names = values.nombres.split(',').map((name) => name.trim());
+
+  const { data, info } = await sharp(source).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const clean = removeBackground(
+    { width: info.width, height: info.height, data },
+    { tolerance: number(values.tolerancia, 'tolerancia') },
+  );
+  const boxes = findDrawings(clean, { join: number(values.union, 'union') });
+  if (boxes.length !== names.length) {
+    const found = boxes.map(({ x, y, width, height }) => `  · en ${x}, ${y}, de ${width}×${height}`);
+    throw new Error(
+      [`Hay ${boxes.length} dibujos y ${names.length} nombres. Encontrados:`, ...found, 'Si sobran trozos sueltos, sube --union; si se han juntado dos, bájalo.'].join('\n'),
+    );
+  }
+
+  await mkdir(values.salida, { recursive: true });
+  const save = ({ data: pixels, width, height }, name) =>
+    sharp(pixels, { raw: { width, height, channels: 4 } }).png().toFile(path.join(values.salida, `${name}.png`));
+
+  if (values.hoja) {
+    const name = path.parse(source).name;
+    await save(clean, name);
+    const frames = names.flatMap((id, i) => {
+      const { x, y, width, height } = boxes[i];
+      return id === '-' ? [] : [[id, { image: `${name}.png`, frame: [x, y, width, height] }]];
+    });
+    console.log(JSON.stringify(Object.fromEntries(frames), null, 2));
+    return;
+  }
+  const margin = number(values.margen, 'margen') ?? 4;
+  for (const [i, name] of names.entries()) {
+    if (name === '-') continue;
+    const cut = crop(clean, boxes[i], margin);
+    await save(cut, name);
+    console.log(`${name}.png  ${cut.width}×${cut.height}`);
+  }
+}
+
+function number(text, name) {
+  if (text === undefined) return undefined;
+  const value = Number(text);
+  if (text.trim() === '' || !Number.isInteger(value) || value < 0) throw new Error(`--${name} debe ser un número entero, 0 o mayor.`);
+  return value;
+}
