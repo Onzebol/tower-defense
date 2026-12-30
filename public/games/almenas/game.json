@@ -1,0 +1,84 @@
+{
+  "id": "almenas",
+  "name": "Almenas",
+  "description": "El ejército rojo marcha sobre el castillo. Levanta torres junto al camino y que no pase nadie.",
+  "rules": {
+    "startingMoney": 200,
+    "startingLives": 20,
+    "timeBetweenWaves": 20
+  },
+  "towers": {
+    "arqueros": {
+      "name": "Arqueros",
+      "description": "Barata y rápida. Buena contra muchos enemigos débiles.",
+      "cost": 60,
+      "range": 2.2,
+      "cooldown": 0.5,
+      "attack": { "damage": 8, "projectile": "flecha", "projectileSpeed": 10 }
+    },
+    "ballesta": {
+      "name": "Ballesta",
+      "description": "Lenta, pero pega fuerte y llega muy lejos.",
+      "cost": 140,
+      "range": 4,
+      "cooldown": 1.8,
+      "attack": { "damage": 50, "projectile": "virote", "projectileSpeed": 14 }
+    },
+    "mago": {
+      "name": "Mago",
+      "description": "Cara, con mucho daño a media distancia.",
+      "cost": 220,
+      "range": 3,
+      "cooldown": 1.1,
+      "attack": { "damage": 60, "projectile": "hechizo", "projectileSpeed": 8 }
+    }
+  },
+  "enemies": {
+    "peon": { "name": "Peón", "health": 35, "speed": 1.05, "reward": 5 },
+    "jinete": { "name": "Jinete", "health": 45, "speed": 1.9, "reward": 5 },
+    "caballero": { "name": "Caballero", "health": 260, "speed": 0.75, "reward": 11, "damage": 2 }
+  },
+  "levels": [
+    {
+      "id": "camino-real",
+      "name": "El camino real",
+      "description": "Un solo camino que serpentea hasta la puerta.",
+      "map": {
+        "cols": 16,
+        "rows": 9,
+        "layout": [
+          "..T.....P....T..",
+          "................",
+          ".....R.........P",
+          "T........B......",
+          ".............P..",
+          ".P...........xxx",
+          "...............x",
+          "......R..T...xxx",
+          "..B.........T..."
+        ],
+        "legend": {
+          "T": { "terrain": "ground", "prop": "arbol" },
+          "P": { "terrain": "ground", "prop": "pino" },
+          "R": { "terrain": "ground", "prop": "roca" },
+          "B": { "terrain": "ground", "prop": "arbusto" },
+          "x": { "terrain": "ground", "buildable": false }
+        },
+        "paths": {
+          "camino": [[-1, 1], [3, 1], [3, 5], [7, 5], [7, 2], [11, 2], [11, 6], [14, 6]]
+        }
+      },
+      "waves": [
+        { "reward": 20, "groups": [{ "enemy": "peon", "count": 8, "interval": 1.2 }] },
+        { "reward": 20, "groups": [{ "enemy": "peon", "count": 13, "interval": 0.85 }] },
+        { "reward": 25, "groups": [{ "enemy": "peon", "count": 9 }, { "enemy": "jinete", "count": 6, "interval": 0.7, "delay": 6 }] },
+        { "reward": 25, "groups": [{ "enemy": "caballero", "count": 4, "interval": 2.1 }, { "enemy": "peon", "count": 12, "interval": 0.6, "delay": 4 }] },
+        { "reward": 30, "groups": [{ "enemy": "jinete", "count": 18, "interval": 0.5 }] },
+        { "reward": 30, "groups": [{ "enemy": "peon", "count": 32, "interval": 0.3 }, { "enemy": "caballero", "count": 4, "interval": 1.5, "delay": 5 }] },
+        { "reward": 35, "groups": [{ "enemy": "caballero", "count": 11, "interval": 1.05 }, { "enemy": "jinete", "count": 14, "interval": 0.4, "delay": 6 }] },
+        { "reward": 40, "groups": [{ "enemy": "peon", "count": 45, "interval": 0.25 }, { "enemy": "jinete", "count": 24, "interval": 0.3, "delay": 6 }] },
+        { "groups": [{ "enemy": "caballero", "count": 26, "interval": 0.65 }, { "enemy": "peon", "count": 38, "interval": 0.25, "delay": 4 }, { "enemy": "jinete", "count": 26, "interval": 0.25, "delay": 12 }] }
+      ]
+    }
+  ]
+}
