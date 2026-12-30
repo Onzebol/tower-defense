@@ -12,8 +12,12 @@ export interface Box {
   height: number;
 }
 
-/** Copia de la imagen con el fondo transparente. Lanza si el fondo no es liso o no es de un color vivo. */
-export function removeBackground(picture: Picture, options?: { tolerance?: number }): Picture;
+/**
+ * Copia de la imagen con el fondo transparente. Lanza si el fondo no es liso o
+ * no es de un color vivo. Con `interior` quita su color también de dentro de los
+ * dibujos: huecos cerrados y resplandores.
+ */
+export function removeBackground(picture: Picture, options?: { tolerance?: number; interior?: boolean }): Picture;
 /** Caja de cada dibujo, en orden de lectura. Las piezas a `join` píxeles o menos son del mismo. */
 export function findDrawings(picture: Picture, options?: { join?: number }): Box[];
 /** Recorte con `margin` píxeles transparentes alrededor. */

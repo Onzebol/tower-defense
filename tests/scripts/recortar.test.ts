@@ -47,6 +47,19 @@ describe('preparar imágenes', () => {
     expect(pixel(clean, 2, 2)[3]).toBe(0);
   });
 
+  it('con `interior` limpia también los huecos cerrados y los resplandores', () => {
+    const picture = sheet(60, 60, GREEN);
+    paint(picture, 8, 8, 44, 44, BLACK);
+    paint(picture, 16, 16, 10, 10, GREEN);
+    paint(picture, 30, 30, 10, 10, mix([160, 60, 220], GREEN, 0.5));
+    const clean = removeBackground(picture, { interior: true });
+    expect(pixel(clean, 20, 20)[3]).toBe(0);
+    const [r, g, b, alpha] = pixel(clean, 35, 35) as [number, number, number, number];
+    expect(alpha).toBeLessThan(230);
+    expect(g).toBeLessThanOrEqual(Math.max(r, b));
+    expect(pixel(clean, 12, 12)).toEqual([0, 0, 0, 255]);
+  });
+
   it('quita entero un fondo con ligeras variaciones', () => {
     const picture = sheet(40, 40, GREEN);
     for (let i = 0; i < 1600; i++) paint(picture, i % 40, Math.floor(i / 40), 1, 1, [(i * 7) % 22, 255 - ((i * 5) % 28), (i * 3) % 22]);

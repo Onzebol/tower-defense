@@ -8,6 +8,7 @@ const USAGE = `Uso: node scripts/preparar-imagenes.mjs <hoja> --salida <carpeta>
 
   --nombres     Nombre de cada dibujo, en orden de lectura. Con «-» se salta uno.
   --hoja        No recorta: guarda la hoja entera sin fondo y da el \`frame\` de cada dibujo.
+  --interior    Quita el color del fondo también de dentro: huecos cerrados y resplandores.
   --margen      Píxeles transparentes alrededor de cada recorte (4).
   --tolerancia  Cuánto puede variar el color del fondo (60).
   --union       Distancia máxima entre las piezas de un mismo dibujo (3 % de la hoja).`;
@@ -26,6 +27,7 @@ async function main() {
       salida: { type: 'string' },
       nombres: { type: 'string' },
       hoja: { type: 'boolean', default: false },
+      interior: { type: 'boolean', default: false },
       margen: { type: 'string' },
       tolerancia: { type: 'string' },
       union: { type: 'string' },
@@ -38,7 +40,7 @@ async function main() {
   const { data, info } = await sharp(source).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const clean = removeBackground(
     { width: info.width, height: info.height, data },
-    { tolerance: number(values.tolerancia, 'tolerancia') },
+    { tolerance: number(values.tolerancia, 'tolerancia'), interior: values.interior },
   );
   const boxes = findDrawings(clean, { join: number(values.union, 'union') });
   if (boxes.length !== names.length) {
