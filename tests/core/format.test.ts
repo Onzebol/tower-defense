@@ -7,7 +7,7 @@ describe('formatNumber', () => {
   });
 
   it('separa los decimales con coma', () => {
-    expect(formatNumber(0.6)).toBe('0.6');
+    expect(formatNumber(0.6)).toBe('0,6');
   });
 
   it('redondea a un decimal', () => {
