@@ -1,0 +1,175 @@
+import { describe, expect, it } from 'vitest';
+import type { GameDefinition } from '../../src/engine/core/types';
+import { imageFiles, loadArt, SHAPES_PACK, validateArt, type ArtPack } from '../../src/engine/render/art';
+
+const game: GameDefinition = {
+  id: 'g',
+  name: 'G',
+  rules: { startingMoney: 1, startingLives: 1 },
+  towers: { arco: { name: 'Arco', cost: 1, range: 1, cooldown: 1, attack: { damage: 1, projectile: 'flecha' } } },
+  enemies: { peon: { name: 'Peón', health: 1, speed: 1, reward: 1 } },
+  levels: [
+    {
+      id: 'n',
+      name: 'N',
+      map: { cols: 2, rows: 1, legend: { T: { terrain: 'barro', prop: 'arbol' } }, paths: { p: [[0, 0], [1, 0]] } },
+      waves: [{ groups: [{ enemy: 'peon', count: 1 }] }],
+    },
+  ],
+};
+
+const full: ArtPack = {
+  id: 'dibujos',
+  name: 'Dibujos',
+  background: '#123',
+  terrain: { ground: { colors: ['#7c5', '#7b4'] }, barro: { image: 'barro.png', frame: [0, 0, 64, 64] } },
+  path: { image: 'tierra.png', width: 0.7 },
+  towers: {
+    arco: {
+      image: 'base.png',
+      size: 1.2,
+      anchor: [0.5, 0.8],
+      turret: { image: 'torreta.png', rotate: true, facing: -90 },
+      levels: [{ image: 'base-2.png' }],
+    },
+  },
+  enemies: { peon: { image: 'peon.png', flip: true, bob: 0.06, over: { image: 'casco.png' } } },
+  projectiles: { flecha: { image: 'base.png' }, '*': { shape: 'circle', color: '#000' } },
+  props: { arbol: { image: 'arbol.png', shadow: true } },
+  goal: { image: 'castillo.png' },
+  ui: { font: 'serif', colors: { panel: '#fff' }, radius: 8 },
+  texts: { name: 'Otro', towers: { arco: { name: 'Láser' } } },
+};
+
+const errors = (pack: unknown) => validateArt(pack, game).filter(({ level }) => level === 'error');
+
+describe('imageFiles', () => {
+  it('encuentra todas las imágenes, también en turret, levels y over, sin repetir', () => {
+    expect([...imageFiles(full)].sort()).toEqual([
+      'arbol.png',
+      'barro.png',
+      'base-2.png',
+      'base.png',
+      'casco.png',
+      'castillo.png',
+      'peon.png',
+      'tierra.png',
+      'torreta.png',
+    ]);
+  });
+});
+
+describe('validateArt', () => {
+  it('acepta un paquete completo, uno vacío y el integrado de formas', () => {
+    expect(validateArt(full, game)).toEqual([]);
+    expect(validateArt({ id: 'x', name: 'X' }, game)).toEqual([]);
+    expect(validateArt(SHAPES_PACK, game)).toEqual([]);
+  });
+
+  it('un dibujo sin image ni shape da error con su ruta', () => {
+    const pack = { ...full, enemies: { peon: { size: 1, over: {} } }, towers: { arco: { image: 'a.png', levels: [{}] } } };
+    const message = 'debe tener `image` o `shape`.';
+    expect(errors(pack)).toEqual([
+      { level: 'error', where: 'towers.arco.levels[0]', message },
+      { level: 'error', where: 'enemies.peon', message },
+      { level: 'error', where: 'enemies.peon.over', message },
+    ]);
+  });
+
+  it.each([[[0, 0, 10]], [[0, 0, 'a', 10]], [[0, 0, 0, 10]], ['0 0 1 1']])('un frame como %j da error', (frame) => {
+    expect(errors({ ...full, goal: { image: 'a.png', frame } })).toEqual([
+      { level: 'error', where: 'goal.frame', message: 'debe ser [x, y, ancho, alto], con ancho y alto mayores que 0.' },
+    ]);
+  });
+
+  it.each([
+    ['size', 0],
+    ['anchor', [0.5]],
+    ['flip', 'sí'],
+    ['facing', null],
+    ['shape', 'estrella'],
+    ['color', 3],
+  ])('un dibujo con %s = %j da error en ese campo', (key, value) => {
+    expect(errors({ ...full, goal: { image: 'a.png', [key]: value } }).map(({ where }) => where)).toEqual([`goal.${key}`]);
+  });
+
+  it('señala terreno, camino, interfaz y textos mal escritos', () => {
+    const pack = {
+      id: 'x',
+      name: 'X',
+      terrain: { ground: {}, barro: { colors: ['#fff'] } },
+      path: { width: 3 },
+      ui: { colors: { panel: 1 } },
+      texts: { enemies: { peon: { name: 2 } } },
+    };
+    expect(errors(pack).map(({ where }) => where)).toEqual([
+      'terrain.ground',
+      'terrain.barro.colors',
+      'path.width',
+      'ui.colors.panel',
+      'texts.enemies.peon.name',
+    ]);
+  });
+
+  it('un id que no existe en el juego da una nota, no un error', () => {
+    const shape = { shape: 'circle' };
+    const pack = {
+      ...full,
+      towers: { arkos: shape },
+      enemies: { peonn: shape },
+      projectiles: { bala: shape },
+      props: { roca: shape },
+      terrain: { ground: { color: '#fff' }, '*': { color: '#fff' }, lava: { color: '#f00' } },
+    };
+    expect(validateArt(pack, game)).toEqual(
+      ['terrain.lava', 'towers.arkos', 'enemies.peonn', 'projectiles.bala', 'props.roca'].map((where) => ({
+        level: 'note',
+        where,
+        message: 'no se usa: el juego no tiene ese id.',
+      })),
+    );
+  });
+
+  it('nunca lanza, tenga la forma que tenga', () => {
+    for (const junk of [null, 3, 'x', [], {}]) {
+      expect(errors(junk).length).toBeGreaterThan(0);
+      for (const key of Object.keys(full)) expect(() => validateArt({ ...full, [key]: junk }, game)).not.toThrow();
+    }
+  });
+});
+
+describe('loadArt', () => {
+  const image = async (url: string) => {
+    if (url.includes('casco')) throw new Error('404');
+    return `imagen ${url}`;
+  };
+
+  it('carga el paquete y sus imágenes desde su carpeta', async () => {
+    const asked: string[] = [];
+    const read = async (url: string) => (asked.push(url), full);
+    const art = await loadArt('games/g/art/dibujos', game, read, image);
+    expect(asked).toEqual(['games/g/art/dibujos/art.json']);
+    expect(art.pack).toEqual(full);
+    expect(art.images.get('peon.png')).toBe('imagen games/g/art/dibujos/peon.png');
+  });
+
+  it('una imagen que falla no rompe la carga: se avisa y falta solo esa', async () => {
+    const art = await loadArt('a', game, async () => full, image);
+    expect(art.images.has('casco.png')).toBe(false);
+    expect(art.images.size).toBe(8);
+    expect(art.problems).toEqual([
+      { level: 'note', where: 'casco.png', message: 'no se ha podido cargar (404): se dibuja su forma de reserva.' },
+    ]);
+  });
+
+  it('un paquete que no se descarga o tiene errores cae al de formas, y dice por qué', async () => {
+    const lost = await loadArt('a', game, async () => Promise.reject(new Error('404')), image);
+    expect(lost.pack).toBe(SHAPES_PACK);
+    expect(lost.problems).toEqual([{ level: 'error', where: 'art.json', message: 'no se ha podido cargar (404).' }]);
+
+    const broken = await loadArt('a', game, async () => ({ id: 'x' }), image);
+    expect(broken.pack).toBe(SHAPES_PACK);
+    expect(broken.images.size).toBe(0);
+    expect(broken.problems.map(({ where }) => where)).toEqual(['name']);
+  });
+});
