@@ -89,6 +89,10 @@ describe('validateArt', () => {
     ['facing', null],
     ['shape', 'estrella'],
     ['color', 3],
+    ['frames', 0],
+    ['frames', 2.5],
+    ['stride', 0],
+    ['offset', [1]],
   ])('un dibujo con %s = %j da error en ese campo', (key, value) => {
     expect(errors({ ...full, goal: { image: 'a.png', [key]: value } }).map(({ where }) => where)).toEqual([`goal.${key}`]);
   });

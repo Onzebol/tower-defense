@@ -10,7 +10,7 @@ node scripts/preparar-imagenes.mjs arte-original/almenas/torres.png \
   --nombres arqueros,ballesta,mago,bombarda,escarcha,castillo --interior
 ```
 
-Los nombres van en orden de lectura: por filas, de izquierda a derecha. Con `-` se salta un dibujo. Si no hay tantos dibujos como nombres, no guarda nada y dice qué ha encontrado.
+Los nombres van en orden de lectura: por filas, de izquierda a derecha. Con `-` se salta un dibujo. Un nombre repetido (`peon,peon,peon,peon`) une esos dibujos en una tira de fotogramas alineados, para usarla con `frames` en `art.json`. Si no hay tantos dibujos como nombres, no guarda nada y dice qué ha encontrado.
 
 | Opción | Por defecto | Para qué |
 |---|---|---|

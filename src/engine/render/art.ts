@@ -52,6 +52,12 @@ export interface SpriteDef {
   rotate?: boolean;
   /** Hacia dónde mira la imagen original, en grados: 0 derecha, -90 arriba. */
   facing?: number;
+  /** La imagen, o su recorte, es una tira de tantos fotogramas iguales, en fila. */
+  frames?: number;
+  /** Casillas que se andan en una vuelta de `frames`. Por defecto, 1. */
+  stride?: number;
+  /** Desplazamiento en casillas, que no gira con el dibujo: dónde va una torreta sobre su torre. */
+  offset?: [x: number, y: number];
   /** Balanceo al andar, en casillas. */
   bob?: number;
   /** Sombra en el suelo. */
@@ -240,6 +246,11 @@ function checkSprite(value: unknown, where: string, check: Checker): void {
     }
   }
   check.number(value, 'facing', where, { optional: true });
+  check.number(value, 'frames', where, { above: 0, integer: true, optional: true });
+  check.number(value, 'stride', where, { above: 0, optional: true });
+  if (value.offset !== undefined && !areNumbers(value.offset, 2)) {
+    check.expected(`${where}.offset`, value.offset, '[x, y], en casillas');
+  }
   check.number(value, 'bob', where, { min: 0, optional: true });
   if (value.shape !== undefined && !SHAPES.some((shape) => shape === value.shape)) {
     check.expected(`${where}.shape`, value.shape, `una de estas formas: ${SHAPES.join(', ')}`);

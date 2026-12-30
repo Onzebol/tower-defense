@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crop, findDrawings, removeBackground, type Picture } from '../../scripts/recortar.mjs';
+import { crop, findDrawings, joinFrames, removeBackground, type Picture } from '../../scripts/recortar.mjs';
 
 type Color = readonly [number, number, number];
 const GREEN: Color = [0, 255, 0];
@@ -105,6 +105,18 @@ describe('preparar imágenes', () => {
     for (let x = 0; x < 40; x += 2) paint(stripes, x, 0, 1, 40, RED);
     expect(() => removeBackground(stripes)).toThrow(/no es de un color liso/);
     expect(() => removeBackground(sheet(40, 40, [230, 230, 230]))).toThrow(/verde o magenta/);
+  });
+
+  it('une fotogramas en columnas iguales, con los pies a la misma altura y el cuerpo centrado', () => {
+    // Dos dibujos de distinto tamaño, sin nada de fondo.
+    const strip = joinFrames([sheet(10, 20, RED), sheet(14, 16, BLACK)]);
+    expect([strip.width, strip.height]).toEqual([28, 20]);
+    expect(pixel(strip, 6, 19)).toEqual([...RED, 255]);
+    expect(pixel(strip, 1, 19)[3]).toBe(0);
+    expect(pixel(strip, 2, 19)[3]).toBe(255);
+    expect(pixel(strip, 21, 19)).toEqual([...BLACK, 255]);
+    expect(pixel(strip, 21, 3)[3]).toBe(0);
+    expect(pixel(strip, 21, 4)[3]).toBe(255);
   });
 
   it('el recorte lleva el margen pedido, también junto al borde de la hoja', () => {

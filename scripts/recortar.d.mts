@@ -20,5 +20,7 @@ export interface Box {
 export function removeBackground(picture: Picture, options?: { tolerance?: number; interior?: boolean }): Picture;
 /** Caja de cada dibujo, en orden de lectura. Las piezas a `join` píxeles o menos son del mismo. */
 export function findDrawings(picture: Picture, options?: { join?: number }): Box[];
+/** Tira de fotogramas en columnas iguales, apoyados abajo y con el peso del dibujo en el centro. */
+export function joinFrames(frames: Picture[]): Picture;
 /** Recorte con `margin` píxeles transparentes alrededor. */
 export function crop(picture: Picture, box: Box, margin?: number): Picture;

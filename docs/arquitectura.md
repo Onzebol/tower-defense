@@ -251,6 +251,8 @@ Cada **dibujo** lleva `image` o `shape`:
 | `flip` | `false` | Se voltea al ir hacia la izquierda |
 | `rotate` | `false` | Gira con la dirección |
 | `facing` | 0 | Hacia dónde mira la imagen original, en grados: 0 derecha, −90 arriba |
+| `frames`, `stride` | 1, 1 | La imagen es una tira de tantos fotogramas iguales; se recorre entera cada `stride` casillas andadas |
+| `offset` | `[0, 0]` | Desplazamiento que no gira con el dibujo: dónde va una torreta sobre su torre |
 | `bob` | 0 | Balanceo al andar |
 | `shadow` | `false` | Sombra en el suelo |
 | `over` | — | Segundo dibujo encima, con la misma colocación |
