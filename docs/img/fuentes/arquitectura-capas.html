@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="estilo.css">
+<body style="width:1280px;height:680px">
+<h1>Capas del motor</h1>
+<div class="sub">Los datos entran por la izquierda. Las mecánicas se enchufan al núcleo por los ganchos. El dibujo solo lee.</div>
+
+<svg class="lines" width="1280" height="680">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4a5163"/></marker></defs>
+  <rect x="362" y="104" width="556" height="420" rx="16" fill="none" stroke="#8a90a0" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <g fill="none" stroke="#4a5163" stroke-width="2" marker-end="url(#a)">
+    <path d="M300,185 H380"/>
+    <path d="M300,235 H340 V400 H380"/>
+    <path d="M300,580 H980"/>
+    <path d="M900,455 H1110 V500"/>
+  </g>
+  <path d="M900,350 H1110 V276" fill="none" stroke="#4a5163" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+</svg>
+
+<div class="box datos" style="left:40px;top:124px;width:260px;height:150px">
+  <div class="tag">Datos · reglas</div><div class="name">game.json</div>
+  <p>Torres, enemigos, niveles, oleadas y qué mecánicas están activas.</p>
+</div>
+<div class="box datos" style="left:40px;top:506px;width:260px;height:150px">
+  <div class="tag">Datos · arte</div><div class="name">art.json + imágenes</div>
+  <p>Cómo se ve cada cosa. Intercambiable y opcional.</p>
+</div>
+
+<div class="box mec" style="left:380px;top:124px;width:520px;height:142px">
+  <div class="tag">Mecánicas · se activan por juego</div>
+  <span class="chip">upgrades</span><span class="chip">selling</span><span class="chip">targeting</span><span class="chip">areaDamage</span><span class="chip">statusEffects</span><span class="chip">resistances</span><span class="chip">flying</span><span class="chip">earlyCall</span><span class="chip">interest</span><span class="chip nueva">+ nuevas</span>
+</div>
+<div class="box" style="left:380px;top:266px;width:520px;height:46px;border-color:#4a5163;background:#2b3140;border-radius:0;padding:11px 16px">
+  <p style="color:#fff;font-weight:600;font-size:15px">Ganchos: eventos y filtros</p>
+</div>
+<div class="box nucleo" style="left:380px;top:312px;width:520px;height:190px;border-top-left-radius:0;border-top-right-radius:0">
+  <div class="tag">Núcleo · simulación</div><div class="name">Game</div>
+  <p>Mapa y caminos · enemigos · torres · proyectiles<br>Dinero · vidas · oleadas · victoria y derrota</p>
+  <p style="margin-top:8px;color:#1f56b8;font-weight:600">Paso fijo, determinista, sin DOM.</p>
+</div>
+<div class="lbl" style="left:690px;top:95px;font-weight:600;color:#5b6272">Se prueba en Node, sin navegador (TDD)</div>
+
+<div class="box vista" style="left:980px;top:124px;width:260px;height:150px">
+  <div class="tag">Interfaz</div><div class="name">Menú y marcadores</div>
+  <p>Construir, lanzar oleada, pausa, y las acciones que ofrezcan las mecánicas.</p>
+</div>
+<div class="box vista" style="left:980px;top:506px;width:260px;height:150px">
+  <div class="tag">Dibujo</div><div class="name">Canvas 2D</div>
+  <p>Pinta el estado con el paquete de arte. Sin arte, pinta formas.</p>
+</div>
+
+<div class="lbl" style="left:303px;top:160px">mecánicas</div>
+<div class="lbl" style="left:312px;top:300px">reglas</div>
+<div class="lbl" style="left:560px;top:570px">imágenes, colores, textos</div>
+<div class="lbl" style="left:930px;top:430px">estado (solo lee)</div>
+<div class="lbl" style="left:925px;top:325px">órdenes ↔ estado</div>
+</body>
