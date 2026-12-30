@@ -1,0 +1,282 @@
+import { formatNumber } from '../core/format';
+import type { Game } from '../core/game';
+import type { Cell } from '../core/types';
+import { Renderer } from '../render/renderer';
+import { colorFor, initial } from '../render/shapes';
+import { cellAt, toScreen } from '../render/view';
+import { buildBar, endScreen, refusalText, waveButton } from './hud';
+import { IDLE, interact, type Interaction, type UserInput } from './interaction';
+import './playScreen.css';
+
+export interface PlayScreenOptions {
+  onRetry(): void;
+  onMenu(): void;
+}
+
+const SPEEDS = [1, 2, 3] as const;
+const MESSAGE_MS = 2500;
+
+/**
+ * La pantalla de una partida. No la hace avanzar: quien lleva el bucle lee
+ * `paused` y `speed`, da los pasos y llama a `update` en cada fotograma.
+ */
+export class PlayScreen {
+  paused = false;
+  speed: (typeof SPEEDS)[number] = 1;
+
+  private readonly root = element('div', 'play');
+  private readonly map = element('div', 'play-map');
+  private readonly canvas = element('canvas');
+  private readonly lives = element('strong');
+  private readonly money = element('strong');
+  private readonly wave = element('strong');
+  private readonly pauseButton: HTMLButtonElement;
+  private readonly speedButton: HTMLButtonElement;
+  private readonly waveTitle = element('span', 'play-wave-title');
+  private readonly waveContent = element('strong', 'play-wave-content');
+  private readonly launchButton: HTMLButtonElement;
+  private readonly towerButtons = new Map<string, HTMLButtonElement>();
+  private readonly confirmBox = element('div', 'play-confirm');
+  private readonly confirmButton: HTMLButtonElement;
+  private readonly message = element('p', 'play-message');
+
+  private readonly renderer: Renderer;
+  private readonly observer: ResizeObserver;
+  private readonly listeners = new AbortController();
+  private interaction: Interaction = IDLE;
+  private messageTimer = 0;
+  private ended = false;
+
+  constructor(
+    container: HTMLElement,
+    private readonly game: Game,
+    private readonly options: PlayScreenOptions,
+  ) {
+    this.pauseButton = button('play-button', () => this.togglePause());
+    this.speedButton = button('play-button', () => this.nextSpeed());
+    this.launchButton = button('play-button play-launch', () => this.game.startNextWave());
+    this.confirmButton = button('play-button play-build', () => this.send({ type: 'confirm' }));
+    const cancelButton = button('play-button', () => this.send({ type: 'cancel' }), '✕');
+    cancelButton.ariaLabel = 'Cancelar';
+    this.confirmBox.append(this.confirmButton, cancelButton);
+    this.confirmBox.hidden = true;
+    this.message.role = 'status';
+
+    this.map.append(this.canvas, this.confirmBox, this.message);
+    this.root.append(this.topBar(), this.map, this.bottomBar());
+    container.append(this.root);
+
+    this.renderer = new Renderer(this.canvas, game);
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(this.map);
+    this.resize();
+    this.listen();
+    this.update();
+  }
+
+  /** Pone al día los marcadores y pinta la partida. */
+  update(): void {
+    const { game, interaction } = this;
+    setText(this.lives, String(game.lives));
+    setText(this.money, formatNumber(game.money));
+    setText(this.wave, `${game.wave}/${game.level.waves.length}`);
+    setText(this.pauseButton, this.paused ? '▶' : '❚❚');
+    this.pauseButton.ariaLabel = this.paused ? 'Continuar' : 'Pausa';
+    setText(this.speedButton, `×${this.speed}`);
+    this.speedButton.ariaLabel = `Velocidad ×${this.speed}`;
+
+    const wave = waveButton(game);
+    setText(this.launchButton, wave.label);
+    setText(this.waveTitle, wave.title);
+    setText(this.waveContent, wave.content);
+    this.launchButton.disabled = !wave.enabled;
+
+    const chosen = interaction.mode === 'idle' ? null : interaction.towerId;
+    for (const { id, affordable } of buildBar(game)) {
+      const towerButton = this.towerButtons.get(id)!;
+      // La elegida sigue activa aunque ya no se pueda pagar: tocarla cancela.
+      towerButton.disabled = game.finished || (!affordable && id !== chosen);
+      towerButton.ariaPressed = String(id === chosen);
+    }
+
+    this.placeConfirm();
+    this.showEnd();
+    this.renderer.render(this.placing());
+  }
+
+  destroy(): void {
+    this.listeners.abort();
+    this.observer.disconnect();
+    clearTimeout(this.messageTimer);
+    this.root.remove();
+  }
+
+  private topBar(): HTMLElement {
+    const scores = element('div', 'play-scores');
+    for (const [name, value] of [['Vidas', this.lives], ['Dinero', this.money], ['Oleada', this.wave]] as const) {
+      const score = element('span', 'play-score', name);
+      score.append(' ', value);
+      scores.append(score);
+    }
+    const bar = element('header', 'play-top');
+    bar.append(scores, this.pauseButton, this.speedButton, button('play-button', () => this.options.onMenu(), 'Menú'));
+    return bar;
+  }
+
+  private bottomBar(): HTMLElement {
+    const next = element('p', 'play-wave');
+    next.append(this.waveTitle, ' ', this.waveContent);
+
+    const towers = element('div', 'play-towers');
+    for (const { id, name, cost } of buildBar(this.game)) {
+      const towerButton = button('play-tower', () => this.send({ type: 'choose', towerId: id }));
+      const icon = element('span', 'play-tower-icon', initial(name));
+      icon.style.background = colorFor(id);
+      icon.ariaHidden = 'true';
+      const price = element('strong', 'play-tower-cost', formatNumber(cost));
+      towerButton.append(icon, element('span', 'play-tower-name', name), price);
+      towerButton.ariaLabel = `${name}, cuesta ${formatNumber(cost)}`;
+      this.towerButtons.set(id, towerButton);
+      towers.append(towerButton);
+    }
+
+    const bar = element('footer', 'play-bottom');
+    bar.append(next, this.launchButton, towers);
+    return bar;
+  }
+
+  private listen(): void {
+    const { canvas } = this;
+    const { signal } = this.listeners;
+    canvas.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'mouse') this.send({ type: 'point', cell: this.cellOf(event) });
+    }, { signal });
+    canvas.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'mouse') this.send({ type: 'point', cell: null });
+    }, { signal });
+    // Al soltar y no al pulsar: así un dedo puede corregir antes de levantarse.
+    canvas.addEventListener('pointerup', (event) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      // El lápiz va como el dedo: tampoco se ve lo que hay debajo.
+      const pointer = event.pointerType === 'mouse' ? 'mouse' : 'touch';
+      this.send({ type: 'press', cell: this.cellOf(event), pointer });
+    }, { signal });
+    canvas.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      this.send({ type: 'cancel' });
+    }, { signal });
+    // Atajos: un extra, todo tiene su botón.
+    window.addEventListener('keydown', (event) => {
+      if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
+      if (event.key === 'Escape') this.send({ type: 'cancel' });
+      if (event.key.toLowerCase() === 'p') this.togglePause();
+      [...this.towerButtons.values()][Number(event.key) - 1]?.click();
+    }, { signal });
+  }
+
+  private send(input: UserInput): void {
+    const { game } = this;
+    if (game.finished) return;
+    const outcome = interact(this.interaction, input, (id, col, row) => game.canBuild(id, col, row));
+    this.interaction = outcome.state;
+    if (outcome.build) game.build(outcome.build.towerId, ...outcome.build.cell);
+    if (outcome.refused !== undefined) this.say(refusalText(outcome.refused));
+    else if (input.type === 'choose' && outcome.state.mode === 'placing') this.say('Elige una casilla del mapa.');
+    else if (input.type !== 'point') this.say('');
+  }
+
+  private say(text: string): void {
+    clearTimeout(this.messageTimer);
+    this.message.textContent = text;
+    if (text) this.messageTimer = window.setTimeout(() => (this.message.textContent = ''), MESSAGE_MS);
+  }
+
+  private togglePause(): void {
+    if (!this.game.finished) this.paused = !this.paused;
+  }
+
+  private nextSpeed(): void {
+    this.speed = SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length]!;
+  }
+
+  private resize(): void {
+    this.renderer.resize(this.map.clientWidth, this.map.clientHeight, window.devicePixelRatio);
+    // Cambiar el tamaño borra el lienzo: se repinta ya, sin esperar al siguiente fotograma.
+    this.renderer.render(this.placing());
+  }
+
+  private placing(): Parameters<Renderer['render']>[0] {
+    const { game, interaction } = this;
+    if (interaction.mode === 'idle' || game.finished) return {};
+    const { towerId, cell } = interaction;
+    return { placing: { towerId, cell, valid: cell !== null && game.canBuild(towerId, ...cell).ok } };
+  }
+
+  private cellOf(event: PointerEvent): Cell | null {
+    const { view } = this.renderer;
+    if (!view) return null;
+    const box = this.canvas.getBoundingClientRect();
+    return cellAt(view, (event.clientX - box.left) * view.density, (event.clientY - box.top) * view.density);
+  }
+
+  /** «Construir» va debajo de la casilla elegida, o encima si no cabe, sin salirse del mapa. */
+  private placeConfirm(): void {
+    const { interaction, confirmBox, map } = this;
+    const { view } = this.renderer;
+    const visible = interaction.mode === 'confirming' && !this.game.finished && view !== null;
+    confirmBox.hidden = !visible;
+    if (!visible) return;
+
+    setText(this.confirmButton, `Construir · ${formatNumber(this.game.def.towers[interaction.towerId]!.cost)}`);
+    const [col, row] = interaction.cell;
+    const cell = view.cell / view.density;
+    const corner = toScreen(view, col, row);
+    const x = corner.x / view.density + cell / 2 - confirmBox.offsetWidth / 2;
+    const top = corner.y / view.density;
+    const below = top + cell + 8;
+    const fits = below + confirmBox.offsetHeight + 4 <= map.clientHeight;
+    const y = fits ? below : top - confirmBox.offsetHeight - 8;
+    const left = Math.max(4, Math.min(x, map.clientWidth - confirmBox.offsetWidth - 4));
+    confirmBox.style.transform = `translate(${Math.round(left)}px, ${Math.round(y)}px)`;
+  }
+
+  private showEnd(): void {
+    const end = endScreen(this.game);
+    if (!end || this.ended) return;
+    this.ended = true;
+    this.say('');
+    const retry = button('play-button play-launch', () => this.options.onRetry(), 'Reintentar');
+    const actions = element('div', 'play-end-actions');
+    actions.append(retry, button('play-button', () => this.options.onMenu(), 'Volver al menú'));
+    const title = element('h2', '', end.title);
+    const box = element('div', 'play-end-box');
+    box.role = 'dialog';
+    box.ariaLabel = end.title;
+    box.append(title, element('p', '', end.detail), actions);
+    // Lo de detrás deja de responder, también al teclado.
+    for (const part of this.root.children) if (part instanceof HTMLElement) part.inert = true;
+    const overlay = element('div', 'play-end');
+    overlay.append(box);
+    this.root.append(overlay);
+    retry.focus();
+  }
+}
+
+function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
+  const created = document.createElement(tag);
+  if (className) created.className = className;
+  if (text) created.textContent = text;
+  return created;
+}
+
+function button(className: string, onClick: () => void, text = ''): HTMLButtonElement {
+  const created = element('button', className, text);
+  created.type = 'button';
+  created.addEventListener('click', onClick);
+  return created;
+}
+
+/** Solo toca la página si cambia: se llama en cada fotograma. */
+function setText(target: HTMLElement, text: string): void {
+  if (target.textContent !== text) target.textContent = text;
+}
