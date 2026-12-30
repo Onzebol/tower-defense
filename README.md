@@ -4,7 +4,30 @@ Motor de juegos tower defense configurable por datos. Un juego nuevo se crea con
 
 ## Estado
 
-En análisis. El trabajo está repartido en [hitos](https://github.com/Onzebol/tower-defense/milestones) e [issues](https://github.com/Onzebol/tower-defense/issues).
+En desarrollo: hito 1, núcleo jugable. El trabajo está repartido en [hitos](https://github.com/Onzebol/tower-defense/milestones) e [issues](https://github.com/Onzebol/tower-defense/issues).
+
+## Desarrollo
+
+Hace falta Node 22.12 o posterior.
+
+```bash
+npm install          # dependencias
+npm test             # pruebas, una vez
+npm run test:watch   # pruebas, al guardar
+npm run typecheck    # tipos
+npm run dev -- --port <puerto libre> --strictPort   # servidor de desarrollo
+npm run build        # compila en dist/, con rutas relativas
+```
+
+Cada worktree instala sus dependencias y usa su propio puerto.
+
+| Carpeta | Contenido |
+|---|---|
+| `src/engine/core/` | Reglas y simulación, sin DOM |
+| `src/engine/render/` | Dibujo |
+| `src/engine/ui/` | Interfaz |
+| `tests/` | Pruebas |
+| `public/games/` | Datos y arte de cada juego |
 
 ## Plan
 
