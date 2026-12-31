@@ -1,0 +1,43 @@
+.app-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.app-panel[hidden] {
+  display: none;
+}
+
+.app-row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border: 2px solid #4a566b;
+  border-radius: 14px;
+  background: #232a36;
+}
+
+.app-button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid #4a566b;
+  border-radius: 10px;
+  background: #313b4d;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.app-update {
+  border-color: #c9952a;
+  background: #6b4a10;
+}
+
+.app-button:focus-visible {
+  outline: 3px solid #ffd84a;
+  outline-offset: 2px;
+}

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { configDefaults, defineConfig } from 'vitest/config';
+import { offline } from './src/pwa/plugin';
 
 // En `.claude/` viven los worktrees de otras sesiones. La exclusión se ancla a
 // esta carpeta: un patrón `**/.claude/**` ignoraría también el propio worktree,
@@ -10,6 +11,7 @@ const otherWorktrees = `${root}.claude/`;
 export default defineConfig({
   // Rutas relativas: el juego compilado funciona en cualquier subcarpeta.
   base: './',
+  plugins: [offline()],
   // Sin esto, Vite busca dependencias en todos los .html del repo.
   optimizeDeps: { entries: ['index.html'] },
   server: {
