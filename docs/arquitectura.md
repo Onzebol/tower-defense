@@ -16,7 +16,7 @@ Diseño del motor de tower defense: qué piezas tiene, cómo se configuran los j
 
 | Capa | Carpeta | Qué hace | Depende de |
 |---|---|---|---|
-| **Datos** | `public/games/<juego>/` | `game.json` y paquetes de arte | — |
+| **Datos** | `public/games/<juego>/` | `game.json`, un fichero por nivel y paquetes de arte | — |
 | **Núcleo** | `src/engine/core/` | Simula la partida: mapa, enemigos, torres, dinero, vidas, oleadas | Solo de los datos |
 | **Mecánicas** | `src/engine/core/mechanics/` | Reglas opcionales, enganchadas al núcleo | Núcleo |
 | **Dibujo** | `src/engine/render/` | Pinta el estado en un lienzo con el paquete de arte | Núcleo (solo lectura) |
@@ -93,6 +93,16 @@ Unidades: las distancias van en **casillas** y los tiempos en **segundos**. Así
 ```
 
 Los campos que pertenecen a una mecánica (`upgrades`, `splash`, `effects`, `resist`, `flying`…) **se ignoran si la mecánica está apagada**. Un mismo fichero sirve para probar el juego con y sin ella.
+
+### Un fichero por nivel
+
+Un nivel se puede escribir dentro de `game.json`, como arriba, o en su propio fichero. En ese caso, en `levels` va solo su id, y el orden de la lista es el del menú:
+
+```jsonc
+"levels": ["la-aldea", "la-colina"]   // levels/la-aldea.json y levels/la-colina.json
+```
+
+El fichero lleva lo mismo que un nivel escrito dentro, y su `id` es su nombre. `readGame` (`src/engine/core/levels.ts`) los junta al cargar: el resto del motor recibe el juego completo y no sabe de dónde ha salido cada nivel. Los errores dicen de qué fichero son: `levels/la-aldea.json · waves[0].groups[0].enemy: …`.
 
 ### Validación
 

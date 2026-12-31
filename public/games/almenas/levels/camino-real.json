@@ -1,0 +1,43 @@
+{
+  "id": "camino-real",
+  "name": "El camino real",
+  "description": "El ejército entero, en oleadas cada vez mayores.",
+  "map": {
+    "cols": 16,
+    "rows": 9,
+    "layout": [
+      "..T.....P....T..",
+      "................",
+      ".....R.........P",
+      "T........B......",
+      ".............P..",
+      ".P..........Exxx",
+      "AA..........EEEx",
+      "AAA...R..T..Exxx",
+      "AAB.........TEEE"
+    ],
+    "legend": {
+      "T": { "terrain": "ground", "prop": "arbol" },
+      "P": { "terrain": "ground", "prop": "pino" },
+      "R": { "terrain": "ground", "prop": "roca" },
+      "B": { "terrain": "ground", "prop": "arbusto" },
+      "x": { "terrain": "empedrado", "buildable": false },
+      "E": { "terrain": "empedrado" },
+      "A": { "terrain": "agua", "buildable": false }
+    },
+    "paths": {
+      "camino": [[-1, 1], [3, 1], [3, 5], [7, 5], [7, 2], [11, 2], [11, 6], [14, 6]]
+    }
+  },
+  "waves": [
+    { "reward": 20, "groups": [{ "enemy": "peon", "count": 9, "interval": 1.2 }] },
+    { "reward": 20, "groups": [{ "enemy": "peon", "count": 14, "interval": 0.85 }] },
+    { "reward": 25, "groups": [{ "enemy": "peon", "count": 12, "interval": 1 }, { "enemy": "jinete", "count": 6, "interval": 0.7, "delay": 6 }] },
+    { "reward": 25, "groups": [{ "enemy": "caballero", "count": 3, "interval": 2.1 }, { "enemy": "peon", "count": 11, "interval": 0.6, "delay": 4 }] },
+    { "reward": 30, "groups": [{ "enemy": "jinete", "count": 29, "interval": 0.4 }, { "enemy": "peon", "count": 14, "interval": 0.5, "delay": 4 }] },
+    { "reward": 30, "groups": [{ "enemy": "peon", "count": 41, "interval": 0.3 }, { "enemy": "caballero", "count": 6, "interval": 1.25, "delay": 5 }] },
+    { "reward": 35, "groups": [{ "enemy": "caballero", "count": 13, "interval": 0.9 }, { "enemy": "jinete", "count": 19, "interval": 0.35, "delay": 6 }] },
+    { "reward": 40, "groups": [{ "enemy": "caballero", "count": 12, "interval": 0.85 }, { "enemy": "peon", "count": 36, "interval": 0.3, "delay": 4 }, { "enemy": "jinete", "count": 26, "interval": 0.3, "delay": 8 }] },
+    { "groups": [{ "enemy": "caballero", "count": 18, "interval": 0.8 }, { "enemy": "peon", "count": 36, "interval": 0.3, "delay": 4 }, { "enemy": "jinete", "count": 24, "interval": 0.3, "delay": 12 }] }
+  ]
+}

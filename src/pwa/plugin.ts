@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
+import { levelFiles } from '../engine/core/levels';
 import { drawIcons } from './icons';
 import { headTags, manifestOf, validateApp, type AppConfig } from './identity';
 import { assetsToCache, workerScript, type GamesIndex } from './assets';
@@ -76,9 +77,10 @@ export function offline(): Plugin {
       const packs = Object.fromEntries(
         index.games.flatMap(({ id, art = [] }) => art.map((name) => [`${id}/${name}`, json(`games/${id}/art/${name}/art.json`)])),
       );
+      const levels = Object.fromEntries(index.games.map(({ id }) => [id, levelFiles(id, json(`games/${id}/game.json`))]));
       const built = Object.keys(bundle).filter((file) => file !== 'index.html' && !INSTALL_ONLY.test(file));
       const hash = (file: string) => `sha256-${createHash('sha256').update(read(file)).digest('base64')}`;
-      const files = Object.fromEntries([...built, ...assetsToCache(index, packs)].map((file) => [file, hash(file)]));
+      const files = Object.fromEntries([...built, ...assetsToCache(index, packs, levels)].map((file) => [file, hash(file)]));
       // La página se pide por su carpeta, sin nombre de fichero.
       writeFileSync(path.join(outDir, 'sw.js'), workerScript(readFileSync(source, 'utf8'), { './': hash('index.html'), ...files }));
     },

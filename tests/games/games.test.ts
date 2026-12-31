@@ -1,22 +1,28 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import type { GameDefinition } from '../../src/engine/core/types';
 import { packFiles, validateArt, type ArtPack } from '../../src/engine/render/art';
 import { contrast, DEFAULT_COLORS, uiVariables } from '../../src/engine/ui/skin';
-import { mechanicsCheck } from '../../src/engine/core/mechanics';
-import { validateGame, type Problem } from '../../src/engine/core/validate';
+import type { Problem } from '../../src/engine/core/validate';
+import { loaderOf } from './disk';
 
 const folder = new URL('../../public/games/', import.meta.url);
-const load = (id: string): GameDefinition => JSON.parse(readFileSync(new URL(`${id}/game.json`, folder), 'utf8'));
+const load = loaderOf(new URL('../', folder));
 const ids = readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name);
 
 /** Las notas no impiden publicar: son datos que sobran. */
 const errors = (problems: Problem[]) => problems.filter(({ level }) => level === 'error');
 
-it.each(ids)('el game.json de «%s» pasa la validación y su id es el de la carpeta', (id) => {
-  const def = load(id);
-  expect(errors(validateGame(def, [mechanicsCheck()]))).toEqual([]);
+it.each(ids)('el game.json de «%s» pasa la validación y su id es el de la carpeta', async (id) => {
+  const { game: def, problems } = await load(id);
+  expect(errors(problems)).toEqual([]);
   expect(def.id).toBe(id);
+});
+
+it.each(ids)('en «%s» no sobra ningún fichero de nivel', async (id) => {
+  const levels = new URL(`${id}/levels/`, folder);
+  if (!existsSync(levels)) return;
+  const used = (await load(id)).game.levels.map((level) => `${level.id}.json`);
+  expect(readdirSync(levels).filter((file) => !used.includes(file))).toEqual([]);
 });
 
 it('el índice, que es lo que lee el menú, tiene todos los juegos de la carpeta', () => {
@@ -29,9 +35,9 @@ const packs = index.games.flatMap(({ id, art = [] }) => art.map((pack) => [id, p
 const loadPack = (game: string, pack: string): ArtPack =>
   JSON.parse(readFileSync(new URL(`${game}/art/${pack}/art.json`, folder), 'utf8'));
 
-it.each(packs)('el paquete de arte de «%s» «%s» es válido y tiene todas sus imágenes', (game, id) => {
+it.each(packs)('el paquete de arte de «%s» «%s» es válido y tiene todas sus imágenes', async (game, id) => {
   const pack = loadPack(game, id);
-  expect(errors(validateArt(pack, load(game)))).toEqual([]);
+  expect(errors(validateArt(pack, (await load(game)).game))).toEqual([]);
   expect(pack.id).toBe(id);
   const missing = [...packFiles(pack)].filter((file) => !existsSync(new URL(`${game}/art/${id}/${file}`, folder)));
   expect(missing).toEqual([]);

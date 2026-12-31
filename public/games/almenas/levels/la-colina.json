@@ -1,0 +1,38 @@
+{
+  "id": "la-colina",
+  "name": "La colina",
+  "description": "Más jinetes, y al final los primeros caballeros.",
+  "map": {
+    "cols": 14,
+    "rows": 8,
+    "layout": [
+      ".....T........",
+      "...........xxx",
+      ".............x",
+      "T.......P..xxx",
+      ".........R....",
+      "..B...........",
+      ".............T",
+      "....P...B....."
+    ],
+    "legend": {
+      "T": { "terrain": "ground", "prop": "arbol" },
+      "P": { "terrain": "ground", "prop": "pino" },
+      "R": { "terrain": "ground", "prop": "roca" },
+      "B": { "terrain": "ground", "prop": "arbusto" },
+      "x": { "terrain": "ground", "buildable": false }
+    },
+    "paths": {
+      "camino": [[2, -1], [2, 3], [6, 3], [6, 6], [10, 6], [10, 2], [12, 2]]
+    }
+  },
+  "waves": [
+    { "reward": 20, "groups": [{ "enemy": "peon", "count": 8, "interval": 1.2 }] },
+    { "reward": 20, "groups": [{ "enemy": "peon", "count": 12, "interval": 1 }] },
+    { "reward": 20, "groups": [{ "enemy": "peon", "count": 10, "interval": 1 }, { "enemy": "jinete", "count": 4, "interval": 1.1, "delay": 4 }] },
+    { "reward": 25, "groups": [{ "enemy": "jinete", "count": 11, "interval": 0.9 }] },
+    { "reward": 25, "groups": [{ "enemy": "peon", "count": 18, "interval": 0.7 }, { "enemy": "jinete", "count": 6, "interval": 0.8, "delay": 6 }] },
+    { "reward": 30, "groups": [{ "enemy": "peon", "count": 14, "interval": 0.8 }, { "enemy": "jinete", "count": 10, "interval": 0.7, "delay": 5 }] },
+    { "groups": [{ "enemy": "caballero", "count": 2, "interval": 3 }, { "enemy": "peon", "count": 18, "interval": 0.7, "delay": 3 }, { "enemy": "jinete", "count": 8, "interval": 0.7, "delay": 8 }] }
+  ]
+}

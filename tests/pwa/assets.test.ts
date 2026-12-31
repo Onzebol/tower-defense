@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { ArtPack } from '../../src/engine/render/art';
+import { levelFiles } from '../../src/engine/core/levels';
 import { assetsToCache, workerScript } from '../../src/pwa/assets';
 
 const pack: ArtPack = {
@@ -19,6 +20,16 @@ describe('assetsToCache', () => {
       'games/uno/art/p/art.json',
       'games/uno/art/p/pino.png',
       'games/uno/game.json',
+    ]);
+  });
+
+  it('da también los niveles que van en su propio fichero', () => {
+    const levels = { uno: levelFiles('uno', { levels: ['a', { id: 'escrito' }, 'b'] }) };
+    expect(assetsToCache({ games: [{ id: 'uno' }] }, {}, levels)).toEqual([
+      'games/index.json',
+      'games/uno/game.json',
+      'games/uno/levels/a.json',
+      'games/uno/levels/b.json',
     ]);
   });
 

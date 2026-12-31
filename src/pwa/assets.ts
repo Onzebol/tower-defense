@@ -7,10 +7,11 @@ export interface GamesIndex {
   games: { id: string; art?: string[] }[];
 }
 
-/** Los ficheros de todos los juegos. `packs` lleva cada `art.json` por «juego/paquete». */
-export function assetsToCache({ games }: GamesIndex, packs: Record<string, ArtPack>): string[] {
+/** Los ficheros de todos los juegos. `packs` lleva cada `art.json` por «juego/paquete», y `levels`, los ficheros de niveles por juego. */
+export function assetsToCache({ games }: GamesIndex, packs: Record<string, ArtPack>, levels: Record<string, string[]> = {}): string[] {
   const files = games.flatMap(({ id, art = [] }) => [
     `games/${id}/game.json`,
+    ...(levels[id] ?? []),
     ...art.flatMap((name) => {
       const folder = `games/${id}/art/${name}`;
       return [`${folder}/art.json`, ...[...packFiles(packs[`${id}/${name}`]!)].map((file) => `${folder}/${file}`)];
