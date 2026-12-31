@@ -1,6 +1,7 @@
 import type { Enemy, Game, Hit, Projectile, Tower } from '../core/game';
 import type { Point } from '../core/map';
 import type { Cell } from '../core/types';
+import { borderPieces, inset, pathCells } from './border';
 import { SHAPES_PACK, type LoadedArt, type PathArt, type SpriteDef, type TerrainArt } from './art';
 import { enemyView, facesLeft, projectileSprite, terrainArt, towerSprite } from './look';
 import { BLAST_TIME, blastFrame, flightOffset, recoilAt, shotFrame, turnToward, TURN_SPEED, walkFrame } from './motion';
@@ -21,6 +22,8 @@ const PROP: Fallback = { shape: 'triangle', color: '#3d7a3a', size: 0.78 };
 const GOAL: Fallback = { shape: 'hexagon', color: '#3f6fc4', size: 1.04, label: '★' };
 const PROJECTILE: Fallback = { shape: 'circle', color: '#2b2b2b', size: 0.18 };
 
+/** Lo que se mete el relleno bajo un borde dibujado, en casillas. */
+const BORDER_INSET = 0.06;
 /** Anchos de la orilla de un terreno y de la línea que la remata, en casillas. */
 const SHORE = { width: 0.1, edgeWidth: 0.04 } as const;
 
@@ -249,7 +252,11 @@ export class Renderer {
 
     // Un camino o una mancha pueden seguir por fuera: se recortan al borde del mapa.
     if (!tilted) clipToMap(ctx, view);
-    for (const { terrain, cells } of layers) this.paintPatch(ctx, view, terrain, outline(cells));
+    for (const { terrain, cells } of layers) this.paintPatch(ctx, view, terrainArt(pack, terrain), colorFor(terrain), cells);
+    if (pack.path?.border && this.painter.usable(pack.path.border)) {
+      this.paintPatch(ctx, view, pack.path, PATH.color, pathCells(map));
+      return;
+    }
 
     ctx.beginPath();
     for (const { points } of map.paths.values()) {
@@ -274,13 +281,14 @@ export class Renderer {
   }
 
   /** Una mancha de terreno sobre el de debajo, con su orilla. */
-  private paintPatch(ctx: CanvasRenderingContext2D, view: View, terrain: string, loops: Point[][]): void {
-    const art = terrainArt(this.art.pack, terrain);
-    const { corners = 'square', shoreWidth = SHORE.width, edgeWidth = SHORE.edgeWidth } = art;
+  private paintPatch(ctx: CanvasRenderingContext2D, view: View, art: TerrainArt, reserve: string, cells: Cell[]): void {
+    const border = art.border && this.painter.raster(art.border, view.cell * 3, view.cell * 3);
+    const { shoreWidth = SHORE.width, edgeWidth = SHORE.edgeWidth } = art;
+    const corners = border ? 'round' : (art.corners ?? 'square');
     const shore = art.shore === undefined ? 0 : shoreWidth;
     ctx.beginPath();
-    for (const loop of loops) {
-      const steps = contour(loop, corners).map(({ to, control }) => ({ to: toScreen(view, to.x, to.y), control: control && toScreen(view, control.x, control.y) }));
+    for (const loop of outline(cells)) {
+      const steps = contour(border ? inset(loop, BORDER_INSET) : loop, corners).map(({ to, control }) => ({ to: toScreen(view, to.x, to.y), control: control && toScreen(view, control.x, control.y) }));
       const start = steps.at(-1)!.to;
       ctx.moveTo(start.x, start.y);
       for (const { to, control } of steps) {
@@ -291,18 +299,29 @@ export class Renderer {
     }
     ctx.lineJoin = corners === 'square' || corners === 'bevel' ? 'miter' : 'round';
     // Las líneas van centradas en el contorno; el relleno tapa su mitad de dentro.
-    if (art.edge !== undefined) {
+    if (art.edge !== undefined && !border) {
       ctx.lineWidth = (shore + edgeWidth) * 2 * view.cell;
       ctx.strokeStyle = art.edge;
       ctx.stroke();
     }
-    if (art.shore !== undefined) {
+    if (art.shore !== undefined && !border) {
       ctx.lineWidth = shore * 2 * view.cell;
       ctx.strokeStyle = art.shore;
       ctx.stroke();
     }
-    ctx.fillStyle = this.texture(ctx, view, art) ?? art.color ?? art.colors?.[0] ?? colorFor(terrain);
+    ctx.fillStyle = this.texture(ctx, view, art) ?? art.color ?? art.colors?.[0] ?? reserve;
     ctx.fill();
+    if (!border) return;
+
+    // Las piezas se eligen por cómo queda el mapa en pantalla, también traspuesto.
+    const half = Math.floor(view.cell / 2);
+    /** Dónde empieza una mitad de casilla, contando desde `start`. */
+    const at = (index: number): number => Math.floor(index / 2) * view.cell + (index % 2 === 0 ? 0 : half);
+    const size = (index: number): number => (index % 2 === 0 ? half : view.cell - half);
+    const onScreen = cells.map(([col, row]): Cell => (view.transposed ? [row, col] : [col, row]));
+    for (const { to: [x, y], from: [fromX, fromY] } of borderPieces(onScreen)) {
+      ctx.drawImage(border, at(fromX), at(fromY), size(fromX), size(fromY), view.originX + at(x), view.originY + at(y), size(x), size(y));
+    }
   }
 
   /** La textura de un terreno o del camino, encajada en las casillas. */
@@ -344,11 +363,13 @@ export class Renderer {
 
   /** Recorta por los lados y por abajo a quien está junto al borde: el que entra no se ve hasta que pisa el mapa. */
   private paintInside(at: Point, { area, cell }: View, paint: () => void): void {
-    const near = at.x < area.x + cell || at.x > area.x + area.width - cell || at.y > area.y + area.height - cell / 2;
+    const near = at.x < area.x + cell || at.x > area.x + area.width - cell || at.y < area.y || at.y > area.y + area.height - cell / 2;
     if (!near) return paint();
     this.ctx.save();
     this.ctx.beginPath();
-    this.ctx.rect(area.x, 0, area.width, area.y + area.height);
+    // Por arriba, a los de dentro no: la cabeza asoma por encima de la primera fila.
+    const top = at.y < area.y ? area.y : 0;
+    this.ctx.rect(area.x, top, area.width, area.y + area.height - top);
     this.ctx.clip();
     paint();
     this.ctx.restore();

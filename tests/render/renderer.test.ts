@@ -602,3 +602,12 @@ it('un enemigo que aún está entrando no se ve fuera del mapa, y a los de dentr
   renderer.render();
   expect(canvas.count('clip')).toBe(0);
 });
+
+it('uno que entra por arriba tampoco se ve fuera del mapa', () => {
+  const { game, canvas, renderer } = setup();
+  // Sobra sitio arriba y abajo: el mapa va de 100 a 500.
+  renderer.resize(800, 600);
+  Object.assign(game.spawn('peon'), { x: 2.5, y: -0.4 });
+  renderer.render();
+  expect(canvas.calls.filter(({ name }) => name === 'rect').map(({ args }) => args)).toEqual([[0, 100, 800, 400]]);
+});

@@ -22,3 +22,12 @@ Los nombres van en orden de lectura: por filas, de izquierda a derecha. Con `-` 
 | `--union` | 3 % de la hoja | Distancia máxima entre las piezas de un mismo dibujo, como un orbe flotando sobre su torre |
 
 El fondo tiene que ser verde o magenta puros. Sin `--interior`, solo se quita lo que se alcanza desde el borde de la hoja.
+
+## Bordes del suelo
+
+```sh
+node scripts/preparar-bordes.mjs arte-original/almenas/suelo-bordes.png --salida public/games/almenas/art/dibujos \
+  --marco borde-camino:75,675,450,26 --marco borde-empedrado:675,675,450,26 --marco borde-agua:1275,675,450,29
+```
+
+Cada marco va como `nombre:x,y,lado,grosor`, en píxeles de la hoja.
