@@ -303,7 +303,7 @@
   box-sizing: border-box;
   display: grid;
   gap: 10px;
-  width: 210px;
+  width: 236px;
   max-height: calc(100% - 24px);
   padding: 12px;
   overflow-y: auto;
@@ -394,6 +394,32 @@
   gap: 8px;
 }
 
+/* «Dispara al · más fuerte ⟳», en una línea. */
+.play .play-card-action.play-card-choice {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  font-size: 14px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.play-card-action.play-card-choice small {
+  flex: 1;
+  color: var(--text);
+  font-size: 1em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.play-card-choice:enabled::after {
+  content: '⟳' / '';
+  color: var(--soft);
+  font-size: 1.2em;
+  line-height: 1;
+}
+
+.play-card-choices:empty,
 .play-card-actions:empty {
   display: none;
 }
@@ -815,15 +841,23 @@
   top: 6px;
   right: 6px;
   gap: 6px;
-  width: 190px;
+  width: 214px;
   max-height: calc(100% - 12px);
   padding: 8px;
   font-size: 14px;
 }
 
-/* Ocho líneas y los botones tienen que caber en 390 px de alto. */
+/* El modo más largo, en una línea. */
+.play.play-compact .play-card-choice {
+  gap: 4px;
+  padding: 8px;
+  font-size: 13px;
+}
+
+/* Ocho cifras y tres botones tienen que caber en 390 px de alto. */
 .play-compact .play-card-lines {
-  gap: 1px;
+  grid-template-columns: auto auto;
+  gap: 1px 12px;
   font-size: 13px;
   line-height: 18px;
 }

@@ -156,7 +156,7 @@ describe('la ficha de una torre', () => {
   it('sin mecánicas, sus cifras y ningún botón ni nivel', () => {
     const game = create();
     const tower = game.build('arco', 0, 1)!;
-    expect(towerPanel(game, tower, say)).toEqual({ title: 'Arco', level: '', lines: lines(game), actions: [] });
+    expect(towerPanel(game, tower, say)).toEqual({ title: 'Arco', level: '', lines: lines(game), choices: [], actions: [] });
   });
 
   it('un botón por acción, con lo que cuesta o lo que da, y al final las que dan dinero', () => {
@@ -173,6 +173,16 @@ describe('la ficha de una torre', () => {
         { id: 'vender', label: 'Vender', detail: '', money: '+42', enabled: true },
       ],
     });
+  });
+
+  it('lo que se elige va aparte de lo que se compra', () => {
+    const game = create();
+    const tower = game.build('arco', 0, 1)!;
+    game.addTowerAction(() => ({ id: 'modo', label: 'Modo', detail: 'rápido', choice: true, enabled: true, run: () => {} }));
+    game.addTowerAction(() => ({ id: 'vender', label: 'Vender', gain: 42, enabled: true, run: () => {} }));
+    const { choices, actions } = towerPanel(game, tower, say);
+    expect(choices).toEqual([{ id: 'modo', label: 'Modo', detail: 'rápido', money: '', enabled: true }]);
+    expect(actions.map(({ id }) => id)).toEqual(['vender']);
   });
 
   it('cambia cuando la torre cambia', () => {

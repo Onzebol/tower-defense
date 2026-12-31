@@ -16,6 +16,7 @@ export class TowerCard {
   private readonly title = element('h3');
   private readonly level = element('span', 'play-card-level');
   private readonly lines = element('div', 'play-card-lines');
+  private readonly choices = element('div', 'play-card-choices');
   private readonly actions = element('div', 'play-card-actions');
   private readonly buttons = new Map<string, { root: HTMLButtonElement; label: HTMLElement; money: HTMLElement; amount: Text; detail: HTMLElement }>();
   private shownLines = '';
@@ -28,7 +29,7 @@ export class TowerCard {
     const names = element('div');
     names.append(this.title, this.level);
     head.append(names, close);
-    this.root.append(head, this.lines, this.actions);
+    this.root.append(head, this.lines, this.choices, this.actions);
     this.root.hidden = true;
   }
 
@@ -44,13 +45,16 @@ export class TowerCard {
       this.lines.replaceChildren(...statSpans(panel.lines));
     }
     // Los botones se conservan: rehacer uno mientras se pulsa perdería el toque.
-    const ids = panel.actions.map(({ id }) => id).join();
+    const { choices, actions } = panel;
+    const ids = JSON.stringify([choices, actions].map((group) => group.map(({ id }) => id)));
     if (ids !== this.shownActions) {
       this.shownActions = ids;
       this.buttons.clear();
-      this.actions.replaceChildren(...panel.actions.map(({ id }) => this.addButton(id)));
+      // Primero las acciones: son las que llevan tecla.
+      this.actions.replaceChildren(...actions.map(({ id }) => this.addButton(id)));
+      this.choices.replaceChildren(...choices.map(({ id }) => this.addButton(id, 'play-card-action play-card-choice')));
     }
-    for (const { id, label, detail, money, enabled } of panel.actions) {
+    for (const { id, label, detail, money, enabled } of [...actions, ...choices]) {
       const parts = this.buttons.get(id)!;
       setText(parts.label, label);
       setText(parts.detail, detail.replaceAll(' · ', '\n'));
@@ -65,8 +69,8 @@ export class TowerCard {
     if (!this.root.hidden) [...this.buttons.values()][index]?.root.click();
   }
 
-  private addButton(id: string): HTMLButtonElement {
-    const root = button('play-card-action', () => this.options.onAction(id));
+  private addButton(id: string, className = 'play-card-action'): HTMLButtonElement {
+    const root = button(className, () => this.options.onAction(id));
     const [label, money, detail] = [element('span'), element('strong', 'play-money'), element('small')];
     const amount = document.createTextNode('');
     const coin = this.options.coin();
