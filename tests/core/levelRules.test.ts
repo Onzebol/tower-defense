@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Game, STEP } from '../../src/engine/core/game';
-import { mechanicsCheck } from '../../src/engine/core/mechanics';
+import { CATALOG, mechanicsCheck } from '../../src/engine/core/mechanics';
 import type { GameDefinition, LevelDef } from '../../src/engine/core/types';
 import { validateGame } from '../../src/engine/core/validate';
 import { buildBar } from '../../src/engine/ui/hud';
@@ -106,7 +106,7 @@ describe('mecánicas del nivel', () => {
 
   it('comprueba lo que pone el nivel, y lo dice en su sitio', () => {
     expect(problems(definition({ mechanics: { magia: true, selling: { refund: 7 }, upgrades: 3 as never } })).sort()).toEqual([
-      'error levels[1].mechanics.magia: no existe esa mecánica. Las que hay: areaDamage, resistances, selling, upgrades.',
+      `error levels[1].mechanics.magia: no existe esa mecánica. Las que hay: ${CATALOG.map(({ id }) => id).join(', ')}.`,
       'error levels[1].mechanics.selling.refund: debe ser un número entre 0 y 1.',
       'error levels[1].mechanics.upgrades: debe ser true, false o un objeto de configuración.',
     ]);
