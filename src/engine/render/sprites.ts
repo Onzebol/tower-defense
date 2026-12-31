@@ -15,6 +15,8 @@ export interface Placement {
   step?: number;
   /** Cuánto se encoge, de 0 a 1, por el retroceso de un disparo. */
   recoil?: number;
+  /** Color con el que se tiñe entero. */
+  tint?: string | undefined;
 }
 
 /** La forma que se pinta cuando el paquete no trae dibujo para algo. */
@@ -41,6 +43,9 @@ export function placeImage(sprite: SpriteDef, imageWidth: number, imageHeight: n
   const [anchorX, anchorY] = sprite.anchor ?? [0.5, 0.5];
   return { x: -width * anchorX, y: -height * anchorY, width, height };
 }
+
+/** Cuánto tapa el tinte al dibujo, de 0 a 1. */
+const TINT = 0.5;
 
 type Source = Pick<SpriteDef, 'image' | 'frame' | 'frames' | 'angles'>;
 
@@ -73,6 +78,8 @@ export function bobOffset({ bob = 0 }: SpriteDef, distance: number): number {
 export class SpritePainter {
   /** Imágenes ya escaladas: reducir una grande o pintar un SVG en cada fotograma es caro. */
   private scaled = new WeakMap<Source, HTMLCanvasElement[]>();
+  /** Las mismas, teñidas, por su color. */
+  private readonly tinted = new Map<string, WeakMap<HTMLCanvasElement, HTMLCanvasElement>>();
   /** Sombras ya pintadas, por su radio. */
   private readonly shadows = new Map<number, HTMLCanvasElement>();
 
@@ -85,6 +92,7 @@ export class SpritePainter {
   clear(): void {
     this.scaled = new WeakMap();
     this.shadows.clear();
+    this.tinted.clear();
   }
 
   /** Una sombra en el suelo. Copiarla cuesta mucho menos que pintar una elipse por enemigo. */
@@ -114,8 +122,8 @@ export class SpritePainter {
     if (angle !== 0) ctx.rotate(angle);
     const recoil = at.recoil ?? 0;
     if (mirror || recoil > 0) ctx.scale((mirror ? -1 : 1) * (1 + recoil * 0.05), 1 - recoil * 0.08);
-    if (own) this.paint(ctx, sprite, at.cell, at.step, at.angle);
-    else paintShape(ctx, fallback, at.cell);
+    if (own) this.paint(ctx, sprite, at.cell, at.step, at.angle, at.tint);
+    else paintShape(ctx, at.tint === undefined ? fallback : { ...fallback, color: at.tint }, at.cell);
     ctx.restore();
   }
 
@@ -169,18 +177,39 @@ export class SpritePainter {
     };
   }
 
-  private paint(ctx: CanvasRenderingContext2D, sprite: SpriteDef, cell: number, step = 0, angle?: number): void {
+  private paint(ctx: CanvasRenderingContext2D, sprite: SpriteDef, cell: number, step = 0, angle?: number, tint?: string): void {
     const image = this.imageOf(sprite);
     if (image) {
       const { x, y, width, height } = placeImage(sprite, image.naturalWidth, image.naturalHeight, cell);
-      ctx.drawImage(this.raster(sprite, width, height, step, sprite.angles === undefined ? 0 : angleView(sprite.angles, angle).row)!, x, y, width, height);
+      const raster = this.raster(sprite, width, height, step, sprite.angles === undefined ? 0 : angleView(sprite.angles, angle).row)!;
+      ctx.drawImage(tint === undefined ? raster : this.tint(raster, tint), x, y, width, height);
     } else if (sprite.shape) {
-      paintShape(ctx, { shape: sprite.shape, color: sprite.color ?? '#888888', size: sprite.size ?? 1 }, cell);
+      paintShape(ctx, { shape: sprite.shape, color: tint ?? sprite.color ?? '#888888', size: sprite.size ?? 1 }, cell);
     }
     if (!sprite.over) return;
     const [offsetX, offsetY] = sprite.over.offset ?? [0, 0];
     if (offsetX !== 0 || offsetY !== 0) ctx.translate(offsetX * cell, offsetY * cell);
-    this.paint(ctx, sprite.over, cell, step % (sprite.over.frames ?? 1), angle);
+    this.paint(ctx, sprite.over, cell, step % (sprite.over.frames ?? 1), angle, tint);
+  }
+
+  /** Una copia teñida, que se guarda: hacerla en cada fotograma es caro. */
+  private tint(raster: HTMLCanvasElement, color: string): HTMLCanvasElement {
+    let copies = this.tinted.get(color);
+    if (!copies) this.tinted.set(color, (copies = new WeakMap()));
+    let canvas = copies.get(raster);
+    if (!canvas) {
+      canvas = this.createCanvas();
+      canvas.width = raster.width;
+      canvas.height = raster.height;
+      const ctx = contextOf(canvas);
+      ctx.drawImage(raster, 0, 0);
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.globalAlpha = TINT;
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      copies.set(raster, canvas);
+    }
+    return canvas;
   }
 
   /** La imagen, o su recorte, ya escalada a ese tamaño. `undefined` si no se ha cargado. */

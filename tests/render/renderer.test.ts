@@ -64,6 +64,26 @@ function setup(art?: LoadedArt) {
 }
 
 describe('Renderer', () => {
+  it('un enemigo con un efecto se tiñe del color de su tipo, y sin él vuelve a pintarse como siempre', () => {
+    const image = { naturalWidth: 10, naturalHeight: 10 } as HTMLImageElement;
+    const { game, renderer, backgrounds } = setup({ pack: { id: 'p', name: 'P', enemies: { peon: { image: 'a.png' } }, statuses: { frío: '#0af' } }, images: new Map([['a.png', image]]), problems: [] });
+    renderer.resize(800, 400);
+    const enemy = game.spawn('peon');
+    const tints = () => backgrounds.filter((made) => (made.getContext() as Record<string, unknown>).globalCompositeOperation === 'source-atop');
+    renderer.render();
+    expect(tints()).toHaveLength(0);
+    enemy.statuses = [{ effect: { type: 'frío', duration: 1, speedFactor: 0.5 }, by: null as never, left: 1 }];
+    renderer.render();
+    renderer.render();
+    // Se guarda: no se vuelve a teñir en cada fotograma.
+    expect(tints()).toHaveLength(1);
+    expect((tints()[0]!.getContext() as Record<string, unknown>).fillStyle).toBe('#0af');
+    enemy.statuses = [];
+    const before = backgrounds.length;
+    renderer.render();
+    expect(backgrounds).toHaveLength(before);
+  });
+
   it('una torre mejorada con dibujo para su nivel no lleva marcas', () => {
     const image = { naturalWidth: 10, naturalHeight: 10 } as HTMLImageElement;
     const towers = { torre: { image: 'a.png', levels: [{ image: 'a.png' }, { image: 'b.png' }] } };

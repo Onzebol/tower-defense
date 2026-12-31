@@ -7,7 +7,7 @@
     "startingLives": 20,
     "timeBetweenWaves": 20
   },
-  "mechanics": { "areaDamage": true, "resistances": true, "selling": true, "upgrades": true },
+  "mechanics": { "areaDamage": true, "resistances": true, "selling": true, "statusEffects": true, "upgrades": true },
   "towers": {
     "arqueros": {
       "name": "Arqueros",
@@ -55,6 +55,21 @@
       "upgrades": [
         { "cost": 110, "attack": { "damage": 42 } },
         { "cost": 170, "range": 2.7, "attack": { "damage": 66, "splash": 1.2 } }
+      ]
+    },
+    "escarcha": {
+      "name": "Escarcha",
+      "description": "Frena a todo un grupo. Hace poco daño: ayuda a las demás torres.",
+      "cost": 110,
+      "range": 2.4,
+      "cooldown": 1.5,
+      "attack": {
+        "damage": 4, "damageType": "frío", "splash": 1, "projectile": "esquirla", "projectileSpeed": 9,
+        "effects": [{ "type": "frío", "duration": 1.8, "speedFactor": 0.5 }]
+      },
+      "upgrades": [
+        { "cost": 90, "attack": { "damage": 7, "effects": [{ "type": "frío", "duration": 2, "speedFactor": 0.4 }] } },
+        { "cost": 140, "range": 2.7, "attack": { "damage": 11, "splash": 1.2, "effects": [{ "type": "frío", "duration": 2.2, "speedFactor": 0.3 }] } }
       ]
     }
   },

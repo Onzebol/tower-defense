@@ -115,11 +115,11 @@ function tick(game: Game, enemy: Enemy, dt: number): void {
 
 function describe({ say }: Game, { duration, speedFactor, dps }: StatusEffect): StatLine[] {
   const seconds = say('statSeconds', { seconds: formatNumber(duration) });
+  if (speedFactor === 0 && dps === undefined) return [{ label: say('statStop'), value: seconds }];
   const lines: StatLine[] = [];
-  if (speedFactor === 0) lines.push({ label: say('statStop'), value: seconds });
-  else if (speedFactor !== undefined) lines.push({ label: say('statSlow'), value: `${formatNumber((1 - speedFactor) * 100)} %, ${seconds}` });
-  if (dps !== undefined) lines.push({ label: say('statBurn'), value: `${formatNumber(dps)}, ${seconds}` });
-  return lines;
+  if (speedFactor !== undefined) lines.push({ label: say('statSlow'), value: `${formatNumber((1 - speedFactor) * 100)} %` });
+  if (dps !== undefined) lines.push({ label: say('statBurn'), value: formatNumber(dps) });
+  return [...lines, { label: say('statLasts'), value: seconds }];
 }
 
 function checkAttack({ attack }: JsonObject, owner: string, check: Checker, used: Set<unknown>): void {
