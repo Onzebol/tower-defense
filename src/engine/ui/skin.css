@@ -1,0 +1,25 @@
+/* Los colores, la letra y las esquinas de la interfaz. Un estilo los cambia con `ui` en su `art.json` (ver `skin.ts`). */
+:root {
+  --panel: #232a36;
+  --text: #f4f6fa;
+  --accent: #c9952a;
+  --highlight: #ffd84a;
+  --good: #4f9a55;
+  --danger: #b0493f;
+  --border: #4a566b;
+
+  --page: #171c25;
+  --overlay: rgb(20 24 32 / 0.88);
+  --raised: #313a4a;
+  --selected: #48546a;
+  --selected-border: #fff;
+  --muted: #a9b4c6;
+  --soft: #c3ccda;
+  --accent-fill: #6b4a10;
+  --accent-hover: #7d5714;
+  --good-fill: #2c5a34;
+  --danger-fill: #5a2a26;
+
+  --font: system-ui, sans-serif;
+  --radius: 10px;
+}

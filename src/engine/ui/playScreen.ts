@@ -1,7 +1,7 @@
 import { formatNumber } from '../core/format';
 import type { Game } from '../core/game';
 import type { Cell } from '../core/types';
-import type { LoadedArt } from '../render/art';
+import type { IconDef, LoadedArt } from '../render/art';
 import { Renderer } from '../render/renderer';
 import { colorFor, initial } from '../render/shapes';
 import { cellAt, toScreen } from '../render/view';
@@ -26,6 +26,8 @@ const MESSAGE_MS = 2500;
 const LEAK_BUZZ_MS = 80;
 /** Lado de la miniatura de una torre, en píxeles CSS. */
 const ICON_SIZE = 44;
+/** Y del dibujo de un marcador. */
+const SCORE_ICON_SIZE = 26;
 
 /**
  * La pantalla de una partida. No la hace avanzar: quien lleva el bucle lee
@@ -146,14 +148,36 @@ export class PlayScreen {
 
   private topBar(): HTMLElement {
     const scores = element('div', 'play-scores');
-    for (const [name, value] of [['Vidas', this.lives], ['Dinero', this.money], ['Oleada', this.wave]] as const) {
-      const score = element('span', 'play-score', name);
-      score.append(' ', value);
+    const { icons = {} } = this.options.art.pack.ui ?? {};
+    for (const [name, value, icon] of [['Vidas', this.lives, icons.lives], ['Dinero', this.money, icons.money], ['Oleada', this.wave, icons.wave]] as const) {
+      const score = element('span', 'play-score');
+      const drawing = icon && this.drawIcon(icon);
+      if (drawing) {
+        score.classList.add('play-score-drawn');
+        score.title = name;
+        score.append(drawing);
+      }
+      score.append(element('span', drawing ? 'play-score-name-hidden' : '', name), ' ', value);
       scores.append(score);
     }
     const bar = element('header', 'play-top');
     bar.append(scores, this.pauseButton, this.speedButton, button('play-button', () => this.options.onMenu(), 'Menú'));
     return bar;
+  }
+
+  /** El dibujo de un marcador, entero y centrado, o nada si no se ha podido cargar. */
+  private drawIcon({ image: file, frame }: IconDef): HTMLCanvasElement | null {
+    const image = this.options.art.images.get(file);
+    if (!image) return null;
+    const canvas = element('canvas');
+    canvas.width = canvas.height = Math.round(SCORE_ICON_SIZE * window.devicePixelRatio);
+    const [x, y, width, height] = frame ?? [0, 0, image.naturalWidth, image.naturalHeight];
+    const scale = canvas.width / Math.max(width, height);
+    const ctx = canvas.getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(image, x, y, width, height, (canvas.width - width * scale) / 2, (canvas.height - height * scale) / 2, width * scale, height * scale);
+    canvas.ariaHidden = 'true';
+    return canvas;
   }
 
   private bottomBar(): HTMLElement {

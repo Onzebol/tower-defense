@@ -1,6 +1,6 @@
 import { Game, STEP } from './engine/core/game';
 import type { GameDefinition } from './engine/core/types';
-import { fetchImage, loadArt, SHAPES_PACK, type LoadedArt } from './engine/render/art';
+import { fetchImage, loadArt, loadPack, SHAPES_PACK, type ArtPack, type LoadedArt } from './engine/render/art';
 import { chooseArt } from './engine/render/look';
 import { FrameMeter, heavyGame } from './engine/ui/benchmark';
 import { element } from './engine/ui/dom';
@@ -9,7 +9,10 @@ import { StepLoop } from './engine/ui/loop';
 import { createMenu } from './engine/ui/menu';
 import { parseParams, playUrl } from './engine/ui/params';
 import { PlayScreen } from './engine/ui/playScreen';
+import { applySkin, loadFont } from './engine/ui/skin';
+import { withTexts } from './engine/ui/texts';
 import { createAppPanel } from './pwa/app';
+import './engine/ui/skin.css';
 import './main.css';
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -42,14 +45,20 @@ async function route(): Promise<void> {
     let notice: string | undefined;
     if (missing) notice = `El aspecto «${params.art}» no existe: se usa «${id}».`;
     if (art.problems.some((problem) => problem.level === 'error')) notice = `El aspecto «${id}» tiene errores: se juega con formas.`;
-    return play(def, level.id, art, notice);
+    applySkin(document.documentElement, art.pack);
+    return play(withTexts(def, art.pack), level.id, art, notice);
   }
+
+  const packs = await packsLoaded();
+  if (current !== visit) return;
+  applySkin(document.documentElement, SHAPES_PACK);
 
   const notice = params.game === null ? undefined : 'Esa partida no existe. Elige una de estas:';
   const menu = createMenu(loaded, {
     ...(notice !== undefined && { notice }),
     panel: appPanel,
     artOf: currentArt,
+    packOf: (gameId, art) => packs.get(`${gameId}/${art}`) ?? SHAPES_PACK,
     onArt: (gameId, art) => chosenArt.set(gameId, art),
     onPlay: (gameId, levelId) => {
       const packs = loaded.art[gameId] ?? [];
@@ -60,6 +69,24 @@ async function route(): Promise<void> {
   closeScreen = () => menu.remove();
 }
 
+let packLoads: Promise<Map<string, ArtPack>> | null = null;
+
+/** Todos los estilos de todos los juegos, sin imágenes: es lo que necesita el menú. */
+function packsLoaded(): Promise<Map<string, ArtPack>> {
+  packLoads ??= Promise.all(
+    loaded.games.flatMap((def) =>
+      (loaded.art[def.id] ?? []).map(async (id): Promise<[string, ArtPack]> => {
+        const folder = `games/${def.id}/art/${id}`;
+        const { pack } = await loadPack(folder, def, fetchJson);
+        void loadFont(folder, pack);
+        // Uno que no sirve se juega con formas, pero sigue en la lista con su nombre de carpeta.
+        return [`${def.id}/${id}`, pack === SHAPES_PACK ? { id, name: id } : pack];
+      }),
+    ),
+  ).then((entries) => new Map(entries));
+  return packLoads;
+}
+
 const currentArt = (gameId: string): string => chooseArt(loaded.art[gameId] ?? [], chosenArt.get(gameId) ?? null).id;
 
 /** El arte de un juego. Se carga una vez, y lo que falte se detalla en la consola. */
@@ -68,7 +95,8 @@ function artOf(def: GameDefinition, id: string): Promise<LoadedArt> {
   const folder = `games/${def.id}/art/${id}`;
   let load = artLoads.get(folder);
   if (!load) {
-    load = loadArt(folder, def, fetchJson, fetchImage).then((art) => {
+    load = loadArt(folder, def, fetchJson, fetchImage).then(async (art) => {
+      await loadFont(folder, art.pack);
       for (const { where, message } of art.problems) console.warn(`[arte] ${folder} · ${where}: ${message}`);
       return art;
     });

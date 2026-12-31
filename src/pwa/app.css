@@ -13,18 +13,18 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  border: 2px solid #4a566b;
-  border-radius: 14px;
-  background: #232a36;
+  border: 2px solid var(--border);
+  border-radius: calc(var(--radius) * 1.4);
+  background: var(--panel);
 }
 
 .app-button {
   flex: none;
   min-height: 44px;
   padding: 0 18px;
-  border: 2px solid #4a566b;
-  border-radius: 10px;
-  background: #313b4d;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--raised);
   color: inherit;
   font: inherit;
   font-weight: 700;
@@ -33,11 +33,11 @@
 }
 
 .app-update {
-  border-color: #c9952a;
-  background: #6b4a10;
+  border-color: var(--accent);
+  background: var(--accent-fill);
 }
 
 .app-button:focus-visible {
-  outline: 3px solid #ffd84a;
+  outline: 3px solid var(--highlight);
   outline-offset: 2px;
 }

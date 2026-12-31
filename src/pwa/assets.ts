@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { imageFiles, type ArtPack } from '../engine/render/art';
+import { packFiles, type ArtPack } from '../engine/render/art';
 
 /** Lo que hay que guardar para jugar sin conexión. Solo se usa al compilar. */
 
@@ -13,7 +13,7 @@ export function assetsToCache({ games }: GamesIndex, packs: Record<string, ArtPa
     `games/${id}/game.json`,
     ...art.flatMap((name) => {
       const folder = `games/${id}/art/${name}`;
-      return [`${folder}/art.json`, ...[...imageFiles(packs[`${id}/${name}`]!)].map((file) => `${folder}/${file}`)];
+      return [`${folder}/art.json`, ...[...packFiles(packs[`${id}/${name}`]!)].map((file) => `${folder}/${file}`)];
     }),
   ]);
   return ['games/index.json', ...files];

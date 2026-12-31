@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameDefinition } from '../../src/engine/core/types';
-import { imageFiles, loadArt, SHAPES_PACK, validateArt, type ArtPack } from '../../src/engine/render/art';
+import { imageFiles, loadArt, loadPack, packFiles, SHAPES_PACK, validateArt, type ArtPack } from '../../src/engine/render/art';
 
 const game: GameDefinition = {
   id: 'g',
@@ -141,6 +141,22 @@ describe('validateArt', () => {
     ]);
   });
 
+  it('un color de la interfaz mal escrito, o que no existe, da una nota: el paquete sigue valiendo', () => {
+    const problems = validateArt({ ...full, ui: { colors: { panel: 'rjo', acento: '#fff' } } }, game);
+    expect(problems.map(({ level, where }) => [level, where])).toEqual([['note', 'ui.colors.panel'], ['note', 'ui.colors.acento']]);
+  });
+
+  it('comprueba los iconos de los marcadores y los nombres de los niveles', () => {
+    const pack = { ...full, ui: { icons: { lives: {}, vidas: { image: 'a.png' }, wave: { image: 'b.png', frame: [1] } } }, texts: { levels: { n: { name: 3 }, otro: {} } } };
+    expect(validateArt(pack, game).map(({ level, where }) => [level, where])).toEqual([
+      ['error', 'ui.icons.lives'],
+      ['note', 'ui.icons.vidas'],
+      ['error', 'ui.icons.wave.frame'],
+      ['error', 'texts.levels.n.name'],
+      ['note', 'texts.levels.otro'],
+    ]);
+  });
+
   it('un id que no existe en el juego da una nota, no un error', () => {
     const shape = { shape: 'circle' };
     const pack = {
@@ -202,4 +218,17 @@ describe('loadArt', () => {
     expect(broken.images.size).toBe(0);
     expect(broken.problems.map(({ where }) => where)).toEqual(['name']);
   });
+});
+
+it('packFiles suma a las imágenes el fichero de letra', () => {
+  const pack: ArtPack = { ...full, ui: { fontFile: 'letra.woff2', icons: { money: { image: 'moneda.png' } } } };
+  expect([...packFiles(pack)]).toEqual(expect.arrayContaining(['letra.woff2', 'moneda.png', 'castillo.png']));
+  expect(imageFiles(pack).has('letra.woff2')).toBe(false);
+});
+
+it('loadPack lee el estilo sin pedir imágenes, y con errores da el de formas', async () => {
+  expect((await loadPack('x', game, async () => full)).pack).toEqual(full);
+  const broken = await loadPack('x', game, async () => ({}));
+  expect(broken.pack).toBe(SHAPES_PACK);
+  expect(broken.problems.length).toBeGreaterThan(0);
 });
