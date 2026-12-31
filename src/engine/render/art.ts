@@ -109,6 +109,8 @@ export interface EnemyArt extends SpriteDef {
   up?: SpriteDef;
   /** De frente: al bajar por la pantalla. */
   down?: SpriteDef;
+  /** Lo que se eleva del suelo si vuela, en casillas. Por defecto, 0.6. */
+  altitude?: number;
 }
 
 /** Lleva al menos uno de los tres: color, damero de dos colores o imagen. */
@@ -375,6 +377,7 @@ function checkProjectile(value: unknown, where: string, check: Checker): void {
 function checkEnemy(value: unknown, where: string, check: Checker): void {
   checkSprite(value, where, check);
   if (!isObject(value)) return;
+  check.number(value, 'altitude', where, { min: 0, optional: true });
   for (const view of ['up', 'down']) {
     if (value[view] !== undefined) checkSprite(value[view], `${where}.${view}`, check);
   }

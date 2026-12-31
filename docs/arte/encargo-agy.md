@@ -23,6 +23,7 @@ Genera **trece hojas de dibujos** con tu herramienta de generación de imágenes
 | `torre-escarcha.png` | La torre de escarcha vacía, en sus tres niveles | 1 fila × 3 columnas | Verde `#00FF00` |
 | `hechicera-angulos.png` | La hechicera en 5 ángulos, con 3 fotogramas de disparo | 3 filas × 5 columnas | Verde `#00FF00` |
 | `estallido.png` | El estallido de hielo en 4 fotogramas | 1 fila × 4 columnas | Verde `#00FF00` |
+| `murcielago.png` | El murciélago volando de lado, de frente y de espaldas, con 4 fotogramas de aleteo | 3 filas × 4 columnas | Verde `#00FF00` |
 | `mago-angulos.png` | El mago en 5 ángulos, con 3 fotogramas de hechizo | 3 filas × 5 columnas | Verde `#00FF00` |
 | `enemigos.png` | 6 enemigos quietos | 2 filas × 3 columnas | Verde `#00FF00` |
 | `adornos.png` | 4 adornos del terreno | 2 filas × 2 columnas | Magenta `#FF00FF` |
@@ -549,6 +550,31 @@ All frames are centered on the same point of their cell and roughly circular, se
 Art style: vibrant stylized cartoon art for a casual mobile strategy game, thick dark outlines, bold clean shapes, smooth cel shading, saturated colors. Solid opaque shapes with crisp hard edges. It must read clearly at 64 pixels.
 
 Background: one perfectly uniform flat pure green #00FF00 across the whole image. No green or turquoise in the burst. No fire, no orange, no transparency, no blur, no glow, no halo, no thin sparks, no ground, no shadows, no text, no numbers, no grid lines. Every frame is fully visible, with generous empty margin, and none of them touch. Aspect ratio 4:1 or the closest wide format.
+```
+
+### 25. `murcielago.png` — fondo `green #00FF00`
+
+Con el lancero de `enemigos-andar.png`, `enemigos-frente.png` y `enemigos-espalda.png` de referencia, en una sola imagen.
+
+```
+Game asset animation sprite sheet: ONE giant cartoon bat, an enemy for a medieval tower defense game, flying. Clean grid of 3 rows by 4 columns, 12 drawings, evenly spaced. The attached image is ONLY a reference for art style, outlines, colors and camera angle: do not draw the soldier.
+
+The bat: round chubby furry body in dark purple, big pointed ears, large yellow eyes, two small white fangs, wide leathery wings in a lighter violet with visible finger bones, tiny feet tucked under the body. Mischievous, not scary. Exactly the same bat, same size and same colors in all 12 drawings.
+
+Row 1: seen from the SIDE, flying to the RIGHT.
+Row 2: seen from the FRONT, flying straight toward the viewer, slightly from above.
+Row 3: seen from BEHIND, flying away from the viewer, slightly from above, face not visible.
+
+The 4 columns are the wing flap cycle, the same in every row:
+Column 1: wings fully raised.
+Column 2: wings spread out horizontally.
+Column 3: wings fully lowered.
+Column 4: wings spread out horizontally, slightly bent.
+Within a row the body stays at the same size and in the same position inside its cell; only the wings move.
+
+Art style: identical to the reference. Vibrant stylized cartoon art for a casual mobile strategy game, thick dark outlines, bold clean shapes, smooth cel shading, saturated colors. It must read clearly at 48 pixels.
+
+Background: one perfectly uniform flat pure green #00FF00 across the whole image. No green on the bat. No shadows, no ground, no glow, no motion lines, no text, no numbers, no grid lines. Every drawing is fully visible, with generous empty margin, and none of them touch. Aspect ratio 4:3.
 ```
 
 ## Revisa cada hoja antes de darla por buena

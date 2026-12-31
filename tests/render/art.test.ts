@@ -34,7 +34,7 @@ const full: ArtPack = {
       levels: [{ image: 'base-2.png' }],
     },
   },
-  enemies: { peon: { image: 'peon.png', flip: true, bob: 0.06, over: { image: 'casco.png' }, up: { image: 'peon-espalda.png' }, down: { image: 'peon-frente.png' } } },
+  enemies: { peon: { image: 'peon.png', flip: true, bob: 0.06, altitude: 0.8, over: { image: 'casco.png' }, up: { image: 'peon-espalda.png' }, down: { image: 'peon-frente.png' } } },
   projectiles: { flecha: { image: 'base.png' }, '*': { shape: 'circle', color: '#000' } },
   props: { arbol: { image: 'arbol.png', shadow: true } },
   goal: { image: 'castillo.png' },

@@ -15,6 +15,7 @@ Los nombres van en orden de lectura: por filas, de izquierda a derecha. Con `-` 
 | Opción | Por defecto | Para qué |
 |---|---|---|
 | `--angulos` | — | Para piezas que apuntan. La hoja lleva un ángulo por columna y un fotograma por fila, y todos los dibujos se llaman igual: salen en una tabla con una fila por ángulo, alineada por la peana, para usarla con `angles` y `frames` |
+| `--rejilla` | — | Columnas y filas de la hoja, como `4x3`. Los fotogramas de una tira conservan su sitio en la celda, en vez de apoyarse todos abajo: es lo que hace falta para lo que vuela |
 | `--hoja` | — | No recorta: guarda la hoja sin fondo y escribe el `frame` de cada dibujo, para copiarlo en `art.json` |
 | `--interior` | — | Quita el color del fondo también de dentro de los dibujos: huecos cerrados, como el de un arco con su cuerda, y resplandores. No sirve si el dibujo lleva ese color de verdad |
 | `--margen` | 4 | Píxeles transparentes alrededor de cada recorte |

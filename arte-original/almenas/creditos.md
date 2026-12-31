@@ -25,6 +25,7 @@
 | `torre-escarcha.png` | Gemini, en la web | 2026-12-31 | El de `torre-escarcha.png`, en el mismo encargo, con la torre de escarcha de `torres.png` y los tres niveles del mago de referencia |
 | `hechicera-angulos.png` | Gemini, en la web | 2026-12-31 | El de `hechicera-angulos.png`, en el mismo encargo, con `mago-angulos.png` de referencia |
 | `estallido.png` | Gemini, en la web | 2026-12-31 | El de `estallido.png`, en el mismo encargo, con `explosion.png` de referencia |
+| `murcielago.png` | Gemini, en la web | 2026-12-31 | El de `murcielago.png`, en el mismo encargo, con el lancero de los tres `enemigos-*.png` de referencia |
 
 Los dibujos sueltos salen de estas hojas con [`scripts/preparar-imagenes.mjs`](../../scripts/README.md):
 
@@ -80,6 +81,9 @@ node scripts/preparar-imagenes.mjs arte-original/almenas/hechicera-angulos.png \
 node scripts/preparar-imagenes.mjs arte-original/almenas/estallido.png \
   --salida public/games/almenas/art/dibujos --interior --hoja --union 60 \
   --nombres a,b,c,d
+node scripts/preparar-imagenes.mjs arte-original/almenas/murcielago.png \
+  --salida public/games/almenas/art/dibujos --interior --rejilla 4x3 \
+  --nombres murcielago,murcielago,murcielago,murcielago,murcielago-frente,murcielago-frente,murcielago-frente,murcielago-frente,murcielago-espalda,murcielago-espalda,murcielago-espalda,murcielago-espalda
 ```
 
 La explosión es la hoja entera sin fondo: sus cuatro fotogramas ya vienen centrados en celdas iguales.

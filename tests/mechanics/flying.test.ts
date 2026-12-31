@@ -86,8 +86,8 @@ describe('flying encendida', () => {
   });
 
   it.each([
-    [undefined, 'tierra y aire'],
-    [['air', 'ground'], 'tierra y aire'],
+    [undefined, 'todos'],
+    [['air', 'ground'], 'todos'],
     [['ground'], 'tierra'],
     [['air'], 'aire'],
   ])('la ficha de una torre con %j dice «Ataca a %s»', (targets, value) => {

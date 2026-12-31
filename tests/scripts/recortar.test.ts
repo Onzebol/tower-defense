@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crop, findDrawings, joinAngles, joinFrames, removeBackground, type Picture } from '../../scripts/recortar.mjs';
+import { crop, findDrawings, joinAngles, joinCells, joinFrames, removeBackground, type Picture } from '../../scripts/recortar.mjs';
 
 type Color = readonly [number, number, number];
 const GREEN: Color = [0, 255, 0];
@@ -117,6 +117,29 @@ describe('preparar imágenes', () => {
     expect(pixel(strip, 21, 19)).toEqual([...BLACK, 255]);
     expect(pixel(strip, 21, 3)[3]).toBe(0);
     expect(pixel(strip, 21, 4)[3]).toBe(255);
+  });
+
+  it('con rejilla, cada fotograma conserva su sitio en la celda aunque cambie de tamaño', () => {
+    // Celdas de 20×20. Un cuerpo de 4×4 en (8, 8) de cada una, con el ala arriba en la primera y abajo en la segunda.
+    const picture = { width: 40, height: 20, data: new Uint8ClampedArray(40 * 20 * 4) };
+    for (const x of [8, 28]) paint(picture, x, 8, 4, 4, BLACK);
+    paint(picture, 8, 4, 2, 4, RED);
+    paint(picture, 26, 12, 2, 6, RED);
+    const strip = joinCells(picture, [{ x: 8, y: 4, width: 4, height: 8 }, { x: 26, y: 8, width: 6, height: 10 }], [2, 1], 1);
+    // Entre los dos ocupan de 6 a 12 a lo ancho y de 4 a 18 a lo alto, más el margen.
+    expect([strip.width, strip.height]).toEqual([16, 16]);
+    for (const left of [0, 8]) {
+      expect(pixel(strip, left + 3, 5)).toEqual([...BLACK, 255]);
+      expect(pixel(strip, left + 6, 8)).toEqual([...BLACK, 255]);
+      expect(pixel(strip, left + 2, 5)[3]).toBe(0);
+    }
+    expect(pixel(strip, 3, 1)).toEqual([...RED, 255]);
+    expect(pixel(strip, 9, 14)).toEqual([...RED, 255]);
+  });
+
+  it('con rejilla, un dibujo que se sale de su celda es un error', () => {
+    const picture = { width: 40, height: 20, data: new Uint8ClampedArray(40 * 20 * 4) };
+    expect(() => joinCells(picture, [{ x: 15, y: 0, width: 10, height: 5 }], [2, 1])).toThrow('se sale de su celda');
   });
 
   it('una hoja con un ángulo por columna da una fila por ángulo, con la peana siempre en el mismo sitio', () => {

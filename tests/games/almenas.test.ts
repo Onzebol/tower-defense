@@ -64,16 +64,19 @@ function almenas({ game, problems }: AssembledGame): void {
 
   it('en «Almenas», los enemigos andan también de frente y de espaldas, al mismo paso y con la misma altura', () => {
     const { enemies = {} } = loadPack('almenas', 'dibujos');
-    /** Alto en casillas. El ancho y el alto de un PNG están en su cabecera. */
-    const height = ({ image, size = 1, frames = 1 }: SpriteDef) => {
+    /** Lo que mide una casilla en píxeles de la imagen, y el alto en casillas. El ancho y el alto de un PNG están en su cabecera. */
+    const measure = ({ image, size = 1, frames = 1 }: SpriteDef) => {
       const png = readFileSync(new URL(`almenas/art/dibujos/${image}`, folder));
-      return (size * png.readUInt32BE(20)) / (png.readUInt32BE(16) / frames);
+      const scale = png.readUInt32BE(16) / frames / size;
+      return { scale, height: png.readUInt32BE(20) / scale };
     };
     for (const [id, side] of Object.entries(enemies)) {
       for (const key of ['up', 'down'] as const) {
         const view = side[key];
         expect(view, `${id}.${key}`).toMatchObject({ frames: side.frames, stride: side.stride });
-        expect(Math.abs(height(view!) / height(side) - 1), `alto de ${id}.${key}`).toBeLessThan(0.1);
+        // En los que vuelan el alto depende de las alas: sus vistas salen de la misma hoja, y van a la misma escala.
+        const what = load().enemies[id]!.flying ? 'scale' : 'height';
+        expect(Math.abs(measure(view!)[what] / measure(side)[what] - 1), `${what} de ${id}.${key}`).toBeLessThan(what === 'scale' ? 0.01 : 0.1);
       }
     }
   });
