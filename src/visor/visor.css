@@ -226,11 +226,11 @@ body {
 
 /* Una torre es más alta que un enemigo. */
 .visor-tower {
-  height: 230px;
+  height: 264px;
 }
 
 .visor-tower canvas {
-  top: calc(50% + 62px);
+  top: calc(50% + 78px);
 }
 
 .visor-missing {
