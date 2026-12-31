@@ -5,6 +5,8 @@
 | `torres.png` | Gemini, en la web | 2026-12-30 | El de `torres.png` en [`docs/arte/encargo-agy.md`](../../docs/arte/encargo-agy.md), con el estilo común y fondo verde |
 | `piezas.png` | Gemini, en la web | 2026-12-30 | El de `piezas.png`, en el mismo encargo, sin el estilo común |
 | `enemigos-andar.png` | Gemini, en la web | 2026-12-30 | El de `enemigos-andar.png`, en el mismo encargo, sin el estilo común |
+| `enemigos-frente.png` | Gemini, en la web | 2026-12-31 | El de `enemigos-frente.png`, en el mismo encargo, con `enemigos-andar.png` de referencia |
+| `enemigos-espalda.png` | Gemini, en la web | 2026-12-31 | El de `enemigos-espalda.png`, en el mismo encargo, con `enemigos-andar.png` de referencia |
 
 Los dibujos sueltos salen de estas hojas con [`scripts/preparar-imagenes.mjs`](../../scripts/README.md):
 
@@ -18,6 +20,12 @@ node scripts/preparar-imagenes.mjs arte-original/almenas/piezas.png \
 node scripts/preparar-imagenes.mjs arte-original/almenas/enemigos-andar.png \
   --salida public/games/almenas/art/dibujos --interior \
   --nombres peon,peon,peon,peon,jinete,jinete,jinete,jinete,caballero,caballero,caballero,caballero
+node scripts/preparar-imagenes.mjs arte-original/almenas/enemigos-frente.png \
+  --salida public/games/almenas/art/dibujos --interior \
+  --nombres peon-frente,peon-frente,peon-frente,peon-frente,jinete-frente,jinete-frente,jinete-frente,jinete-frente,caballero-frente,caballero-frente,caballero-frente,caballero-frente
+node scripts/preparar-imagenes.mjs arte-original/almenas/enemigos-espalda.png \
+  --salida public/games/almenas/art/dibujos --interior \
+  --nombres peon-espalda,peon-espalda,peon-espalda,peon-espalda,jinete-espalda,jinete-espalda,jinete-espalda,jinete-espalda,caballero-espalda,caballero-espalda,caballero-espalda,caballero-espalda
 ```
 
 La bombarda, con su cañón suelto, y la escarcha también están en las hojas, pero no se recortan hasta que el juego tenga esas torres.
