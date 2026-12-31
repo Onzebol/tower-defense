@@ -157,9 +157,9 @@ function almenas({ game, problems }: AssembledGame): void {
     it.each([
       ['la-aldea', 3, 4.5],
       ['la-colina', 1.7, 3],
-      ['el-bosque', 1.3, 1.7],
-      ['tierra-de-nadie', 1.1, 1.3],
-      ['camino-real', 1, 1.1],
+      ['el-bosque', 1.4, 1.7],
+      ['tierra-de-nadie', 1.2, 1.4],
+      ['camino-real', 1, 1.2],
     ])('«%s»: el bot gana con la vida de los enemigos ×%d y pierde con ×%d', (id, wins, loses) => {
       expect(play(id, harder(wins)).phase).toBe('won');
       expect(play(id, harder(loses)).phase).toBe('lost');
