@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { cellAt, fitView, toScreen, type Viewport } from '../../src/engine/render/view';
+import { gridSize, rowLength, toGrid } from '../../src/engine/core/isometric';
+import type { Cell } from '../../src/engine/core/types';
+import { cellAt, fitView, screenDirection, toScreen, type Viewport } from '../../src/engine/render/view';
 
 const fit = (width: number, height: number, extra: Partial<Viewport> = {}) =>
   fitView({ width, height, cols: 16, rows: 9, ...extra });
@@ -109,5 +111,66 @@ describe('toScreen y cellAt', () => {
     expect(cellAt(wide, 1284, 730)).toBeNull();
     expect(cellAt(tall, 1 + 387, 100)).toBeNull();
     expect(cellAt(tall, 100, 6 + 688)).toBeNull();
+  });
+});
+
+describe('vista isométrica', () => {
+  const frame = { across: 9, down: 19 };
+  const size = gridSize(frame);
+  const iso = (width: number, height: number, extra: Partial<Viewport> = {}) => fitView({ width, height, cols: size, rows: size, frame, ...extra });
+  const cells: Cell[] = [];
+  for (let row = 0; row < frame.down; row++) for (let col = 0; col < rowLength(frame.across, row); col++) cells.push([col, row]);
+
+  it('las casillas son rombos el doble de anchos que altos: las columnas bajan a la derecha y las filas a la izquierda', () => {
+    const { colAxis, rowAxis } = iso(1280, 720);
+    expect(colAxis.x / colAxis.y).toBeCloseTo(2);
+    expect(rowAxis.x / rowAxis.y).toBeCloseTo(-2);
+    expect(rowAxis.y).toBeCloseTo(colAxis.y);
+  });
+
+  it('las casillas enteras llenan un rectángulo, centrado y con su margen arriba', () => {
+    for (const [width, height] of [[1280, 720], [844, 390], [390, 688]] as const) {
+      for (const headroom of [0, 1.26]) {
+        const view = iso(width, height, { headroom });
+        const { x, y, width: across, height: down } = view.area;
+        expect(x).toBeGreaterThanOrEqual(-1e-6);
+        expect(x * 2 + across).toBeCloseTo(width);
+        expect(y + down).toBeLessThanOrEqual(height + 1e-6);
+        const corners = cells.flatMap((cell) => {
+          const [col, row] = toGrid(frame.across, cell);
+          return [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => toScreen(view, col + dx!, row + dy!));
+        });
+        expect(Math.min(...corners.map((point) => point.x))).toBeCloseTo(x);
+        expect(Math.max(...corners.map((point) => point.x))).toBeCloseTo(x + across);
+        expect(Math.min(...corners.map((point) => point.y))).toBeCloseTo(y);
+        expect(Math.max(...corners.map((point) => point.y))).toBeCloseTo(y + down);
+        // El margen se cuenta desde media casilla sobre el centro, como en la vista rectangular.
+        const [col, row] = toGrid(frame.across, [0, 0]);
+        if (headroom > 0) expect(toScreen(view, col + 0.5, row + 0.5).y).toBeGreaterThanOrEqual((headroom + 0.5) * view.cell - 1e-6);
+      }
+    }
+  });
+
+  it('cellAt deshace toScreen en todas las casillas, y en las medias de los bordes da null', () => {
+    const view = iso(1280, 720, { density: 1.5, headroom: 1 });
+    for (const cell of cells) {
+      const [col, row] = toGrid(frame.across, cell);
+      for (const [dx, dy] of [[0.5, 0.5], [0.05, 0.05], [0.95, 0.05], [0.95, 0.95]] as const) {
+        const { x, y } = toScreen(view, col + dx, row + dy);
+        expect(cellAt(view, x, y)).toEqual([col, row]);
+      }
+    }
+    const { x, y, width, height } = view.area;
+    for (const [px, py] of [[x + 2, y + 2], [x + width - 2, y + 2], [x + width / 2 + view.colAxis.x, y + 1], [x + 2, y + height - 2]] as const) {
+      expect(cellAt(view, px, py)).toBeNull();
+    }
+  });
+
+  it('las direcciones salen en diagonal', () => {
+    const view = iso(1280, 720);
+    const [right, down] = [screenDirection(view, 1, 0), screenDirection(view, 0, 1)];
+    expect(right.y / right.x).toBeCloseTo(0.5);
+    expect(down.y / down.x).toBeCloseTo(-0.5);
+    expect(down.y).toBeGreaterThan(0);
   });
 });

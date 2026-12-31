@@ -6,7 +6,7 @@ import { enemyView, facesLeft, projectileSprite, terrainArt, towerSprite } from 
 import { BLAST_TIME, blastFrame, flightOffset, recoilAt, shotFrame, turnToward, TURN_SPEED, walkFrame } from './motion';
 import { colorFor, drawOrder, healthBar, initial } from './shapes';
 import { bobOffset, SpritePainter, type Fallback, type Placement } from './sprites';
-import { fitView, screenDirection, toScreen, type View } from './view';
+import { fitView, screenDirection, slantedFloor, toScreen, type View } from './view';
 import { nextToArrive } from './watch';
 
 /** Camino y alrededores cuando el paquete no los define. Medidas en casillas. */
@@ -19,6 +19,9 @@ const RECOIL = 0.13;
 const PROP: Fallback = { shape: 'triangle', color: '#3d7a3a', size: 0.78 };
 const GOAL: Fallback = { shape: 'hexagon', color: '#3f6fc4', size: 1.04, label: '★' };
 const PROJECTILE: Fallback = { shape: 'circle', color: '#2b2b2b', size: 0.18 };
+
+/** El terreno de las medias casillas de un mapa isométrico. */
+const OFF_MAP = { terrain: 'ground' };
 
 const NO_ART: LoadedArt = { pack: SHAPES_PACK, images: new Map(), problems: [] };
 
@@ -40,6 +43,9 @@ interface Blast extends Point {
   start: number;
   projectile: string | undefined;
 }
+
+/** Alto de una explosión respecto a su ancho en isométrica: el área es la mitad de alta, pero el fuego sube. */
+const BLAST_TILT = 0.7;
 
 /** Vuelo más corto que se pinta desde la boca de un arma, en casillas. */
 const MIN_FLIGHT = 0.2;
@@ -98,8 +104,8 @@ export class Renderer {
 
   /** Adapta el lienzo a su hueco, en píxeles CSS, con `headroom` casillas libres encima del mapa. */
   resize(width: number, height: number, density = 1, headroom = 0): void {
-    const { cols, rows } = this.game.map;
-    const view = fitView({ width, height, cols, rows, density, headroom });
+    const { cols, rows, frame } = this.game.map;
+    const view = fitView({ width, height, cols, rows, density, headroom, frame });
     const same = this.view?.width === view.width && this.view.height === view.height;
     this.view = view;
     // Cambiar el tamaño de un lienzo lo borra: si es el mismo, no se toca.
@@ -115,7 +121,7 @@ export class Renderer {
     if (!view || view.width === 0 || view.height === 0) return;
     this.background ??= this.paintBackground(view);
     ctx.drawImage(this.background, 0, 0);
-    if (placing) this.paintCells(placing.cell, placing.valid, view);
+    if (placing) onFloor(ctx, view, (floor) => this.paintCells(placing.cell, placing.valid, floor));
 
     const standing: Standing[] = [...this.scenery];
     for (const tower of game.towers) {
@@ -202,7 +208,6 @@ export class Renderer {
   }
 
   private paintBackground(view: View): HTMLCanvasElement {
-    const { map } = this.game;
     const { pack } = this.art;
     const canvas = this.createCanvas();
     canvas.width = view.width;
@@ -210,24 +215,34 @@ export class Renderer {
     const ctx = contextOf(canvas);
     ctx.fillStyle = pack.background ?? OUTSIDE;
     ctx.fillRect(0, 0, view.width, view.height);
+    onFloor(ctx, view, (floor) => this.paintGround(ctx, floor, view.frame !== null));
+    return canvas;
+  }
 
-    for (let row = 0; row < map.rows; row++) {
-      for (let col = 0; col < map.cols; col++) {
-        const { terrain } = map.cell(col, row)!;
+  /** Terreno y caminos. `tilted`: van a salir inclinados, y cada casilla pisa un poco a la siguiente para no dejar rendijas. */
+  private paintGround(ctx: CanvasRenderingContext2D, view: View, tilted: boolean): void {
+    const { map } = this.game;
+    const { pack } = this.art;
+    const bleed = tilted ? 1 : 0;
+    // Las medias casillas de los bordes asoman una más allá de la cuadrícula.
+    const edge = tilted ? 1 : 0;
+    for (let row = -edge; row < map.rows + edge; row++) {
+      for (let col = -edge; col < map.cols + edge; col++) {
+        const { terrain } = map.cell(col, row) ?? OFF_MAP;
         const { x, y } = toScreen(view, col, row);
         const art = terrainArt(pack, terrain);
         const image = this.painter.raster(art, view.cell, view.cell);
         if (image) {
-          ctx.drawImage(image, x, y);
+          ctx.drawImage(image, x, y, view.cell + bleed, view.cell + bleed);
           continue;
         }
-        ctx.fillStyle = art.colors?.[(col + row) % 2] ?? art.color ?? colorFor(terrain);
-        ctx.fillRect(x, y, view.cell, view.cell);
+        ctx.fillStyle = art.colors?.[Math.abs(col + row) % 2] ?? art.color ?? colorFor(terrain);
+        ctx.fillRect(x, y, view.cell + bleed, view.cell + bleed);
       }
     }
 
     // Un camino puede venir de fuera: se recorta al borde del mapa.
-    clipToMap(ctx, view);
+    if (!tilted) clipToMap(ctx, view);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -247,7 +262,6 @@ export class Renderer {
     ctx.lineWidth = width * view.cell;
     ctx.strokeStyle = this.pathTexture(ctx, view) ?? pack.path?.color ?? PATH.color;
     ctx.stroke();
-    return canvas;
   }
 
   /** La textura del camino, encajada en las casillas. */
@@ -335,16 +349,22 @@ export class Renderer {
     const sprite = projectileSprite(this.art.pack, projectile)?.blast;
     const step = blastFrame(sprite ?? {}, since);
     if (step === null) return;
-    const at = toScreen(view, x, y);
     if (this.painter.usable(sprite)) {
-      this.painter.draw(this.ctx, sprite, PROJECTILE, { ...at, cell: radius * 2 * view.cell, step });
+      const at = toScreen(view, x, y);
+      this.ctx.save();
+      this.ctx.translate(at.x, at.y);
+      if (view.frame) this.ctx.scale(1, BLAST_TILT);
+      this.painter.draw(this.ctx, sprite, PROJECTILE, { x: 0, y: 0, cell: radius * 2 * view.cell, step });
+      this.ctx.restore();
       return;
     }
     const progress = since / BLAST_TIME;
-    this.circle(at, radius * view.cell * (0.3 + 0.7 * progress));
-    this.ctx.lineWidth = view.cell * 0.12 * (1 - progress);
-    this.ctx.strokeStyle = 'rgba(255, 170, 60, 0.9)';
-    this.ctx.stroke();
+    onFloor(this.ctx, view, (floor) => {
+      this.circle(toScreen(floor, x, y), radius * floor.cell * (0.3 + 0.7 * progress));
+      this.ctx.lineWidth = floor.cell * 0.12 * (1 - progress);
+      this.ctx.strokeStyle = 'rgba(255, 170, 60, 0.9)';
+      this.ctx.stroke();
+    });
   }
 
   /** Dónde se ve un proyectil que está en `x`, `y`: baja desde la boca del arma, si el paquete dice dónde está. */
@@ -355,7 +375,8 @@ export class Renderer {
     const total = Math.hypot(targetX - tower.x, targetY - tower.y);
     const progress = total === 0 ? 1 : 1 - Math.hypot(targetX - x, targetY - y) / total;
     const aim = screenDirection(view, targetX - tower.x, targetY - tower.y);
-    const direction = { x: aim.x / (total || 1), y: aim.y / (total || 1) };
+    const length = Math.hypot(aim.x, aim.y) || 1;
+    const direction = { x: aim.x / length, y: aim.y / length };
     const offset = flightOffset(muzzle, direction, progress);
     return { x: ground.x + offset.x * view.cell, y: ground.y + offset.y * view.cell };
   }
@@ -404,10 +425,14 @@ export class Renderer {
     this.ctx.fillRect(left, top, width * bar.fraction, height);
   }
 
-  private paintRange({ x, y, range }: Point & { range: number }, view: View): void {
+  private paintRange(range: Point & { range: number }, view: View): void {
+    onFloor(this.ctx, view, (floor) => this.paintCircle(range, floor));
+  }
+
+  private paintCircle({ x, y, range }: Point & { range: number }, view: View): void {
     const { ctx } = this;
     ctx.save();
-    clipToMap(ctx, view);
+    if (!this.view!.frame) clipToMap(ctx, view);
     this.circle(toScreen(view, x, y), range * view.cell);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
     ctx.fill();
@@ -441,9 +466,20 @@ function contextOf(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   return ctx;
 }
 
+/** Pinta algo tumbado en el suelo. En isométrica ya sale recortado al mapa. `paint` lo hace siempre en una vista rectangular. */
+function onFloor(ctx: CanvasRenderingContext2D, view: View, paint: (floor: View) => void): void {
+  if (!view.frame) return paint(view);
+  const floor = slantedFloor(view);
+  ctx.save();
+  clipToMap(ctx, view);
+  ctx.transform(...floor.slant);
+  paint(floor.view);
+  ctx.restore();
+}
+
 function clipToMap(ctx: CanvasRenderingContext2D, view: View): void {
-  const end = toScreen(view, view.cols, view.rows);
+  const { x, y, width, height } = view.area;
   ctx.beginPath();
-  ctx.rect(view.originX, view.originY, end.x - view.originX, end.y - view.originY);
+  ctx.rect(x, y, width, height);
   ctx.clip();
 }

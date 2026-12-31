@@ -91,6 +91,21 @@ describe('validateGame', () => {
     expect(wheres((g) => (g.levels[0].map.layout = ['....', '...', '....']))).toEqual(['levels[0].map.layout[1]']);
   });
 
+  it('la vista del mapa solo puede ser rectangular o isometrica', () => {
+    expect(wheres((g) => (g.levels[0].map.view = 'rectangular'))).toEqual([]);
+    for (const view of ['rombo', 3]) expect(wheres((g) => (g.levels[0].map.view = view))).toEqual(['levels[0].map.view']);
+  });
+
+  it('en un mapa isométrico, las filas impares son más cortas y los caminos van en diagonal', () => {
+    const iso = (layout: string[], camino: number[][]) =>
+      wheres((g) => Object.assign(g.levels[0].map, { view: 'isometrica', layout, paths: { camino, otro: [[0, 0], [1, 2]] } }));
+    const layout = ['....', '...', '....'];
+    expect(iso(layout, [[-1, 1], [0, 2], [1, 0]])).toEqual([]);
+    expect(iso(['....', '....', '....'], [[0, 0], [1, 2]])).toEqual(['levels[0].map.layout[1]']);
+    expect(iso(layout, [[0, 0], [0, 2]])).toEqual(['levels[0].map.paths.camino[1]']);
+    expect(iso(layout, [[2, 0], [3, 1]])).toContain('levels[0].map.paths.camino[1]');
+  });
+
   it('rechaza un carácter del layout que no está en legend', () => {
     const [problem, ...rest] = problemsAfter((g) => (g.levels[0].map.layout = ['....', '....', '.QQ.']));
     expect(problem?.where).toBe('levels[0].map.layout[2]');

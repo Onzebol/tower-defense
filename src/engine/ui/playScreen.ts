@@ -275,11 +275,9 @@ export class PlayScreen {
 
     setText(this.confirmButton, `Construir · ${formatNumber(this.game.def.towers[interaction.towerId]!.cost)}`);
     const [col, row] = interaction.cell;
-    const cell = view.cell / view.density;
-    const corner = toScreen(view, col, row);
-    const x = corner.x / view.density + cell / 2 - confirmBox.offsetWidth / 2;
-    const top = corner.y / view.density;
-    const below = top + cell + 8;
+    const x = toScreen(view, col + 0.5, row + 0.5).x / view.density - confirmBox.offsetWidth / 2;
+    const top = toScreen(view, col, row).y / view.density;
+    const below = toScreen(view, col + 1, row + 1).y / view.density + 8;
     const fits = below + confirmBox.offsetHeight + 4 <= map.clientHeight;
     const y = fits ? below : top - confirmBox.offsetHeight - 8;
     const left = Math.max(4, Math.min(x, map.clientWidth - confirmBox.offsetWidth - 4));

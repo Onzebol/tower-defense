@@ -4,6 +4,8 @@ import type { GameDefinition } from '../../src/engine/core/types';
 import type { EnemyArt, LoadedArt, TowerArt } from '../../src/engine/render/art';
 import { BLAST_TIME } from '../../src/engine/render/motion';
 import { Renderer } from '../../src/engine/render/renderer';
+import { toGrid } from '../../src/engine/core/isometric';
+import { toScreen } from '../../src/engine/render/view';
 
 const definition: GameDefinition = {
   id: 'prueba',
@@ -516,5 +518,44 @@ describe('la explosión de un ataque con área', () => {
   it('no sale con la mecánica apagada ni en un ataque sin área', () => {
     expect(rings(scene(false).draw())).toEqual([]);
     expect(rings(scene(true, { splash: 0 }).draw())).toEqual([]);
+  });
+});
+
+describe('un mapa isométrico', () => {
+  const scene = () => {
+    const [level] = definition.levels;
+    const def: GameDefinition = { ...definition, levels: [{ ...level!, map: { view: 'isometrica', cols: 5, rows: 9, paths: { a: [[0, 0], [1, 2]] } } }] };
+    const game = new Game(def, 'uno');
+    const canvas = new FakeCanvas();
+    const renderer = new Renderer(canvas as unknown as HTMLCanvasElement, game, undefined, () => new FakeCanvas() as unknown as HTMLCanvasElement);
+    renderer.resize(800, 500);
+    return { game, canvas, renderer, view: renderer.view! };
+  };
+  const moves = (canvas: FakeCanvas) => canvas.calls.filter(({ name }) => name === 'translate').map(({ args }) => args);
+
+  it('pone de pie cada torre y cada enemigo en su sitio, sin inclinarlos', () => {
+    const { game, canvas, renderer, view } = scene();
+    expect(view.frame).not.toBeNull();
+    const tower = game.build('torre', ...toGrid(5, [2, 4]))!;
+    renderer.render();
+    const { x, y } = toScreen(view, tower.x, tower.y);
+    expect(moves(canvas)).toContainEqual([x, y]);
+    expect(canvas.count('transform')).toBe(0);
+  });
+
+  it('el alcance y las casillas se pintan inclinados, como el suelo', () => {
+    const { canvas, renderer, view } = scene();
+    renderer.render({ range: { x: 4.5, y: 0.5, range: 2 } });
+    const [slant] = canvas.calls.filter(({ name }) => name === 'transform').map(({ args }) => args as number[]);
+    const [a, b, c, d, e, f] = slant!;
+    const [cx, cy, radius] = canvas.calls.find(({ name }) => name === 'arc')!.args as [number, number, number];
+    const center = toScreen(view, 4.5, 0.5);
+    expect(a! * cx + c! * cy + e!).toBeCloseTo(center.x);
+    expect(b! * cx + d! * cy + f!).toBeCloseTo(center.y);
+    // Un punto del borde, dos columnas más allá.
+    const edge = toScreen(view, 6.5, 0.5);
+    expect(a! * (cx + radius) + c! * cy + e!).toBeCloseTo(edge.x);
+    renderer.render({ placing: { towerId: 'torre', cell: null, valid: false } });
+    expect(canvas.count('transform')).toBe(2);
   });
 });

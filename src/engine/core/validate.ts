@@ -1,4 +1,5 @@
-import type { GameDefinition } from './types';
+import { rowLength, toGrid } from './isometric';
+import { MAP_VIEWS, type GameDefinition } from './types';
 
 /** `error`: el juego no puede arrancar. `note`: dato que no se va a usar. */
 export interface Problem {
@@ -211,10 +212,13 @@ function checkMap(map: unknown, where: string, check: Checker): Set<string> | un
   if (!check.object(map, where)) return undefined;
   const cols = check.number(map, 'cols', where, { above: 0, integer: true });
   const rows = check.number(map, 'rows', where, { above: 0, integer: true });
+  if (map.view !== undefined && !MAP_VIEWS.some((view) => view === map.view)) {
+    check.expected(`${where}.view`, map.view, `una de estas vistas: ${MAP_VIEWS.join(', ')}`);
+  }
   checkLegend(map.legend, `${where}.legend`, check);
   checkLayout(map, cols, rows, where, check);
   const paths = check.entries(map.paths, `${where}.paths`, 'un camino');
-  for (const [id, path] of paths) checkPath(path, cols, rows, `${where}.paths.${id}`, check);
+  for (const [id, path] of paths) checkPath(path, cols, rows, map.view === 'isometrica', `${where}.paths.${id}`, check);
   return namesOf(paths);
 }
 
@@ -254,8 +258,9 @@ function checkLayout(
       check.expected(here, row, 'un texto');
       return;
     }
-    if (cols !== undefined && row.length !== cols) {
-      check.error(here, `debe tener ${cols} casillas, una por columna del mapa, y tiene ${row.length}.`);
+    const length = cols !== undefined && map.view === 'isometrica' ? rowLength(cols, r) : cols;
+    if (length !== undefined && row.length !== length) {
+      check.error(here, `debe tener ${length} casillas, una por columna del mapa, y tiene ${row.length}.`);
     }
     // Si la leyenda está mal escrita, ya se ha avisado de ella.
     if (legend !== undefined && !isObject(legend)) return;
@@ -274,6 +279,7 @@ function checkPath(
   path: unknown,
   cols: number | undefined,
   rows: number | undefined,
+  isometric: boolean,
   where: string,
   check: Checker,
 ): void {
@@ -290,11 +296,14 @@ function checkPath(
     const [col, row] = cell;
     const previous: unknown = path[i - 1];
     // Recto y con longitud: cambia la columna o la fila, pero no las dos ni ninguna.
-    if (isCell(previous) && (previous[0] === col) === (previous[1] === row)) {
-      check.error(here, 'el tramo que llega aquí debe ser horizontal o vertical y avanzar al menos una casilla.');
+    const place = (cell: [number, number]) => (isometric ? toGrid(cols ?? 1, cell) : cell);
+    if (isCell(previous)) {
+      const [from, to] = [place(previous), place(cell)];
+      const way = isometric ? 'seguir una diagonal de rombos' : 'ser horizontal o vertical';
+      if ((from[0] === to[0]) === (from[1] === to[1])) check.error(here, `el tramo que llega aquí debe ${way} y avanzar al menos una casilla.`);
     }
     const outside =
-      col < 0 || row < 0 || (cols !== undefined && col >= cols) || (rows !== undefined && row >= rows);
+      col < 0 || row < 0 || (cols !== undefined && col >= (isometric ? rowLength(cols, row) : cols)) || (rows !== undefined && row >= rows);
     if (i === path.length - 1 && outside) {
       check.error(here, 'la última casilla del camino es la meta y debe estar dentro del mapa.');
     }
