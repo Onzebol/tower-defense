@@ -37,6 +37,9 @@ export const STRINGS = {
   resistsTo: 'Resiste {type}',
   weakTo: 'Débil a {type}',
   immuneTo: 'Inmune a {type}',
+  statSlow: 'Frena',
+  statStop: 'Para',
+  statBurn: 'Daño por segundo',
   statHealth: 'Vida',
   statSpeed: 'Velocidad',
   /** Lo que cuesta que un enemigo llegue a la meta: «Quita 2 vidas». */
