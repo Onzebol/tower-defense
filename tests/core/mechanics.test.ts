@@ -113,6 +113,34 @@ describe('validación', () => {
   });
 });
 
+describe('ficha de un enemigo', () => {
+  const def = definition();
+  const [id, enemy] = Object.entries(def.enemies)[0]!;
+  Object.assign(enemy, { health: 40, speed: 1.5, damage: 2 });
+
+  it('describeEnemy da las cifras básicas y las que añada una mecánica', () => {
+    const game = new Game(def, 'uno');
+    const basic = [
+      { label: 'Vida', value: '40' },
+      { label: 'Velocidad', value: '1,5' },
+      { label: 'Quita', value: '2 vidas' },
+    ];
+    expect(game.describeEnemy(id)).toEqual(basic);
+    game.hooks.filter('enemyInfo', (lines, { health }) => [...lines, { label: 'Doble', value: String(health * 2) }]);
+    expect(game.describeEnemy(id)).toEqual([...basic, { label: 'Doble', value: '80' }]);
+  });
+
+  it('sin `damage` quita una vida, y usa los textos de la partida', () => {
+    const one = { ...def, enemies: { [id]: { ...enemy, damage: undefined } } };
+    const say = createSay({ statHealth: 'Escudo', oneLife: '1 núcleo' });
+    expect(new Game(one, 'uno', { say }).describeEnemy(id)).toEqual([
+      { label: 'Escudo', value: '40' },
+      { label: 'Velocidad', value: '1,5' },
+      { label: 'Quita', value: '1 núcleo' },
+    ]);
+  });
+});
+
 describe('ficha y acciones de una torre', () => {
   it('describeStats da las cifras básicas y las que añada una mecánica', () => {
     const game = new Game(definition(), 'uno');

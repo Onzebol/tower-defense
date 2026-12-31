@@ -161,6 +161,7 @@ Si nadie escucha un evento ni un filtro, el núcleo se comporta como el juego m�
 | `reward` | Cuánto dinero da una baja | — |
 | `earlyBonus` | Dinero por adelantar la oleada | `earlyCall` |
 | `statsInfo` | Líneas de la ficha de una torre | Casi todas |
+| `enemyInfo` | Líneas de la ficha de un enemigo | Resistencias, voladores |
 
 Además, una mecánica puede añadir **acciones de torre** (`towerActions`): la interfaz las pinta como botones sin saber qué hacen.
 
