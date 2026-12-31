@@ -18,7 +18,7 @@ export const areaDamage: Mechanic<{ edgeDamage: number }> = {
   description: 'Algunos ataques explotan y dañan también a los enemigos cercanos.',
   /** `edgeDamage`: parte del daño que recibe quien está en el borde. */
   defaults: { edgeDamage: 0.5 },
-  data: ['towers.*.attack.splash'],
+  data: ['towers.*.attack.splash', 'towers.*.upgrades.*.attack.splash'],
 
   install(game, { edgeDamage }) {
     game.hooks.filter('hitVictims', (victims, hit) => {
@@ -51,8 +51,13 @@ export const areaDamage: Mechanic<{ edgeDamage: number }> = {
     }
     if (!isObject(game.towers)) return;
     for (const [id, tower] of Object.entries(game.towers)) {
-      if (!isObject(tower) || !isObject(tower.attack)) continue;
-      check.number(tower.attack, 'splash', `towers.${id}.attack`, { above: 0, optional: true });
+      if (!isObject(tower)) continue;
+      // Una mejora también puede cambiar el radio.
+      const upgrades = Array.isArray(tower.upgrades) ? tower.upgrades.map((upgrade: unknown, i) => [upgrade, `.upgrades[${i}]`] as const) : [];
+      for (const [owner, where] of [[tower, ''] as const, ...upgrades]) {
+        if (!isObject(owner) || !isObject(owner.attack)) continue;
+        check.number(owner.attack, 'splash', `towers.${id}${where}.attack`, { above: 0, optional: true });
+      }
     }
   },
 };

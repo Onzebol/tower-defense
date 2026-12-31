@@ -32,6 +32,8 @@ export const STRINGS = {
   statCooldown: 'Recarga',
   statSeconds: '{seconds} s',
   statArea: 'Área',
+  upgrade: 'Mejorar',
+  maxLevel: 'Nivel máximo',
   retry: 'Reintentar',
   backToMenu: 'Volver al menú',
   menu: 'Menú',
