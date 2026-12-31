@@ -2,6 +2,7 @@
   "id": "almenas",
   "name": "Almenas",
   "description": "El ejército rojo marcha sobre el castillo. Levanta torres junto al camino y que no pase nadie.",
+  "campaign": true,
   "rules": {
     "startingMoney": 200,
     "startingLives": 20,
@@ -80,5 +81,5 @@
     "caballero": { "name": "Caballero", "health": 260, "speed": 0.75, "reward": 11, "damage": 2, "resist": { "flechas": 0.5, "magia": -0.5 } },
     "murcielago": { "name": "Murciélago", "health": 45, "speed": 1.4, "reward": 6, "flying": true }
   },
-  "levels": ["la-aldea", "la-colina", "el-bosque", "camino-real", "tierra-de-nadie"]
+  "levels": ["la-aldea", "la-colina", "el-bosque", "tierra-de-nadie", "camino-real"]
 }

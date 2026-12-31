@@ -36,15 +36,17 @@ describe('StepLoop', () => {
 
 describe('parámetros de la URL', () => {
   it('da el juego y el nivel, e ignora lo que no conoce', () => {
-    expect(parseParams('?game=castillos&level=camino-real')).toEqual({ game: 'castillos', level: 'camino-real', art: null });
-    expect(parseParams('?game=castillos&art=dibujos')).toEqual({ game: 'castillos', level: null, art: 'dibujos' });
-    expect(parseParams('?game=castillos&utm=x')).toEqual({ game: 'castillos', level: null, art: null });
-    expect(parseParams('')).toEqual({ game: null, level: null, art: null });
+    expect(parseParams('?game=castillos&level=camino-real')).toEqual({ game: 'castillos', level: 'camino-real', art: null, free: false });
+    expect(parseParams('?game=castillos&art=dibujos')).toEqual({ game: 'castillos', level: null, art: 'dibujos', free: false });
+    expect(parseParams('?game=castillos&utm=x')).toEqual({ game: 'castillos', level: null, art: null, free: false });
+    expect(parseParams('')).toEqual({ game: null, level: null, art: null, free: false });
+    expect(parseParams('?libre').free).toBe(true);
   });
 
   it('playUrl hace el camino contrario', () => {
-    expect(parseParams(playUrl('a&b', 'uno dos'))).toEqual({ game: 'a&b', level: 'uno dos', art: null });
-    expect(parseParams(playUrl('a', 'b', 'dibujos'))).toEqual({ game: 'a', level: 'b', art: 'dibujos' });
+    expect(parseParams(playUrl('a&b', 'uno dos'))).toEqual({ game: 'a&b', level: 'uno dos', art: null, free: false });
+    expect(parseParams(playUrl('a', 'b', 'dibujos'))).toEqual({ game: 'a', level: 'b', art: 'dibujos', free: false });
+    expect(parseParams(playUrl('a', 'b', 'dibujos', true))).toEqual({ game: 'a', level: 'b', art: 'dibujos', free: true });
   });
 });
 

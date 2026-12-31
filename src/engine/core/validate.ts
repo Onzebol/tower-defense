@@ -113,6 +113,7 @@ export function validateGame(input: unknown, extensions: readonly GameValidator[
   check.text(input, 'id', '');
   check.text(input, 'name', '');
   check.text(input, 'description', '', { optional: true });
+  if (input.campaign !== undefined && typeof input.campaign !== 'boolean') check.error('campaign', 'debe ser true o false.');
   checkRules(input.rules, check);
   checkMechanics(input.mechanics, 'mechanics', check);
   const towers = check.entries(input.towers, 'towers', 'una torre');
@@ -209,6 +210,7 @@ function checkLevels(
     }
     check.text(level, 'name', where);
     check.text(level, 'description', where, { optional: true });
+    check.text(level, 'difficulty', where, { optional: true });
     check.number(level, 'startingMoney', where, { min: 0, optional: true });
     check.number(level, 'startingLives', where, { above: 0, integer: true, optional: true });
     check.number(level, 'timeBetweenWaves', where, { min: 0, optional: true });

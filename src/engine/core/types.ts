@@ -22,6 +22,8 @@ export interface GameDefinition {
   mechanics?: Record<string, MechanicSetting>;
   towers: Record<string, TowerDef>;
   enemies: Record<string, EnemyDef>;
+  /** Los niveles se abren en orden, al superar el anterior. Sin este campo están todos abiertos. */
+  campaign?: boolean;
   levels: LevelDef[];
 }
 
@@ -71,6 +73,8 @@ export interface LevelDef {
   id: string;
   name: string;
   description?: string;
+  /** Cómo de difícil es, con las palabras de cada juego: «Básico», «Experto». Solo se enseña. */
+  difficulty?: string;
   /** En los datos puede llevar `auto` (`AutoMapDef`) en vez de caminos: al cargar se genera. */
   map: MapDef;
   /** En los datos puede ir también un generador (`AutoWavesDef`): al cargar se convierte en la lista. */

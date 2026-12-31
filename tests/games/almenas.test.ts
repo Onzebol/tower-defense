@@ -134,14 +134,19 @@ function almenas({ game, problems }: AssembledGame): void {
     const levels = def.levels.map(({ id }) => id);
 
     it('los niveles van en este orden', () => {
-      expect(levels).toEqual(['la-aldea', 'la-colina', 'el-bosque', 'camino-real', 'tierra-de-nadie']);
+      expect(levels).toEqual(['la-aldea', 'la-colina', 'el-bosque', 'tierra-de-nadie', 'camino-real']);
     });
 
-    it('el quinto es automático: el mapa y las oleadas', () => {
+    it('es una campaña que va de básico a experto', () => {
+      expect(def.campaign).toBe(true);
+      expect(def.levels.map(({ difficulty }) => difficulty)).toEqual(['Básico', 'Fácil', 'Medio', 'Difícil', 'Experto']);
+    });
+
+    it('«Tierra de nadie» es automático: el mapa y las oleadas', () => {
       const written = JSON.parse(readFileSync(new URL('almenas/levels/tierra-de-nadie.json', folder), 'utf8'));
       expect(written.map.auto).toBeDefined();
       expect(written.map.paths).toBeUndefined();
-      expect(written.waves.count).toBe(def.levels[4]!.waves.length);
+      expect(written.waves.count).toBe(def.levels.find(({ id }) => id === 'tierra-de-nadie')!.waves.length);
     });
 
     it.each(def.levels)('«$name»: sin construir nada se pierde', ({ id }) => {
@@ -153,8 +158,8 @@ function almenas({ game, problems }: AssembledGame): void {
       ['la-aldea', 3, 3.6],
       ['la-colina', 1.7, 3],
       ['el-bosque', 1.3, 1.7],
-      ['camino-real', 1, 1.3],
-      ['tierra-de-nadie', 1, 1.3],
+      ['tierra-de-nadie', 1.1, 1.3],
+      ['camino-real', 1, 1.1],
     ])('«%s»: el bot gana con la vida de los enemigos ×%d y pierde con ×%d', (id, wins, loses) => {
       expect(play(id, harder(wins)).phase).toBe('won');
       expect(play(id, harder(loses)).phase).toBe('lost');

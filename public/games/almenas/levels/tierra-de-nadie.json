@@ -2,6 +2,7 @@
   "id": "tierra-de-nadie",
   "name": "Tierra de nadie",
   "description": "Un camino corto y los caballeros llegan pronto.",
+  "difficulty": "Difícil",
   "map": {
     "cols": 16,
     "rows": 9,

@@ -112,7 +112,7 @@ Cambian el modelo de mapa, la forma de conseguir torres o exigen red. El estudio
 
 | Función | Qué añade | Coste | Issue |
 |---|---|---|---|
-| Progreso guardado | Niveles superados, ajustes y desbloqueo en orden | Bajo | #40 |
+| Progreso guardado | Niveles superados y desbloqueo en orden: hecho, con `campaign` en `game.json`. Los ajustes, no | Bajo | #40 |
 | Sonido y música | Efectos nacidos de los eventos; los sonidos van en el paquete de arte | Medio | #58 |
 | Editor de mapas, idiomas, tiendas de aplicaciones | — | — | Sin issue |
 

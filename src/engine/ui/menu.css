@@ -50,17 +50,73 @@
   touch-action: manipulation;
 }
 
-.menu-level:hover {
+.menu-level:hover:enabled {
   background: var(--accent-hover);
 }
 
-.menu-level:focus-visible {
+.menu-level:focus-visible,
+.menu-continue:focus-visible {
   outline: 3px solid var(--highlight);
   outline-offset: 2px;
 }
 
 .menu-level strong {
   font-size: 1.15em;
+}
+
+.menu-level-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+}
+
+.menu-tag {
+  padding: 0 10px;
+  border: 1px solid currentcolor;
+  border-radius: 99px;
+  font-size: 0.85em;
+}
+
+.menu-state {
+  margin-left: auto;
+  font-size: 0.9em;
+}
+
+/* Lo que ya está hecho o aún no se puede jugar no compite con el nivel que toca. */
+.menu-level-beaten,
+.menu-level-closed {
+  border-color: var(--border);
+  background: transparent;
+}
+
+.menu-level-closed {
+  border-style: dashed;
+  color: var(--soft);
+  cursor: default;
+}
+
+.menu-continue {
+  min-height: 56px;
+  padding: 12px 16px;
+  border: 2px solid var(--highlight);
+  border-radius: var(--radius);
+  background: var(--accent-fill);
+  color: inherit;
+  font: inherit;
+  font-size: 1.2em;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.menu-continue:hover {
+  background: var(--accent-hover);
+}
+
+.menu .menu-done {
+  color: var(--text);
+  font-weight: 700;
 }
 
 .menu-notice {

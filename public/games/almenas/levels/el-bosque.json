@@ -2,6 +2,7 @@
   "id": "el-bosque",
   "name": "El bosque",
   "description": "Los caballeros avanzan en grupo y hay menos camino para pararlos.",
+  "difficulty": "Medio",
   "map": {
     "cols": 15,
     "rows": 9,

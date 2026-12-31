@@ -65,6 +65,8 @@ Lo que no tiene dibujo se pinta con una forma y su inicial, así que se puede ju
 
 **Añadir un nivel:** copia uno de `levels/` con otro nombre, pon ese nombre en su `id` y añádelo a `levels` en `game.json`. El orden de esa lista es el del menú.
 
+**Campaña de básico a experto:** con `"campaign": true` en `game.json`, los niveles se abren en orden: hay que superar uno para jugar el siguiente. El menú enseña «Empezar» o «Continuar» con el que toca, y el progreso se guarda en el dispositivo. Sin ese campo están todos abiertos. En cada nivel, `"difficulty": "Básico"` pone la etiqueta que se ve en el menú y al ganar el anterior; es solo un texto, no cambia las reglas. Para probar un nivel cerrado, añade `&libre` a la dirección (o `?libre` en la del menú).
+
 **Reglas de cada nivel:** en su fichero se puede poner cualquiera de estos campos. `nivel-2` de la plantilla los usa todos.
 
 ```jsonc
