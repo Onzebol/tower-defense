@@ -71,6 +71,9 @@ export class PlayScreen {
   private readonly waveContent = element('strong', 'play-wave-content');
   private readonly waveInfo: HTMLButtonElement;
   private readonly launchButton: HTMLButtonElement;
+  private readonly launchLabel = element('span');
+  private readonly launchBonus = element('span');
+  private readonly launchMoney = element('span', 'play-money play-launch-bonus');
   private readonly towerButtons = new Map<string, HTMLButtonElement>();
   private readonly confirmBox = element('div', 'play-confirm');
   private readonly confirmButton: HTMLButtonElement;
@@ -98,6 +101,7 @@ export class PlayScreen {
     this.speedButton = button('play-button', () => this.nextSpeed());
     this.waveInfo = button('play-wave', () => this.send({ type: 'wave' }));
     this.launchButton = button('play-button play-launch', () => this.game.startNextWave());
+    this.launchButton.append(this.launchLabel, this.launchMoney);
     this.confirmButton = button('play-button play-build', () => this.send({ type: 'confirm' }));
     const cancelButton = button('play-button', () => this.send({ type: 'cancel' }), '✕');
     cancelButton.ariaLabel = options.say('cancel');
@@ -106,6 +110,7 @@ export class PlayScreen {
     this.message.role = 'status';
 
     this.renderer = new Renderer(this.canvas, game, options.art);
+    this.launchMoney.append(...[this.coin() ?? []].flat(), this.launchBonus);
     this.card = new TowerCard({
       close: options.say('close'),
       coin: () => this.coin(),
@@ -163,12 +168,16 @@ export class PlayScreen {
 
     const chosen = this.chosen();
     const wave = waveButton(game, say);
-    setText(this.launchButton, wave.label);
+    setText(this.launchLabel, wave.label);
+    setText(this.launchBonus, wave.bonus);
+    this.launchMoney.hidden = wave.bonus === '';
+    if (this.launchButton.ariaLabel !== wave.spoken) this.launchButton.ariaLabel = wave.spoken;
     // Mientras se elige sitio, el hueco de la oleada dice cómo es la torre: así no se tapa el mapa.
     const info = chosen === null ? null : buildInfo(game, chosen);
     setText(this.waveTitle, info ? info.title : wave.title);
     setText(this.waveCountdown, info ? '' : wave.countdown);
     this.showWave(wave, info?.lines);
+    this.waveInfo.classList.toggle('play-wave-choice', info !== null);
     this.waveInfo.disabled = !coming || info !== null;
     this.waveInfo.ariaExpanded = String(this.interaction.mode === 'wave');
     this.waveCard.show(this.interaction.mode === 'wave' ? wavePanel(game, say) : null);

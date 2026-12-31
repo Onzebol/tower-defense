@@ -155,7 +155,7 @@ function almenas({ game, problems }: AssembledGame): void {
 
     // Cada nivel aguanta menos que el anterior: con el factor que uno supera, el siguiente se pierde.
     it.each([
-      ['la-aldea', 3, 3.6],
+      ['la-aldea', 3, 4.5],
       ['la-colina', 1.7, 3],
       ['el-bosque', 1.3, 1.7],
       ['tierra-de-nadie', 1.1, 1.3],

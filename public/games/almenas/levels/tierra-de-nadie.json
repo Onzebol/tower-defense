@@ -17,7 +17,7 @@
   "waves": {
     "count": 10,
     "enemies": ["peon", "caballero", "jinete"],
-    "budget": 450,
+    "budget": 480,
     "growth": 1.4,
     "reward": 20,
     "seed": 8

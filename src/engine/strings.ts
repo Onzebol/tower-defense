@@ -11,7 +11,8 @@ export const STRINGS = {
   wave: 'Oleada',
   waveTitle: 'Oleada {wave} de {total}',
   launch: 'Lanzar',
-  launchBonus: 'Lanzar · +{bonus}',
+  /** Lo que lee un lector de pantalla cuando adelantar la oleada da dinero. */
+  launchBonus: 'Lanzar, da {bonus}',
   countdown: 'sale en {seconds} s',
   running: 'En curso',
   next: 'Después:',

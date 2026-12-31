@@ -13,6 +13,10 @@ export interface WaveEnemy {
 
 export interface WaveButton {
   label: string;
+  /** Lo que se gana por lanzarla ya, con su signo. */
+  bonus: string;
+  /** El botón entero, para los lectores de pantalla. */
+  spoken: string;
   title: string;
   /** «sale en 10 s», o vacío si la oleada no va a salir sola. */
   countdown: string;
@@ -30,7 +34,9 @@ export function waveButton(game: Game, say: Say): WaveButton {
     const bonus = game.earlyBonus;
     const seconds = game.countdown === null ? '' : say('countdown', { seconds: Math.ceil(game.countdown) });
     return {
-      label: bonus > 0 ? say('launchBonus', { bonus: formatNumber(bonus) }) : say('launch'),
+      label: say('launch'),
+      bonus: bonus > 0 ? say('gain', { money: formatNumber(bonus) }) : '',
+      spoken: bonus > 0 ? say('launchBonus', { bonus: formatNumber(bonus) }) : say('launch'),
       title: say('waveTitle', { wave: game.wave + 1, total }),
       countdown: seconds,
       content: '',
@@ -40,10 +46,12 @@ export function waveButton(game: Game, say: Say): WaveButton {
   }
   const title = say('waveTitle', { wave: game.wave, total });
   if (game.finished) {
-    return { label: say(game.phase === 'won' ? 'wonShort' : 'lostShort'), title, countdown: '', content: '', enemies: [], enabled: false };
+    const label = say(game.phase === 'won' ? 'wonShort' : 'lostShort');
+    return { label, bonus: '', spoken: label, title, countdown: '', content: '', enemies: [], enabled: false };
   }
   const enemies = next ? waveEnemies(game, next) : [];
-  return { label: say('running'), title, countdown: '', content: say(next ? 'next' : 'lastWave'), enemies, enabled: false };
+  const label = say('running');
+  return { label, bonus: '', spoken: label, title, countdown: '', content: say(next ? 'next' : 'lastWave'), enemies, enabled: false };
 }
 
 function waveEnemies(game: Game, wave: WaveDef): WaveEnemy[] {

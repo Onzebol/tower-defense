@@ -64,6 +64,8 @@ describe('waveButton', () => {
   it('antes de la primera: lanzar, con lo que trae sumado por enemigo', () => {
     expect(waveButton(create(), say)).toEqual({
       label: 'Lanzar',
+      bonus: '',
+      spoken: 'Lanzar',
       title: 'Oleada 1 de 2',
       countdown: '',
       content: '',
@@ -77,6 +79,8 @@ describe('waveButton', () => {
     game.startNextWave();
     expect(waveButton(game, say)).toEqual({
       label: 'En curso',
+      bonus: '',
+      spoken: 'En curso',
       title: 'Oleada 1 de 2',
       countdown: '',
       content: 'Después:',
@@ -89,9 +93,9 @@ describe('waveButton', () => {
     const game = create();
     clearWave(game);
     game.step(STEP);
-    expect(waveButton(game, say)).toMatchObject({ label: 'Lanzar', title: 'Oleada 2 de 2', countdown: 'sale en 10 s', enabled: true });
+    expect(waveButton(game, say)).toMatchObject({ label: 'Lanzar', bonus: '', title: 'Oleada 2 de 2', countdown: 'sale en 10 s', enabled: true });
     game.hooks.filter('earlyBonus', () => 12);
-    expect(waveButton(game, say).label).toBe('Lanzar · +12');
+    expect(waveButton(game, say)).toMatchObject({ label: 'Lanzar', bonus: '+12', spoken: 'Lanzar, da 12' });
   });
 
   it('en la última lo dice, y al acabar enseña el resultado', () => {
@@ -100,7 +104,7 @@ describe('waveButton', () => {
     won.startNextWave();
     expect(waveButton(won, say)).toMatchObject({ content: 'Es la última', enemies: [] });
     clearWave(won);
-    expect(waveButton(won, say)).toEqual({ label: 'Victoria', title: 'Oleada 2 de 2', countdown: '', content: '', enemies: [], enabled: false });
+    expect(waveButton(won, say)).toEqual({ label: 'Victoria', bonus: '', spoken: 'Victoria', title: 'Oleada 2 de 2', countdown: '', content: '', enemies: [], enabled: false });
 
     const lost = create();
     lost.spawn('jefe');
