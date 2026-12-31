@@ -24,6 +24,7 @@ export interface AutoWavesDef {
 const DEFAULT_GROWTH = 1.25;
 /** Tipos de enemigo por oleada, como mucho. */
 const MAX_KINDS = 3;
+const MAX_WAVES = 200;
 /** Más en una sola oleada no se puede jugar. */
 const MAX_ENEMIES = 1000;
 /** Segundos entre el principio de un grupo y el del siguiente. */
@@ -92,7 +93,8 @@ export function expandWaves(def: GameDefinition): GameDefinition {
 
 export function checkAutoWaves(waves: JsonObject, where: string, enemies: unknown, check: Checker): void {
   const before = check.problems.length;
-  check.number(waves, 'count', where, { min: 1, integer: true });
+  const count = check.number(waves, 'count', where, { min: 1, integer: true });
+  if (count !== undefined && count > MAX_WAVES) check.error(`${where}.count`, `es demasiado: como mucho, ${MAX_WAVES}.`);
   check.number(waves, 'budget', where, { above: 0 });
   check.number(waves, 'growth', where, { min: 1, optional: true });
   check.number(waves, 'reward', where, { min: 0, optional: true });

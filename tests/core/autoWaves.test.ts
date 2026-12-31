@@ -103,6 +103,12 @@ describe('en un juego', () => {
     expect(problems({ count: 3, budget: 100 })).toEqual([]);
   });
 
+  it('no admite tantas oleadas que el juego se quede colgado', () => {
+    for (const enemies of [['peon'], ['peon', 'rey']]) {
+      expect(problems({ count: 201, budget: 200, growth: 1, enemies })).toEqual(['error levels[0].waves.count: es demasiado: como mucho, 200.']);
+    }
+  });
+
   it('no deja crecer tanto que el juego se quede colgado', () => {
     expect(problems({ ...base, count: 60, growth: 2 })).toEqual([
       'error levels[0].waves.growth: es demasiado para 60 oleadas: en la última saldrían más de 1000 enemigos.',

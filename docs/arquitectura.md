@@ -124,7 +124,7 @@ En `waves` va una lista, escrita a mano, o un objeto con unos pocos números. Co
 
 | Campo | Qué es | Por defecto |
 |---|---|---|
-| `count` | Cuántas oleadas | Obligatorio |
+| `count` | Cuántas oleadas, hasta 200 | Obligatorio |
 | `budget` | Vida total de los enemigos de la primera | Obligatorio |
 | `growth` | Por cuánto se multiplica en cada oleada | 1,25 |
 | `reward` | Dinero al superar cada una | Nada |
