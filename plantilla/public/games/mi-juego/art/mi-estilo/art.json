@@ -1,0 +1,27 @@
+{
+  "id": "mi-estilo",
+  "name": "Neón",
+  "background": "#0b1020",
+  "terrain": { "ground": { "colors": ["#1b2540", "#1f2a48"] } },
+  "path": { "color": "#3a4568", "edge": "#5fd4ff", "width": 0.8, "corners": "bevel" },
+  "towers": {
+    "laser": { "image": "laser.svg", "size": 0.95 },
+    "plasma": { "shape": "hexagon", "color": "#b46bff" }
+  },
+  "enemies": {
+    "dron": { "image": "dron.svg", "size": 0.6 },
+    "tanque": { "shape": "square", "color": "#ff7a5c", "size": 0.7 }
+  },
+  "projectiles": {
+    "rayo": { "shape": "circle", "color": "#7ff0ff", "size": 0.14 },
+    "bola": { "shape": "circle", "color": "#d09bff", "size": 0.24 }
+  },
+  "props": { "crater": { "shape": "circle", "color": "#141c33", "size": 0.7 } },
+  "goal": { "shape": "diamond", "color": "#ffd75c", "size": 0.9 },
+  "ui": {
+    "colors": { "panel": "#141b30", "text": "#eaf4ff", "accent": "#2aa9e0", "border": "#3d5486" },
+    "radius": 3,
+    "icons": { "money": { "image": "energia.svg" } }
+  },
+  "texts": { "ui": { "money": "Energía", "refusedMoney": "No tienes energía suficiente." } }
+}

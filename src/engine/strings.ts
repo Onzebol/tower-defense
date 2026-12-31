@@ -1,0 +1,86 @@
+import { isObject, type Checker } from './core/validate';
+
+/**
+ * Todos los textos que ve el jugador. Se cambian en `texts` de `app.json`, para
+ * todo el repo, o en `texts.ui` de un estilo. Lo que va entre llaves se
+ * sustituye por su dato.
+ */
+export const STRINGS = {
+  lives: 'Vidas',
+  money: 'Dinero',
+  wave: 'Oleada',
+  waveTitle: 'Oleada {wave} de {total}',
+  launch: 'Lanzar',
+  launchBonus: 'Lanzar · +{bonus}',
+  countdown: 'sale en {seconds} s',
+  running: 'En curso',
+  next: 'Después:',
+  lastWave: 'Es la última',
+  won: '¡Victoria!',
+  lost: 'Derrota',
+  /** En el botón de la oleada, al acabar. */
+  wonShort: 'Victoria',
+  lostShort: 'Derrota',
+  wonDetail: 'Has superado {waves} con {lives}.',
+  onlyWave: 'la única oleada',
+  allWaves: 'las {waves} oleadas',
+  oneLife: '1 vida',
+  manyLives: '{lives} vidas',
+  lostDetail: 'Han pasado en la oleada {wave} de {total}.',
+  retry: 'Reintentar',
+  backToMenu: 'Volver al menú',
+  menu: 'Menú',
+  pause: 'Pausa',
+  resume: 'Continuar',
+  paused: 'En pausa',
+  speed: 'Velocidad ×{speed}',
+  towerCost: '{name}, cuesta {cost}',
+  chooseCell: 'Elige una casilla del mapa.',
+  build: 'Construir · {cost}',
+  cancel: 'Cancelar',
+  refusedFinished: 'La partida ha terminado.',
+  refusedTower: 'Esa torre no existe.',
+  refusedOutside: 'Eso queda fuera del mapa.',
+  refusedPath: 'No se puede construir en el camino.',
+  refusedTerrain: 'En esa casilla no se puede construir.',
+  refusedOccupied: 'Ya hay una torre en esa casilla.',
+  refusedMoney: 'No tienes dinero suficiente.',
+  oneWave: '1 oleada',
+  waves: '{waves} oleadas',
+  look: 'Aspecto',
+  /** El aspecto sin dibujos. */
+  shapes: 'Formas',
+  missingGame: 'Esa partida no existe. Elige una de estas:',
+  missingLook: 'El aspecto «{look}» no existe: se usa «{used}».',
+  brokenLook: 'El aspecto «{look}» tiene errores: se juega con formas.',
+  unplayable: '«{game}» no se puede jugar',
+  updateReady: 'Hay una versión nueva del juego.',
+  update: 'Actualizar',
+  installReason: 'Instala el juego para abrirlo como una aplicación. También funciona sin conexión.',
+  install: 'Instalar',
+  installApple: 'Para instalar el juego, ábrelo en Safari, toca Compartir y elige «Añadir a pantalla de inicio».',
+};
+
+export type StringKey = keyof typeof STRINGS;
+export type Strings = Partial<Record<StringKey, string>>;
+export type Say = (key: StringKey, data?: Record<string, string | number>) => string;
+
+/** Los textos con sus cambios; mandan los de la última tabla. */
+export function createSay(...tables: (Strings | undefined)[]): Say {
+  const texts: Record<StringKey, string> = Object.assign({}, STRINGS, ...tables);
+  return (key, data = {}) => texts[key].replace(/\{(\w+)\}/g, (hole, name: string) => String(data[name] ?? hole));
+}
+
+const holes = (text: string): string[] => text.match(/\{\w+\}/g) ?? [];
+
+export function checkStrings(input: unknown, where: string, check: Checker): void {
+  if (!check.object(input, where) || !isObject(input)) return;
+  for (const [key, text] of Object.entries(input)) {
+    const own = Object.hasOwn(STRINGS, key) ? STRINGS[key as StringKey] : undefined;
+    if (own === undefined) check.note(`${where}.${key}`, 'no se usa: no hay ningún texto con ese nombre.');
+    else if (check.text(input, key, where) !== undefined) {
+      const strange = holes(text as string).filter((hole) => !holes(own).includes(hole));
+      if (strange.length > 0) check.note(`${where}.${key}`, `${strange.join(', ')} no se sustituye por nada: aquí valen ${holes(own).join(', ') || 'ninguno'}.`);
+    }
+  }
+}

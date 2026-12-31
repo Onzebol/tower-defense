@@ -1,0 +1,63 @@
+# Crea tu juego
+
+Con una copia de este repo se hace otro juego cambiando solo ficheros JSON e imágenes. No hay que tocar nada de `src/` ni de `tests/`.
+
+## 1. Copia el repo y pon la plantilla
+
+`plantilla/` es un juego mínimo que ya funciona: dos torres, dos enemigos y un nivel. Casi todo son formas de colores.
+
+```bash
+rm -rf public/games arte-original   # fuera «Almenas»
+cp -r plantilla/. .                 # app.json y public/games/mi-juego
+rm -rf plantilla
+npm install
+npm test
+npm run dev -- --port <puerto libre> --strictPort
+```
+
+Para tener tu juego además de «Almenas», copia solo `plantilla/public/games/mi-juego` y añádelo a la lista de `public/games/index.json`.
+
+## 2. Los ficheros
+
+| Fichero | Qué dice |
+|---|---|
+| `app.json` | Nombre de la aplicación, descripción, color, icono y textos de la interfaz |
+| `public/games/index.json` | Qué juegos hay y los estilos de cada uno. El primer estilo es el que sale al abrirlo |
+| `public/games/<juego>/game.json` | Las reglas: torres, enemigos, mapas y oleadas |
+| `public/games/<juego>/art/<estilo>/art.json` | Cómo se ve, con sus imágenes al lado |
+
+El `id` de `game.json` y el de `art.json` son el nombre de su carpeta. Los formatos completos están en [arquitectura](arquitectura.md): [reglas](arquitectura.md#los-datos-de-un-juego) y [arte](arquitectura.md#paquetes-de-arte).
+
+## 3. `app.json`
+
+```jsonc
+{
+  "name": "Base Lunar",        // título de la página y del menú
+  "shortName": "Lunar",        // opcional: el de debajo del icono
+  "description": "Defiende la base de los drones.",
+  "lang": "es",                // opcional
+  "color": "#0b1020",          // fondo al abrir y barra del navegador
+  "icon": {                    // opcional: sin él sale una torre blanca
+    "image": "games/mi-juego/art/mi-estilo/laser.svg",  // dentro de public/
+    "background": ["#2b4a7a", "#0b1020"],                // centro y borde
+    "size": 0.8                                          // parte que ocupa el dibujo
+  },
+  "texts": { "launch": "Empezar", "waveTitle": "Asalto {wave} de {total}" }
+}
+```
+
+De ahí salen el título, los iconos de todos los tamaños y los datos para instalarla.
+
+**Textos.** Se puede cambiar cualquiera de los que ve el jugador, uno a uno o todos, para ponerlos en otro idioma. La lista está en [`src/engine/strings.ts`](../src/engine/strings.ts). Lo que va entre llaves se sustituye por su dato. Un estilo puede cambiar los suyos en `texts.ui` de su `art.json`, y manda sobre `app.json`.
+
+## 4. Primero las reglas, después el arte
+
+Lo que no tiene dibujo se pinta con una forma y su inicial, así que se puede jugar y equilibrar sin una sola imagen. Luego se añaden de una en una: `"laser": { "image": "laser.svg" }`. El color de alrededor del mapa es `background`. Valen PNG, WebP, JPG y SVG con medidas.
+
+- `npm run visor` abre una página con todas las torres, enemigos e imágenes, y dice qué falta por dibujar.
+- `npm test` comprueba los datos y dice qué está mal y dónde: un enemigo que no existe, una imagen que falta, un color con el que no se lee el texto.
+- Los textos con los que se generó el arte de «Almenas» están en [docs/arte](arte/), por si sirven de base.
+
+## 5. Publícalo
+
+En GitHub, en *Settings → Pages*, elige **GitHub Actions** como origen. Cada cambio que llega a `main` se publica solo si pasan las pruebas. Cambia también en el `README.md` el nombre y el enlace.

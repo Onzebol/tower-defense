@@ -4,17 +4,17 @@ import { Game, STEP } from '../../src/engine/core/game';
 import type { GameDefinition } from '../../src/engine/core/types';
 import { FrameMeter, heavyGame } from '../../src/engine/ui/benchmark';
 
-const almenas = JSON.parse(readFileSync(new URL('../../public/games/almenas/game.json', import.meta.url), 'utf8')) as GameDefinition;
+const sample = JSON.parse(readFileSync(new URL('../fixtures/game.json', import.meta.url), 'utf8')) as GameDefinition;
 
 it('la partida de medición tiene 30 torres y llega a 200 enemigos, que no mueren', () => {
-  const game = heavyGame(almenas, 'camino-real');
+  const game = heavyGame(sample, 'camino-real');
   expect(game.towers).toHaveLength(30);
-  expect(new Set(game.towers.map(({ defId }) => defId)).size).toBe(Object.keys(almenas.towers).length);
+  expect(new Set(game.towers.map(({ defId }) => defId)).size).toBe(Object.keys(sample.towers).length);
   for (let time = 0; time < 12; time += STEP) game.step(STEP);
   expect(game.enemies).toHaveLength(200);
   expect(game.phase).toBe('wave');
   // Los datos del juego no se tocan.
-  expect(new Game(almenas, 'camino-real').money).toBe(almenas.rules.startingMoney);
+  expect(new Game(sample, 'camino-real').money).toBe(sample.rules.startingMoney);
 });
 
 it('FrameMeter da los fotogramas por segundo y lo que tardan los peores', () => {

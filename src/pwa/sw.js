@@ -5,18 +5,31 @@
  * `VERSION` y `FILES`, con la huella de cada fichero. Lo guardado lleva la
  * huella en su clave, así que una versión nueva solo descarga lo que cambia.
  */
-const PREFIX = 'tower-defense-';
-const CACHE = PREFIX + VERSION;
 const { scope } = self.registration;
+// Varios juegos pueden compartir dominio, uno por carpeta: cada uno, sus cachés.
+// La almohadilla cierra el nombre: la de `/` no es el principio de la de `/otro/`.
+const PREFIX = `tower-defense-${scope}#`;
+const CACHE = PREFIX + VERSION;
 
 const keyOf = (path) => `${new URL(path, scope).href}?${FILES[path]}`;
+
+/** Las cachés de este juego, también las de cuando no llevaban su dirección en el nombre. */
+async function ownCaches() {
+  const own = [];
+  for (const name of await caches.keys()) {
+    if (name.startsWith(PREFIX)) own.push(name);
+    else if (/^tower-defense-[0-9a-f]{12}$/.test(name)) {
+      const saved = await (await caches.open(name)).keys();
+      if (saved.some(({ url }) => url.startsWith(`${scope}?`))) own.push(name);
+    }
+  }
+  return own;
+}
 
 self.addEventListener('install', (event) => event.waitUntil(save()));
 
 async function save() {
-  // Otros proyectos comparten dominio: solo se miran las cachés de este juego.
-  const names = (await caches.keys()).filter((name) => name.startsWith(PREFIX));
-  const older = await Promise.all(names.map((name) => caches.open(name)));
+  const older = await Promise.all((await ownCaches()).map((name) => caches.open(name)));
   const files = await Promise.all(
     Object.keys(FILES).map(async (path) => {
       const key = keyOf(path);
@@ -43,7 +56,7 @@ async function download(path) {
 self.addEventListener('activate', (event) => event.waitUntil(takeOver()));
 
 async function takeOver() {
-  const old = (await caches.keys()).filter((name) => name.startsWith(PREFIX) && name !== CACHE);
+  const old = (await ownCaches()).filter((name) => name !== CACHE);
   await Promise.all(old.map((name) => caches.delete(name)));
   await self.clients.claim();
 }

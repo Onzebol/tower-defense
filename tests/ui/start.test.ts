@@ -36,9 +36,9 @@ describe('StepLoop', () => {
 
 describe('parámetros de la URL', () => {
   it('da el juego y el nivel, e ignora lo que no conoce', () => {
-    expect(parseParams('?game=almenas&level=camino-real')).toEqual({ game: 'almenas', level: 'camino-real', art: null });
-    expect(parseParams('?game=almenas&art=dibujos')).toEqual({ game: 'almenas', level: null, art: 'dibujos' });
-    expect(parseParams('?game=almenas&utm=x')).toEqual({ game: 'almenas', level: null, art: null });
+    expect(parseParams('?game=castillos&level=camino-real')).toEqual({ game: 'castillos', level: 'camino-real', art: null });
+    expect(parseParams('?game=castillos&art=dibujos')).toEqual({ game: 'castillos', level: null, art: 'dibujos' });
+    expect(parseParams('?game=castillos&utm=x')).toEqual({ game: 'castillos', level: null, art: null });
     expect(parseParams('')).toEqual({ game: null, level: null, art: null });
   });
 

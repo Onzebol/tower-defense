@@ -1,7 +1,9 @@
+import appJson from '../app.json';
 import { Game, STEP } from './engine/core/game';
 import type { GameDefinition } from './engine/core/types';
 import { fetchImage, loadArt, loadPack, SHAPES_PACK, type ArtPack, type LoadedArt } from './engine/render/art';
 import { chooseArt } from './engine/render/look';
+import { createSay, type Say } from './engine/strings';
 import { FrameMeter, heavyGame } from './engine/ui/benchmark';
 import { element } from './engine/ui/dom';
 import { fetchJson, loadGames } from './engine/ui/loadGames';
@@ -12,14 +14,18 @@ import { PlayScreen } from './engine/ui/playScreen';
 import { applySkin, loadFont } from './engine/ui/skin';
 import { withTexts } from './engine/ui/texts';
 import { createAppPanel } from './pwa/app';
+import type { AppConfig } from './pwa/identity';
 import './engine/ui/skin.css';
 import './main.css';
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Falta el elemento #app en index.html.');
 
+const config = appJson as unknown as AppConfig;
+const sayFor = (pack?: ArtPack): Say => createSay(config.texts, pack?.texts?.ui);
+
 // Antes de esperar a nada: el navegador puede ofrecer la instalación enseguida.
-const appPanel = createAppPanel();
+const appPanel = createAppPanel(sayFor());
 const loaded = await loadGames(fetchJson);
 let closeScreen = (): void => {};
 /** Cada visita a una dirección; si llega otra mientras se cargaba el arte, la primera se abandona. */
@@ -42,23 +48,26 @@ async function route(): Promise<void> {
     chosenArt.set(def.id, id);
     const art = await artOf(def, id);
     if (current !== visit) return;
+    const say = sayFor(art.pack);
     let notice: string | undefined;
-    if (missing) notice = `El aspecto «${params.art}» no existe: se usa «${id}».`;
-    if (art.problems.some((problem) => problem.level === 'error')) notice = `El aspecto «${id}» tiene errores: se juega con formas.`;
+    if (missing) notice = say('missingLook', { look: params.art!, used: id });
+    if (art.problems.some((problem) => problem.level === 'error')) notice = say('brokenLook', { look: id });
     applySkin(document.documentElement, art.pack);
-    return play(withTexts(def, art.pack), level.id, art, notice);
+    return play(withTexts(def, art.pack), level.id, art, say, notice);
   }
 
   const packs = await packsLoaded();
   if (current !== visit) return;
   applySkin(document.documentElement, SHAPES_PACK);
 
-  const notice = params.game === null ? undefined : 'Esa partida no existe. Elige una de estas:';
+  const notice = params.game === null ? undefined : sayFor()('missingGame');
   const menu = createMenu(loaded, {
+    title: config.name,
+    sayFor,
     ...(notice !== undefined && { notice }),
     panel: appPanel,
     artOf: currentArt,
-    packOf: (gameId, art) => packs.get(`${gameId}/${art}`) ?? SHAPES_PACK,
+    packOf: (gameId, art) => packs.get(`${gameId}/${art}`) ?? { ...SHAPES_PACK, name: sayFor()('shapes') },
     onArt: (gameId, art) => chosenArt.set(gameId, art),
     onPlay: (gameId, levelId) => {
       const packs = loaded.art[gameId] ?? [];
@@ -111,11 +120,12 @@ function goTo(url: string): void {
   void route();
 }
 
-function play(def: GameDefinition, levelId: string, art: LoadedArt, notice?: string): void {
+function play(def: GameDefinition, levelId: string, art: LoadedArt, say: Say, notice?: string): void {
   const measuring = new URLSearchParams(location.search).has('medir');
   const game = measuring ? heavyGame(def, levelId) : new Game(def, levelId);
   const screen = new PlayScreen(app!, game, {
     art,
+    say,
     notice,
     onRetry: () => void route(),
     onMenu: () => goTo(location.pathname),

@@ -5,6 +5,7 @@ import type { IconDef, LoadedArt } from '../render/art';
 import { Renderer } from '../render/renderer';
 import { colorFor, initial } from '../render/shapes';
 import { cellAt, toScreen } from '../render/view';
+import type { Say } from '../strings';
 import { ScreenAwake } from './awake';
 import { button, element } from './dom';
 import { buildBar, endScreen, refusalText, waveButton, type WaveButton } from './hud';
@@ -14,6 +15,8 @@ import './playScreen.css';
 
 export interface PlayScreenOptions {
   art: LoadedArt;
+  /** Los textos de la interfaz. */
+  say: Say;
   /** Aviso que se enseña al empezar. */
   notice?: string | undefined;
   onRetry(): void;
@@ -80,13 +83,14 @@ export class PlayScreen {
     this.launchButton = button('play-button play-launch', () => this.game.startNextWave());
     this.confirmButton = button('play-button play-build', () => this.send({ type: 'confirm' }));
     const cancelButton = button('play-button', () => this.send({ type: 'cancel' }), '✕');
-    cancelButton.ariaLabel = 'Cancelar';
+    cancelButton.ariaLabel = options.say('cancel');
     this.confirmBox.append(this.confirmButton, cancelButton);
     this.confirmBox.hidden = true;
     this.message.role = 'status';
 
     this.renderer = new Renderer(this.canvas, game, options.art);
     this.map.append(this.canvas, this.confirmBox, this.message);
+    this.root.style.setProperty('--paused', JSON.stringify(options.say('paused')));
     this.root.append(this.topBar(), this.map, this.bottomBar());
     container.append(this.root);
 
@@ -112,16 +116,17 @@ export class PlayScreen {
   /** Pone al día los marcadores y pinta la partida. */
   update(): void {
     const { game, interaction } = this;
+    const { say } = this.options;
     setText(this.lives, String(game.lives));
     setText(this.money, formatNumber(game.money));
     setText(this.wave, `${game.wave}/${game.level.waves.length}`);
     setText(this.pauseButton, this.paused ? '▶' : '❚❚');
-    this.pauseButton.ariaLabel = this.paused ? 'Continuar' : 'Pausa';
+    this.pauseButton.ariaLabel = say(this.paused ? 'resume' : 'pause');
     this.root.classList.toggle('play-paused', this.paused);
     setText(this.speedButton, `×${this.speed}`);
-    this.speedButton.ariaLabel = `Velocidad ×${this.speed}`;
+    this.speedButton.ariaLabel = say('speed', { speed: this.speed });
 
-    const wave = waveButton(game);
+    const wave = waveButton(game, say);
     setText(this.launchButton, wave.label);
     setText(this.waveTitle, wave.title);
     setText(this.waveCountdown, wave.countdown);
@@ -154,9 +159,10 @@ export class PlayScreen {
   }
 
   private topBar(): HTMLElement {
+    const { say } = this.options;
     const scores = element('div', 'play-scores');
     const { icons = {} } = this.options.art.pack.ui ?? {};
-    for (const [name, value, icon] of [['Vidas', this.lives, icons.lives], ['Dinero', this.money, icons.money], ['Oleada', this.wave, icons.wave]] as const) {
+    for (const [name, value, icon] of [[say('lives'), this.lives, icons.lives], [say('money'), this.money, icons.money], [say('wave'), this.wave, icons.wave]] as const) {
       const score = element('span', 'play-score');
       const drawing = icon && this.drawIcon(icon, SCORE_ICON_SIZE);
       if (drawing) {
@@ -168,7 +174,7 @@ export class PlayScreen {
       scores.append(score);
     }
     const bar = element('header', 'play-top');
-    bar.append(scores, this.pauseButton, this.speedButton, button('play-button', () => this.options.onMenu(), 'Menú'));
+    bar.append(scores, this.pauseButton, this.speedButton, button('play-button', () => this.options.onMenu(), say('menu')));
     return bar;
   }
 
@@ -230,7 +236,7 @@ export class PlayScreen {
       const coin = money && this.drawIcon(money, PRICE_ICON_SIZE);
       if (coin) price.prepend(coin);
       towerButton.append(icon, element('span', 'play-tower-name', name), price);
-      towerButton.ariaLabel = `${name}, cuesta ${formatNumber(cost)}`;
+      towerButton.ariaLabel = this.options.say('towerCost', { name, cost: formatNumber(cost) });
       this.towerButtons.set(id, towerButton);
       towers.append(towerButton);
     }
@@ -275,8 +281,8 @@ export class PlayScreen {
     const outcome = interact(this.interaction, input, (id, col, row) => game.canBuild(id, col, row));
     this.interaction = outcome.state;
     if (outcome.build) game.build(outcome.build.towerId, ...outcome.build.cell);
-    if (outcome.refused !== undefined) this.say(refusalText(outcome.refused));
-    else if (input.type === 'choose' && outcome.state.mode === 'placing') this.say('Elige una casilla del mapa.');
+    if (outcome.refused !== undefined) this.say(refusalText(outcome.refused, this.options.say));
+    else if (input.type === 'choose' && outcome.state.mode === 'placing') this.say(this.options.say('chooseCell'));
     else if (input.type !== 'point') this.say('');
   }
 
@@ -329,7 +335,7 @@ export class PlayScreen {
     confirmBox.hidden = !visible;
     if (!visible) return;
 
-    setText(this.confirmButton, `Construir · ${formatNumber(this.game.def.towers[interaction.towerId]!.cost)}`);
+    setText(this.confirmButton, this.options.say('build', { cost: formatNumber(this.game.def.towers[interaction.towerId]!.cost) }));
     const [col, row] = interaction.cell;
     const x = toScreen(view, col + 0.5, row + 0.5).x / view.density - confirmBox.offsetWidth / 2;
     const top = toScreen(view, col, row).y / view.density;
@@ -341,13 +347,14 @@ export class PlayScreen {
   }
 
   private showEnd(): void {
-    const end = endScreen(this.game);
+    const { say } = this.options;
+    const end = endScreen(this.game, say);
     if (!end || this.ended) return;
     this.ended = true;
     this.say('');
-    const retry = button('play-button play-launch', () => this.options.onRetry(), 'Reintentar');
+    const retry = button('play-button play-launch', () => this.options.onRetry(), say('retry'));
     const actions = element('div', 'play-end-actions');
-    actions.append(retry, button('play-button', () => this.options.onMenu(), 'Volver al menú'));
+    actions.append(retry, button('play-button', () => this.options.onMenu(), say('backToMenu')));
     const title = element('h2', '', end.title);
     const box = element('div', 'play-end-box');
     box.role = 'dialog';

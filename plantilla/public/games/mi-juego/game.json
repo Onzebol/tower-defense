@@ -1,0 +1,62 @@
+{
+  "id": "mi-juego",
+  "name": "Base Lunar",
+  "description": "Los drones van a por el generador. Que no llegue ninguno.",
+  "rules": { "startingMoney": 150, "startingLives": 10, "timeBetweenWaves": 20 },
+  "mechanics": { "areaDamage": true },
+  "towers": {
+    "laser": {
+      "name": "Láser",
+      "description": "Rápido y barato.",
+      "cost": 50,
+      "range": 2.5,
+      "cooldown": 0.5,
+      "attack": { "damage": 9, "projectile": "rayo", "projectileSpeed": 14 }
+    },
+    "plasma": {
+      "name": "Plasma",
+      "description": "Lento, pero daña a todo el grupo.",
+      "cost": 110,
+      "range": 2.5,
+      "cooldown": 1.6,
+      "attack": { "damage": 26, "splash": 1, "projectile": "bola", "projectileSpeed": 7 }
+    }
+  },
+  "enemies": {
+    "dron": { "name": "Dron", "health": 30, "speed": 1.3, "reward": 5 },
+    "tanque": { "name": "Tanque", "health": 180, "speed": 0.7, "reward": 12, "damage": 2 }
+  },
+  "levels": [
+    {
+      "id": "nivel-1",
+      "name": "El cráter",
+      "description": "Para aprender.",
+      "map": {
+        "cols": 12,
+        "rows": 8,
+        "layout": [
+          "............",
+          "..........C.",
+          "....C.......",
+          "............",
+          "............",
+          ".C.......C..",
+          "............",
+          "............"
+        ],
+        "legend": { "C": { "terrain": "ground", "prop": "crater" } },
+        "paths": { "camino": [[-1, 1], [8, 1], [8, 4], [3, 4], [3, 6], [10, 6]] }
+      },
+      "waves": [
+        { "reward": 20, "groups": [{ "enemy": "dron", "count": 8, "interval": 1.2 }] },
+        { "reward": 25, "groups": [{ "enemy": "dron", "count": 14, "interval": 0.9 }] },
+        {
+          "groups": [
+            { "enemy": "dron", "count": 14, "interval": 0.8 },
+            { "enemy": "tanque", "count": 3, "interval": 2.5, "delay": 4 }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Tower Defense",
+  "description": "Defiende el castillo con arqueros, ballestas y magos.",
+  "lang": "es",
+  "color": "#171c25",
+  "icon": {
+    "image": "games/almenas/art/dibujos/castillo.png",
+    "background": ["#9ad06f", "#4f8a3a"]
+  }
+}
