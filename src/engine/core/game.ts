@@ -1,4 +1,4 @@
-import { expandWaves } from './autoWaves';
+import { expandLevels } from './autoLevels';
 import { formatNumber } from './format';
 import { Hooks } from './hooks';
 import { gameInLevel } from './levelRules';
@@ -211,7 +211,7 @@ export class Game {
     { mechanics, catalog = CATALOG, say = createSay() }: GameOptions = {},
   ) {
     assertValidGame(game, [mechanicsCheck(catalog, mechanics)]);
-    const def = gameInLevel(expandWaves(game), levelId);
+    const def = gameInLevel(expandLevels(game), levelId);
     this.say = say;
     this.def = def;
     this.level = def.levels.find(({ id }) => id === levelId)!;

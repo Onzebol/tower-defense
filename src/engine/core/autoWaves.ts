@@ -1,4 +1,5 @@
-import type { EnemyDef, GameDefinition, WaveDef, WaveGroupDef } from './types';
+import { randomFrom, shuffle } from './random';
+import type { EnemyDef, WaveDef, WaveGroupDef } from './types';
 import { isObject, type Checker, type JsonObject } from './validate';
 
 /**
@@ -79,18 +80,6 @@ export function autoWaves(def: AutoWavesDef, enemies: Healths, paths: readonly s
   });
 }
 
-/** El juego con sus oleadas automáticas ya hechas. Los datos tienen que ser válidos, y no los toca. */
-export function expandWaves(def: GameDefinition): GameDefinition {
-  if (def.levels.every(({ waves }) => Array.isArray(waves))) return def;
-  return {
-    ...def,
-    levels: def.levels.map((level) => {
-      const waves: unknown = level.waves;
-      return Array.isArray(waves) ? level : { ...level, waves: autoWaves(waves as AutoWavesDef, def.enemies, Object.keys(level.map.paths)) };
-    }),
-  };
-}
-
 export function checkAutoWaves(waves: JsonObject, where: string, enemies: unknown, check: Checker): void {
   const before = check.problems.length;
   const count = check.number(waves, 'count', where, { min: 1, integer: true });
@@ -158,23 +147,4 @@ function debutsOf(def: AutoWavesDef, enemies: Healths): Map<string, number> {
     next = wave + 1;
   });
   return debuts;
-}
-
-/** Números entre 0 y 1 que dependen solo de la semilla (mulberry32). */
-function randomFrom(seed: number): () => number {
-  let state = seed | 0;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
-  };
-}
-
-function shuffle<T>(list: T[], random: () => number): T[] {
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [list[i], list[j]] = [list[j]!, list[i]!];
-  }
-  return list;
 }

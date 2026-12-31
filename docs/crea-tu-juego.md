@@ -4,7 +4,7 @@ Con una copia de este repo se hace otro juego cambiando solo ficheros JSON e im�
 
 ## 1. Copia el repo y pon la plantilla
 
-`plantilla/` es un juego mínimo que ya funciona: dos torres, dos enemigos y tres niveles. Casi todo son formas de colores.
+`plantilla/` es un juego mínimo que ya funciona: dos torres, dos enemigos y cuatro niveles. Casi todo son formas de colores.
 
 ```bash
 rm -rf public/games arte-original   # fuera «Almenas»
@@ -91,6 +91,23 @@ Lo que no tiene dibujo se pinta con una forma y su inicial, así que se puede ju
 ```
 
 Se combina con las reglas del nivel. Para ajustarlo: `budget` si el principio es fácil o difícil, y `growth` si lo es el final.
+
+**Mapa automático:** `map` puede llevar `auto` en vez del camino y los adornos. `nivel-4` de la plantilla genera el mapa y las oleadas.
+
+```jsonc
+"map": {
+  "cols": 14, "rows": 8,
+  "auto": {
+    "length": 32,          // casillas de camino, aproximadas
+    "props": ["crater"],   // adornos que se reparten
+    "propCount": 6,        // cuántos
+    "goalMargin": 1,       // casillas sin construir alrededor de la meta
+    "seed": 1              // otro número, otro mapa
+  }
+}
+```
+
+Mapa y oleadas van por separado: cada uno puede ser escrito o automático. Si un mapa no te gusta, cambia `seed`.
 
 ## 5. Publícalo
 
