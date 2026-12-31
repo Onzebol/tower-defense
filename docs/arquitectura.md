@@ -161,6 +161,8 @@ El juego «almenas» tiene 2 errores:
   · levels[0].waves[3].groups[1].enemy: no existe el enemigo «jinette».
 ```
 
+Hay topes para que un cero de más no cuelgue el juego: 1000 enemigos por oleada, 100 casillas de lado y caminos que empiezan como mucho a 100 casillas del mapa.
+
 Hay dos niveles: **error** (el juego no arranca) y **nota** (datos que no se usan porque su mecánica está apagada).
 
 `validateGame(datos, extensiones)` comprueba los campos del núcleo. Los de las mecánicas los añade la extensión `mechanicsCheck()`: avisa de las que no existen, deja que cada una encendida compruebe lo suyo (`validate`) y anota los datos de las apagadas (los que cada una declara en `data`).

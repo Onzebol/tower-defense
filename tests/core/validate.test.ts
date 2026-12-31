@@ -242,3 +242,28 @@ describe('assertValidGame', () => {
     expect(() => assertValidGame(null)).toThrow('(raíz): debe ser un objeto.');
   });
 });
+
+describe('números que colgarían el juego', () => {
+  const says = (change: (game: any) => void) => problemsAfter(change).map(({ where, message }) => `${where}: ${message}`);
+
+  it('no caben más de 1000 enemigos en una oleada, sumando sus grupos', () => {
+    const groups = (...counts: number[]) => counts.map((count) => ({ enemy: 'peon', count }));
+    expect(says((g) => (g.levels[0].waves[0].groups = groups(600, 400)))).toEqual([]);
+    expect(says((g) => (g.levels[0].waves[0].groups = groups(600, 401)))).toEqual(['levels[0].waves[0].groups: son demasiados enemigos: como mucho, 1000 por oleada.']);
+  });
+
+  it('el mapa mide como mucho 100 casillas de lado', () => {
+    const map = (cols: number, rows: number) => ({ cols, rows, paths: { camino: [[0, 0], [3, 0]], otro: [[0, 1], [3, 1]] } });
+    expect(says((g) => (g.levels[0].map = map(100, 100)))).toEqual([]);
+    expect(says((g) => (g.levels[0].map = map(1e6, 101)))).toEqual([
+      'levels[0].map.cols: es demasiado: como mucho, 100.',
+      'levels[0].map.rows: es demasiado: como mucho, 100.',
+    ]);
+  });
+
+  it('un camino empieza como mucho a 100 casillas del mapa', () => {
+    const start = (col: number) => (g: any) => (g.levels[0].map.paths.camino = [[col, 1], [2, 1]]);
+    expect(says(start(-100))).toEqual([]);
+    for (const col of [-101, 1e9]) expect(says(start(col))).toEqual(['levels[0].map.paths.camino[0]: está demasiado lejos del mapa: como mucho, a 100 casillas.']);
+  });
+});

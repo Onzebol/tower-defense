@@ -27,7 +27,7 @@ const DEFAULT_GROWTH = 1.25;
 const MAX_KINDS = 3;
 const MAX_WAVES = 200;
 /** Más en una sola oleada no se puede jugar. */
-const MAX_ENEMIES = 1000;
+export const MAX_ENEMIES = 1000;
 /** Segundos entre el principio de un grupo y el del siguiente. */
 const GROUP_DELAY = 4;
 /** Para que un reparto exacto no pierda un enemigo por el redondeo. */
