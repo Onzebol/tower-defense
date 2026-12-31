@@ -5,14 +5,29 @@ export interface Params {
   art: string | null;
   /** Con `&libre` se abren todos los niveles de una campaña, para probarlos. */
   free: boolean;
+  /** Mecánicas que se encienden y se apagan para esta partida. */
+  on: string[];
+  off: string[];
 }
 
-/** Lee `?game=almenas&level=camino-real&art=dibujos`. */
+/** Lee `?game=almenas&level=camino-real&art=dibujos&on=flying&off=selling,upgrades`. */
 export function parseParams(search: string): Params {
   const params = new URLSearchParams(search);
-  return { game: params.get('game'), level: params.get('level'), art: params.get('art'), free: params.has('libre') };
+  const list = (key: string): string[] => (params.get(key) ?? '').split(',').map((id) => id.trim()).filter((id) => id !== '');
+  return { game: params.get('game'), level: params.get('level'), art: params.get('art'), free: params.has('libre'), on: list('on'), off: list('off') };
 }
 
-export function playUrl(game: string, level: string, art?: string, free = false): string {
-  return `?${new URLSearchParams({ game, level, ...(art !== undefined && { art }) })}${free ? '&libre' : ''}`;
+export interface PlayOptions {
+  art?: string | undefined;
+  free?: boolean;
+  on?: readonly string[];
+  off?: readonly string[];
+}
+
+export function playUrl(game: string, level: string, { art, free = false, on = [], off = [] }: PlayOptions = {}): string {
+  const params = new URLSearchParams({ game, level, ...(art !== undefined && { art }) });
+  if (on.length > 0) params.set('on', on.join());
+  if (off.length > 0) params.set('off', off.join());
+  // Las comas valen en una dirección, y así se lee.
+  return `?${params.toString().replaceAll('%2C', ',')}${free ? '&libre' : ''}`;
 }

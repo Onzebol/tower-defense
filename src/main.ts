@@ -1,6 +1,8 @@
 import appJson from '../app.json';
 import { Game, STEP } from './engine/core/game';
+import { CATALOG, mechanicsCheck, type MechanicSettings } from './engine/core/mechanics';
 import type { GameDefinition } from './engine/core/types';
+import { validateGame } from './engine/core/validate';
 import { fetchImage, loadArt, loadPack, SHAPES_PACK, type ArtPack, type LoadedArt } from './engine/render/art';
 import { chooseArt } from './engine/render/look';
 import { createSay, type Say } from './engine/strings';
@@ -8,6 +10,7 @@ import { FrameMeter, heavyGame } from './engine/ui/benchmark';
 import { element } from './engine/ui/dom';
 import { fetchJson, loadGames } from './engine/ui/loadGames';
 import { StepLoop } from './engine/ui/loop';
+import { mechanicsChoice, type MechanicsChange } from './engine/ui/mechanicsChoice';
 import { createMenu } from './engine/ui/menu';
 import { parseParams, playUrl } from './engine/ui/params';
 import { PlayScreen, type WinOffer } from './engine/ui/playScreen';
@@ -34,6 +37,8 @@ let closeScreen = (): void => {};
 let visit = 0;
 /** Aspecto elegido en el menú para cada juego. */
 const chosenArt = new Map<string, string>();
+/** Mecánicas cambiadas en cada juego: se conservan al volver al menú. */
+const chosenMechanics = new Map<string, MechanicsChange>();
 const artLoads = new Map<string, Promise<LoadedArt>>();
 
 /** Enseña lo que pide la URL: una partida o el menú. */
@@ -48,17 +53,22 @@ async function route(): Promise<void> {
   // Al medir se juega cualquiera: no es una partida de verdad.
   const free = params.free || new URLSearchParams(location.search).has('medir');
   const closed = def && level && campaignSteps(def, progress.of(def.id), free).find((step) => step.level === level && step.state === 'closed');
-  if (def && level && !closed) {
+  const choice = def && mechanicsChoice(def, CATALOG, params);
+  const broken = choice?.changed ? validateGame(def, [mechanicsCheck(CATALOG, choice.overrides)]).find((problem) => problem.level === 'error') : undefined;
+  if (def && choice) chosenMechanics.set(def.id, { on: choice.on, off: choice.off });
+  if (def && level && choice && !closed && !broken) {
     const { id, missing } = chooseArt(loaded.art[def.id] ?? [], params.art);
     chosenArt.set(def.id, id);
     const art = await artOf(def, id);
     if (current !== visit) return;
     const say = sayFor(art.pack);
     let notice: string | undefined;
+    if (choice.changed) notice = say('trial');
+    if (choice.unknown.length > 0) notice = say('missingMechanics', { ids: choice.unknown.join(', ') });
     if (missing) notice = say('missingLook', { look: params.art!, used: id });
     if (art.problems.some((problem) => problem.level === 'error')) notice = say('brokenLook', { look: id });
     applySkin(document.documentElement, art.pack);
-    return play(withTexts(def, art.pack), level.id, art, say, notice);
+    return play(withTexts(def, art.pack), level.id, art, say, { notice, overrides: choice.changed ? choice.overrides : undefined });
   }
 
   const packs = await packsLoaded();
@@ -69,7 +79,8 @@ async function route(): Promise<void> {
   if (closed) {
     const dressed = withTexts(def, packs.get(`${def.id}/${currentArt(def.id)}`) ?? SHAPES_PACK);
     notice = sayFor()('closedLevel', { level: dressed.levels.find(({ id }) => id === closed.after!.id)!.name });
-  } else if (params.game !== null) notice = sayFor()('missingGame');
+  } else if (broken) notice = sayFor()('brokenMechanics', { problem: `${broken.where}: ${broken.message}` });
+  else if (params.game !== null) notice = sayFor()('missingGame');
   const menu = createMenu(loaded, {
     title: config.name,
     sayFor,
@@ -78,6 +89,8 @@ async function route(): Promise<void> {
     artOf: currentArt,
     packOf: (gameId, art) => packs.get(`${gameId}/${art}`) ?? { ...SHAPES_PACK, name: sayFor()('shapes') },
     onArt: (gameId, art) => chosenArt.set(gameId, art),
+    mechanicsOf: (gameId) => chosenMechanics.get(gameId) ?? { on: [], off: [] },
+    onMechanics: (gameId, change) => chosenMechanics.set(gameId, change),
     beatenOf: (gameId) => progress.of(gameId),
     free: params.free,
     onPlay: goToLevel,
@@ -86,14 +99,15 @@ async function route(): Promise<void> {
   closeScreen = () => menu.remove();
 }
 
-/** Abre un nivel con el aspecto elegido para ese juego. */
+/** Abre un nivel con el aspecto y las mecánicas elegidos para ese juego. */
 function goToLevel(gameId: string, levelId: string): void {
   const packs = loaded.art[gameId] ?? [];
-  goTo(playUrl(gameId, levelId, packs.length > 0 ? currentArt(gameId) : undefined, parseParams(location.search).free));
+  goTo(playUrl(gameId, levelId, { art: packs.length > 0 ? currentArt(gameId) : undefined, free: parseParams(location.search).free, ...chosenMechanics.get(gameId) }));
 }
 
-/** Apunta la victoria y dice qué viene después. */
-function win(def: GameDefinition, levelId: string, say: Say): WinOffer {
+/** Apunta la victoria y dice qué viene después. Con las mecánicas cambiadas, una campaña no avanza. */
+function win(def: GameDefinition, levelId: string, say: Say, trial: boolean): WinOffer {
+  if (def.campaign && trial) return { text: say('trialWon') };
   if (def.campaign) progress.win(def.id, levelId);
   const { next, complete } = afterWin(def, progress.of(def.id), levelId);
   if (!next) return complete ? { text: say('campaignDone') } : {};
@@ -144,15 +158,15 @@ function goTo(url: string): void {
   void route();
 }
 
-function play(def: GameDefinition, levelId: string, art: LoadedArt, say: Say, notice?: string): void {
+function play(def: GameDefinition, levelId: string, art: LoadedArt, say: Say, { notice, overrides }: { notice: string | undefined; overrides: MechanicSettings | undefined }): void {
   const measuring = new URLSearchParams(location.search).has('medir');
-  const game = measuring ? heavyGame(def, levelId) : new Game(def, levelId, { say });
+  const game = measuring ? heavyGame(def, levelId) : new Game(def, levelId, { say, ...(overrides && { mechanics: overrides }) });
   const screen = new PlayScreen(app!, game, {
     art,
     say,
     notice,
     onRetry: () => void route(),
-    onWin: measuring ? undefined : () => win(def, levelId, say),
+    onWin: measuring ? undefined : () => win(def, levelId, say, overrides !== undefined),
     onMenu: () => goTo(location.pathname + (parseParams(location.search).free ? '?libre' : '')),
   });
   const measure = measuring ? startMeasure(game) : null;

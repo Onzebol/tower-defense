@@ -75,6 +75,15 @@ describe('validateArt: statuses', () => {
   });
 });
 
+describe('validateArt: textos de las mecánicas', () => {
+  it('nombre y descripción de cada una', () => {
+    const problems = (mechanics: unknown) => validateArt({ id: 'p', name: 'P', texts: { mechanics } }, game).map(({ level, where }) => [level, where]);
+    expect(problems({ selling: { name: 'Reciclar', description: 'Desmonta una torre.' } })).toEqual([]);
+    expect(problems('no')).toEqual([['error', 'texts.mechanics']]);
+    expect(problems({ selling: { name: 3 } })).toEqual([['error', 'texts.mechanics.selling.name']]);
+  });
+});
+
 describe('validateArt: efectos', () => {
   const problems = (part: object) => validateArt({ id: 'p', name: 'P', ...part }, game).map(({ level, where }) => [level, where]);
 
