@@ -68,3 +68,25 @@ describe('interact', () => {
     expect(send(confirming, { type: 'point', cell: [2, 0] })).toEqual({ state: confirming });
   });
 });
+
+describe('la torre elegida', () => {
+  const selected: Interaction = { mode: 'selected', tower: 7 };
+  const touch = (tower?: number): UserInput => ({ type: 'press', cell: [1, 0], pointer: 'touch', ...(tower !== undefined && { tower }) });
+
+  it('tocar una torre la elige; tocar otra la cambia, y tocar la misma o fuera la suelta', () => {
+    expect(send(IDLE, touch(7))).toEqual({ state: selected });
+    expect(send(selected, touch(8))).toEqual({ state: { mode: 'selected', tower: 8 } });
+    for (const input of [touch(7), touch(), press(null, 'mouse'), { type: 'cancel' } as const]) {
+      expect(send(selected, input)).toEqual({ state: IDLE });
+    }
+  });
+
+  it('elegir una de la barra la suelta, y mover el ratón no', () => {
+    expect(send(selected, { type: 'choose', towerId: 'arco' })).toEqual({ state: placing });
+    expect(send(selected, { type: 'point', cell: [2, 0] })).toEqual({ state: selected });
+  });
+
+  it('mientras se construye, tocar una torre no la elige', () => {
+    expect(send(placing, { ...touch(7), cell: [1, 1] } as UserInput)).toEqual({ state: placing, refused: 'path' });
+  });
+});

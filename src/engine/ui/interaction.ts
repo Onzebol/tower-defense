@@ -1,9 +1,11 @@
-import type { BuildCheck } from '../core/game';
+import type { BuildCheck, Tower } from '../core/game';
 import type { Cell } from '../core/types';
 
-/** Qué está haciendo el jugador con la construcción. */
+/** Qué está haciendo el jugador con las torres. */
 export type Interaction =
   | { mode: 'idle' }
+  /** Mira la ficha de una torre construida. */
+  | { mode: 'selected'; tower: Tower['id'] }
   /** Ha elegido torre. `cell` es la casilla bajo el ratón; con el dedo no hay. */
   | { mode: 'placing'; towerId: string; cell: Cell | null }
   /** Con el dedo: ha elegido casilla y falta confirmar. */
@@ -13,7 +15,8 @@ export type UserInput =
   | { type: 'choose'; towerId: string }
   /** El ratón se mueve sobre el mapa, o sale de él. */
   | { type: 'point'; cell: Cell | null }
-  | { type: 'press'; cell: Cell | null; pointer: 'mouse' | 'touch' }
+  /** `tower`: la torre que hay ahí. */
+  | { type: 'press'; cell: Cell | null; pointer: 'mouse' | 'touch'; tower?: Tower['id'] | undefined }
   | { type: 'confirm' }
   | { type: 'cancel' };
 
@@ -35,10 +38,14 @@ export function interact(
 ): Outcome {
   if (input.type === 'cancel') return { state: IDLE };
   if (input.type === 'choose') {
-    const same = state.mode !== 'idle' && state.towerId === input.towerId;
+    const same = (state.mode === 'placing' || state.mode === 'confirming') && state.towerId === input.towerId;
     return { state: same ? IDLE : { mode: 'placing', towerId: input.towerId, cell: null } };
   }
-  if (state.mode === 'idle') return { state };
+  if (state.mode === 'idle' || state.mode === 'selected') {
+    if (input.type !== 'press') return { state };
+    const same = state.mode === 'selected' && state.tower === input.tower;
+    return { state: input.tower === undefined || same ? IDLE : { mode: 'selected', tower: input.tower } };
+  }
 
   const { towerId } = state;
   if (input.type === 'point') {

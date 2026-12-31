@@ -17,3 +17,8 @@ export function button(className: string, onClick: () => void, text = ''): HTMLB
   created.addEventListener('click', onClick);
   return created;
 }
+
+/** Solo toca la página si cambia: se llama en cada fotograma. */
+export function setText(target: HTMLElement, text: string): void {
+  if (target.textContent !== text) target.textContent = text;
+}

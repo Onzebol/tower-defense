@@ -37,7 +37,7 @@ Las nueve mecánicas del hito 2. Son las que aparecen en casi cualquier tower de
 
 | id | Qué añade | Configuración | En «Almenas» | Issue |
 |---|---|---|---|---|
-| `upgrades` | Niveles de mejora de torre | — | Encendida | #17 |
+| `upgrades` | Niveles de mejora de torre: `towers.<id>.upgrades`, una lista en la que cada mejora lleva su `cost` y solo lo que cambia (`range`, `cooldown`, `attack`) | — | Encendida | #17 |
 | `selling` | Vender torres y recuperar parte del coste | `refund` | Encendida | #18 |
 | `targeting` | Elegir a quién dispara cada torre | `modes`, `default` | Apagada | #19 |
 | `areaDamage` | Daño en área | `edgeDamage` | Encendida | #20 |
