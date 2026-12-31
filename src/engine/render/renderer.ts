@@ -252,11 +252,7 @@ export class Renderer {
   private paintSprite(sprite: SpriteDef | undefined, fallback: Fallback, at: Point, turn: Omit<Placement, 'x' | 'y' | 'cell'> = {}): void {
     const { ctx, cell } = this;
     if (sprite?.shadow && this.painter.usable(sprite)) {
-      const radius = (sprite.size ?? 1) * 0.34 * cell;
-      ctx.beginPath();
-      ctx.ellipse(at.x, at.y, radius, radius * 0.4, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-      ctx.fill();
+      this.painter.drawShadow(ctx, at.x, at.y, (sprite.size ?? 1) * 0.34 * cell);
     }
     this.painter.draw(ctx, sprite, fallback, { x: at.x, y: at.y, cell, ...turn });
   }

@@ -372,10 +372,12 @@ export class Game {
   }
 
   private findTarget(tower: Tower): Enemy | null {
+    // Sin `Math.hypot`, que es lento: esto se hace por cada torre y cada enemigo.
+    const reach = tower.stats.range ** 2;
     const candidates = this.enemies.filter(
       (enemy) =>
         enemy.alive &&
-        Math.hypot(enemy.x - tower.x, enemy.y - tower.y) <= tower.stats.range &&
+        (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= reach &&
         this.hooks.apply('canTarget', true, tower, enemy),
     );
     const [first, ...rest] = candidates;

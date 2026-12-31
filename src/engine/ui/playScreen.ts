@@ -5,9 +5,11 @@ import type { LoadedArt } from '../render/art';
 import { Renderer } from '../render/renderer';
 import { colorFor, initial } from '../render/shapes';
 import { cellAt, toScreen } from '../render/view';
+import { ScreenAwake } from './awake';
 import { button, element } from './dom';
 import { buildBar, endScreen, refusalText, waveButton } from './hud';
 import { IDLE, interact, type Interaction, type UserInput } from './interaction';
+import { layoutFor, SIDES, type Layout } from './layout';
 import './playScreen.css';
 
 export interface PlayScreenOptions {
@@ -20,6 +22,8 @@ export interface PlayScreenOptions {
 
 const SPEEDS = [1, 2, 3] as const;
 const MESSAGE_MS = 2500;
+/** Vibración al perder una vida, en milisegundos. */
+const LEAK_BUZZ_MS = 80;
 /** Lado de la miniatura de una torre, en píxeles CSS. */
 const ICON_SIZE = 44;
 
@@ -49,6 +53,8 @@ export class PlayScreen {
 
   private readonly renderer: Renderer;
   private readonly observer: ResizeObserver;
+  private readonly awake = new ScreenAwake();
+  private layout: Layout | null = null;
   private readonly listeners = new AbortController();
   private interaction: Interaction = IDLE;
   private messageTimer = 0;
@@ -74,10 +80,21 @@ export class PlayScreen {
     this.root.append(this.topBar(), this.map, this.bottomBar());
     container.append(this.root);
 
-    this.observer = new ResizeObserver(() => this.resize());
+    this.root.style.setProperty('--left', `${SIDES.left}px`);
+    this.root.style.setProperty('--right', `${SIDES.right}px`);
+    // La disposición sale del hueco sin las zonas que tapa el móvil, y cambia el del mapa.
+    this.observer = new ResizeObserver((entries) => {
+      const own = entries.find(({ target }) => target === this.root);
+      if (own) this.arrange(layoutFor(own.contentRect.width, own.contentRect.height));
+      this.resize();
+    });
+    this.observer.observe(this.root);
     this.observer.observe(this.map);
     this.resize();
     this.listen();
+    // El iPhone no deja vibrar, y Safari no tiene ni la función.
+    const stopBuzz = game.hooks.on('enemyLeaked', () => navigator.vibrate?.(LEAK_BUZZ_MS));
+    this.listeners.signal.addEventListener('abort', stopBuzz);
     this.update();
     if (options.notice) this.say(options.notice);
   }
@@ -108,6 +125,10 @@ export class PlayScreen {
       towerButton.ariaPressed = String(id === chosen);
     }
 
+    // También en la cuenta atrás: la oleada va a salir sola.
+    const running = game.phase === 'wave' || game.countdown !== null;
+    this.awake.set(running && !game.finished && !this.paused && !document.hidden);
+
     this.placeConfirm();
     this.showEnd();
     this.renderer.render(this.placing());
@@ -115,6 +136,7 @@ export class PlayScreen {
 
   destroy(): void {
     this.listeners.abort();
+    this.awake.set(false);
     this.observer.disconnect();
     clearTimeout(this.messageTimer);
     this.root.remove();
@@ -210,6 +232,13 @@ export class PlayScreen {
 
   private nextSpeed(): void {
     this.speed = SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length]!;
+  }
+
+  private arrange(layout: Layout): void {
+    if (layout === this.layout) return;
+    if (this.layout) this.root.classList.remove(`play-${this.layout}`);
+    this.root.classList.add(`play-${layout}`);
+    this.layout = layout;
   }
 
   private resize(): void {

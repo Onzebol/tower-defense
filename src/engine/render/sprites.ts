@@ -72,7 +72,9 @@ export function bobOffset({ bob = 0 }: SpriteDef, distance: number): number {
 /** Pinta los dibujos de un paquete de arte, y su forma de reserva si falta alguno. */
 export class SpritePainter {
   /** Imágenes ya escaladas: reducir una grande o pintar un SVG en cada fotograma es caro. */
-  private readonly scaled = new Map<string, HTMLCanvasElement>();
+  private scaled = new WeakMap<Source, HTMLCanvasElement[]>();
+  /** Sombras ya pintadas, por su radio. */
+  private readonly shadows = new Map<number, HTMLCanvasElement>();
 
   constructor(
     private readonly art: LoadedArt,
@@ -81,7 +83,26 @@ export class SpritePainter {
 
   /** Olvida las imágenes escaladas. Conviene al cambiar el tamaño de casilla. */
   clear(): void {
-    this.scaled.clear();
+    this.scaled = new WeakMap();
+    this.shadows.clear();
+  }
+
+  /** Una sombra en el suelo. Copiarla cuesta mucho menos que pintar una elipse por enemigo. */
+  drawShadow(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number): void {
+    const width = Math.max(1, Math.round(radius * 2));
+    const height = Math.max(1, Math.round(radius * 0.8));
+    let canvas = this.shadows.get(width);
+    if (!canvas) {
+      canvas = this.createCanvas();
+      canvas.width = width;
+      canvas.height = height;
+      const own = contextOf(canvas);
+      own.ellipse(width / 2, height / 2, width / 2, height / 2, 0, 0, Math.PI * 2);
+      own.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      own.fill();
+      this.shadows.set(width, canvas);
+    }
+    ctx.drawImage(canvas, x - width / 2, y - height / 2);
   }
 
   draw(ctx: CanvasRenderingContext2D, sprite: SpriteDef | undefined, fallback: Fallback, at: Placement): void {
@@ -166,19 +187,22 @@ export class SpritePainter {
   raster(source: Source, width: number, height: number, step = 0, row = 0): HTMLCanvasElement | undefined {
     const image = this.imageOf(source);
     if (!image) return undefined;
-    const frame = frameOf(source, image.naturalWidth, image.naturalHeight, step, row);
     const pixelWidth = Math.max(1, Math.round(width));
     const pixelHeight = Math.max(1, Math.round(height));
-    const key = `${source.image}|${frame}|${pixelWidth}x${pixelHeight}`;
-    let canvas = this.scaled.get(key);
-    if (!canvas) {
+    // Se llama cientos de veces por fotograma: la búsqueda no crea nada.
+    let copies = this.scaled.get(source);
+    if (!copies) this.scaled.set(source, (copies = []));
+    const index = row * (source.frames ?? 1) + step;
+    let canvas = copies[index];
+    if (canvas?.width !== pixelWidth || canvas.height !== pixelHeight) {
+      const frame = frameOf(source, image.naturalWidth, image.naturalHeight, step, row);
       canvas = this.createCanvas();
       canvas.width = pixelWidth;
       canvas.height = pixelHeight;
       const ctx = contextOf(canvas);
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(image, ...frame, 0, 0, pixelWidth, pixelHeight);
-      this.scaled.set(key, canvas);
+      copies[index] = canvas;
     }
     return canvas;
   }

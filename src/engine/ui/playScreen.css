@@ -9,8 +9,11 @@
   position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
+  box-sizing: border-box;
   height: 100dvh;
-  background: #22301f;
+  /* Nada queda debajo de la muesca ni de la barra de gestos. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--panel);
   color: var(--text);
   font-family: system-ui, sans-serif;
   user-select: none;
@@ -239,83 +242,168 @@
   gap: 10px;
 }
 
-@media (max-width: 720px) {
-  .play-top {
-    gap: 6px;
-    padding: 4px 8px;
-  }
+/* Móvil de pie: barras arriba y abajo, apretadas. */
 
-  .play .play-top .play-button {
-    padding: 0 8px;
-  }
+.play-portrait .play-top {
+  gap: 6px;
+  padding: 4px 8px;
+}
 
-  .play-scores {
-    justify-content: space-between;
-    gap: 4px;
-    padding-right: 6px;
-  }
+.play-portrait .play-top .play-button {
+  padding: 0 8px;
+}
 
-  /* El nombre encima y el valor debajo: a lo ancho no caben. */
-  .play-score {
-    font-size: 12px;
-  }
+.play-portrait .play-scores {
+  justify-content: space-between;
+  gap: 4px;
+  padding-right: 6px;
+}
 
-  .play-score strong {
-    display: block;
-    font-size: 17px;
-  }
+/* El nombre encima y el valor debajo: a lo ancho no caben. */
+.play-portrait .play-score {
+  font-size: 12px;
+}
 
-  .play-bottom {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 8px;
-    padding: 6px 8px;
-  }
+.play-portrait .play-score strong {
+  display: block;
+  font-size: 17px;
+}
 
-  .play-wave {
-    grid-column: 1 / -1;
-    overflow: hidden;
-    font-size: 13px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+.play-portrait .play-bottom {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  padding: 6px 8px;
+}
 
-  .play-wave-title {
-    display: inline;
-  }
+.play-portrait .play-wave {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-  .play-wave-content:not(:empty)::before {
-    content: '· ';
-  }
+.play-portrait .play-wave-title {
+  display: inline;
+}
 
-  .play-launch {
-    grid-row: 2;
-    grid-column: 2;
-    align-self: stretch;
-  }
+.play-portrait .play-wave-content:not(:empty)::before {
+  content: '· ';
+}
 
-  .play-towers {
-    grid-row: 2;
-    grid-column: 1;
-    gap: 6px;
-    padding: 2px;
-  }
+.play-portrait .play-launch {
+  grid-row: 2;
+  grid-column: 2;
+  align-self: stretch;
+}
 
-  .play-tower {
-    flex: 0 0 64px;
-    grid-template-columns: 1fr;
-    justify-items: center;
-    gap: 2px;
-    padding: 6px 4px;
-  }
+.play-portrait .play-towers {
+  grid-row: 2;
+  grid-column: 1;
+  gap: 6px;
+  padding: 2px;
+}
 
-  .play-tower-icon {
-    grid-row: auto;
-    width: 34px;
-    height: 34px;
-  }
+.play-portrait .play-tower {
+  flex: 0 0 64px;
+  grid-template-columns: 1fr;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+}
 
-  /* El nombre lo dice la etiqueta del botón. */
-  .play-tower-name {
-    display: none;
-  }
+.play-portrait .play-tower-icon {
+  grid-row: auto;
+  width: 34px;
+  height: 34px;
+}
+
+/* El nombre lo dice la etiqueta del botón. */
+.play-portrait .play-tower-name {
+  display: none;
+}
+
+/* Móvil tumbado: barras a los lados del mapa. */
+
+.play-compact {
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: var(--left) minmax(0, 1fr) var(--right);
+}
+
+.play-compact .play-top,
+.play-compact .play-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-height: 0;
+  padding: 6px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.play-compact .play-scores {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.play-compact .play-score {
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.play-compact .play-score strong {
+  display: block;
+  font-size: 17px;
+}
+
+.play-compact .play-top .play-button,
+.play-compact .play-launch {
+  flex: none;
+  padding: 0 4px;
+}
+
+/* La oleada ya sale en los marcadores: aquí solo lo que trae. */
+.play-compact .play-wave-title {
+  display: none;
+}
+
+.play-compact .play-wave-content {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.play-compact .play-towers {
+  flex: 1;
+  flex-direction: column;
+  order: -1;
+  gap: 6px;
+  min-height: 50px;
+  overflow: hidden auto;
+  padding: 2px;
+}
+
+.play-compact .play-tower {
+  flex: none;
+  grid-template-columns: auto 1fr;
+  column-gap: 4px;
+  padding: 4px 6px;
+}
+
+.play-compact .play-tower-icon {
+  grid-row: auto;
+  width: 34px;
+  height: 34px;
+}
+
+.play-compact .play-tower-name {
+  display: none;
+}
+
+.play-compact .play-end-box {
+  padding: 16px 24px;
 }

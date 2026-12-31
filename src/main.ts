@@ -2,6 +2,8 @@ import { Game, STEP } from './engine/core/game';
 import type { GameDefinition } from './engine/core/types';
 import { fetchImage, loadArt, SHAPES_PACK, type LoadedArt } from './engine/render/art';
 import { chooseArt } from './engine/render/look';
+import { FrameMeter, heavyGame } from './engine/ui/benchmark';
+import { element } from './engine/ui/dom';
 import { fetchJson, loadGames } from './engine/ui/loadGames';
 import { StepLoop } from './engine/ui/loop';
 import { createMenu } from './engine/ui/menu';
@@ -82,17 +84,20 @@ function goTo(url: string): void {
 }
 
 function play(def: GameDefinition, levelId: string, art: LoadedArt, notice?: string): void {
-  const game = new Game(def, levelId);
+  const measuring = new URLSearchParams(location.search).has('medir');
+  const game = measuring ? heavyGame(def, levelId) : new Game(def, levelId);
   const screen = new PlayScreen(app!, game, {
     art,
     notice,
     onRetry: () => void route(),
     onMenu: () => goTo(location.pathname),
   });
+  const measure = measuring ? startMeasure(game) : null;
   const loop = new StepLoop();
   let last: number | null = null;
 
   const tick = (now: number): void => {
+    if (last !== null) measure?.frame(now - last);
     const steps = loop.steps((now - (last ?? now)) / 1000, screen);
     last = now;
     for (let i = 0; i < steps; i++) game.step(STEP);
@@ -110,7 +115,27 @@ function play(def: GameDefinition, levelId: string, art: LoadedArt, notice?: str
   closeScreen = () => {
     cancelAnimationFrame(frame);
     document.removeEventListener('visibilitychange', pauseIfHidden);
+    measure?.remove();
     screen.destroy();
+  };
+}
+
+/** Con `&medir` en la dirección: mide 10 s con todos los enemigos en el mapa y enseña el resultado. */
+function startMeasure(game: Game): { frame(ms: number): void; remove(): void } {
+  const meter = new FrameMeter();
+  const label = element('output', 'measure', 'Preparando la medición…');
+  app!.append(label);
+  let left = 10_000;
+  return {
+    frame(ms) {
+      // Los enemigos tardan unos segundos en salir.
+      if (game.time < 8 || left <= 0) return;
+      meter.add(ms);
+      left -= ms;
+      const result = meter.result()!;
+      label.textContent = left > 0 ? `Midiendo… ${Math.ceil(left / 1000)} s` : `${result.fps} fotogramas por segundo · los lentos, ${result.slow} ms`;
+    },
+    remove: () => label.remove(),
   };
 }
 
