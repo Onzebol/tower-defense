@@ -292,7 +292,7 @@ El juego es una aplicación web que debe jugarse igual de bien en un navegador d
 | Disposición | Marcadores arriba y construcción abajo. La ficha de torre es un panel lateral en pantallas anchas y una hoja inferior en las estrechas |
 | Gestos del navegador | Desactivados sobre el mapa: sin zoom ni desplazamiento accidentales |
 | Segundo plano | La partida se pausa sola cuando la pestaña o la app dejan de verse |
-| Instalación | Aplicación web instalable (PWA) que funciona sin conexión |
+| Instalación | Aplicación web instalable (PWA) que funciona sin conexión. Al compilar, `src/pwa/plugin.ts` genera `sw.js` con la huella de cada fichero: una versión nueva solo descarga lo que cambia. Se aplica desde el menú, cuando el jugador pulsa «Actualizar» |
 | Rendimiento | Resolución del lienzo limitada, imágenes ya escaladas en caché y sin crear objetos en cada fotograma |
 
 La trasposición es solo de la vista: el núcleo sigue trabajando con las casillas del `game.json`. El dibujo convierte casilla ↔ pantalla en un único sitio, y esa conversión se prueba.

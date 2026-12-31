@@ -1,14 +1,24 @@
 # tower-defense
 
-Motor de juegos tower defense configurable por datos. Un juego nuevo se crea con una carpeta: sus reglas (`game.json`), las mecánicas que activa y uno o varios paquetes de arte. El primer juego será **Almenas**, de castillos y caballeros.
+**▶ Jugar: <https://onzebol.github.io/tower-defense/>**
+
+Motor de juegos tower defense configurable por datos. Un juego nuevo se crea con una carpeta: sus reglas (`game.json`), las mecánicas que activa y uno o varios paquetes de arte. El primer juego es **Almenas**, de castillos y caballeros.
+
+[![Partida de «Almenas»](docs/img/torres-margen-escritorio.png)](https://onzebol.github.io/tower-defense/)
 
 ## Estado
 
-Ya se puede jugar a «Almenas», el primer juego, con formas en lugar de dibujos. El trabajo está repartido en [hitos](https://github.com/Onzebol/tower-defense/milestones) e [issues](https://github.com/Onzebol/tower-defense/issues).
+Ya se puede jugar a «Almenas», el primer juego, con sus cuatro niveles, tres torres y tres enemigos dibujados y animados. El trabajo está repartido en [hitos](https://github.com/Onzebol/tower-defense/milestones) e [issues](https://github.com/Onzebol/tower-defense/issues).
 
-## Dirección pública
+## Instalar y actualizar
 
-<https://onzebol.github.io/tower-defense/>. Se actualiza sola al fusionar en `main`, si pasan las comprobaciones.
+El juego está publicado en <https://onzebol.github.io/tower-defense/> y se puede instalar como una aplicación, en el móvil y en el ordenador. Instalado o no, después de la primera visita funciona sin conexión.
+
+- **Android, y Chrome o Edge en el ordenador**: botón «Instalar» del menú del juego.
+- **iPhone y iPad**: en Safari, Compartir → «Añadir a pantalla de inicio».
+- **Actualizar**: cuando hay una versión nueva, el menú enseña el botón «Actualizar». Nunca se cambia sola en mitad de una partida.
+
+La web se publica sola al fusionar en `main`, si pasan las comprobaciones.
 
 ## Desarrollo
 
@@ -41,6 +51,7 @@ Se puede pausar, ir a cámara lenta o avanzar paso a paso. Al guardar una imagen
 | `src/engine/core/` | Reglas y simulación, sin DOM |
 | `src/engine/render/` | Dibujo |
 | `src/engine/ui/` | Interfaz |
+| `src/pwa/` | Instalación, uso sin conexión y actualizaciones |
 | `src/visor/`, `visor.html` | Visor local de animaciones e imágenes |
 | `tests/` | Pruebas |
 | `public/games/` | Datos y arte de cada juego |

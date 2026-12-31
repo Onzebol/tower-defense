@@ -7,11 +7,14 @@ import { StepLoop } from './engine/ui/loop';
 import { createMenu } from './engine/ui/menu';
 import { parseParams, playUrl } from './engine/ui/params';
 import { PlayScreen } from './engine/ui/playScreen';
+import { createAppPanel } from './pwa/app';
 import './main.css';
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Falta el elemento #app en index.html.');
 
+// Antes de esperar a nada: el navegador puede ofrecer la instalación enseguida.
+const appPanel = createAppPanel();
 const loaded = await loadGames(fetchJson);
 let closeScreen = (): void => {};
 /** Cada visita a una dirección; si llega otra mientras se cargaba el arte, la primera se abandona. */
@@ -43,6 +46,7 @@ async function route(): Promise<void> {
   const notice = params.game === null ? undefined : 'Esa partida no existe. Elige una de estas:';
   const menu = createMenu(loaded, {
     ...(notice !== undefined && { notice }),
+    panel: appPanel,
     artOf: currentArt,
     onArt: (gameId, art) => chosenArt.set(gameId, art),
     onPlay: (gameId, levelId) => {

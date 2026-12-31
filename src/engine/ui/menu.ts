@@ -6,6 +6,8 @@ import './menu.css';
 export interface MenuOptions {
   /** Aviso que explica por qué se ha acabado aquí. */
   notice?: string;
+  /** Algo que enseñar encima de los juegos. */
+  panel?: HTMLElement;
   /** El aspecto elegido en un juego. */
   artOf(gameId: string): string;
   onArt(gameId: string, art: string): void;
@@ -13,7 +15,7 @@ export interface MenuOptions {
 }
 
 /** El menú para elegir juego y nivel, y los juegos que no se han podido cargar. */
-export function createMenu({ games, art, failures }: LoadedGames, { notice, artOf, onArt, onPlay }: MenuOptions): HTMLElement {
+export function createMenu({ games, art, failures }: LoadedGames, { notice, panel, artOf, onArt, onPlay }: MenuOptions): HTMLElement {
   const menu = element('div', 'menu');
   menu.append(element('h1', '', 'Tower Defense'));
   if (notice) {
@@ -21,6 +23,8 @@ export function createMenu({ games, art, failures }: LoadedGames, { notice, artO
     text.role = 'alert';
     menu.append(text);
   }
+
+  if (panel) menu.append(panel);
 
   for (const game of games) {
     const card = element('section', 'menu-game');
