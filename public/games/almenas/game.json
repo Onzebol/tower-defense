@@ -34,7 +34,7 @@
     }
   },
   "enemies": {
-    "peon": { "name": "Peón", "health": 35, "speed": 1.05, "reward": 5 },
+    "peon": { "name": "Lancero", "health": 35, "speed": 1.05, "reward": 5 },
     "jinete": { "name": "Jinete", "health": 45, "speed": 1.9, "reward": 5 },
     "caballero": { "name": "Caballero", "health": 260, "speed": 0.75, "reward": 11, "damage": 2 }
   },

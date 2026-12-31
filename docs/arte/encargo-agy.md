@@ -6,7 +6,7 @@ Este fichero contiene todo lo necesario. Lo lee y lo ejecuta `agy`, abierto en l
 
 ## Tu tarea
 
-Genera **nueve hojas de dibujos** con tu herramienta de generación de imágenes y guárdalas como PNG en `arte-original/almenas/`, en la raíz del repo. Crea la carpeta si no existe.
+Genera **once hojas de dibujos** con tu herramienta de generación de imágenes y guárdalas como PNG en `arte-original/almenas/`, en la raíz del repo. Crea la carpeta si no existe.
 
 | Fichero | Contenido | Cuadrícula | Fondo |
 |---|---|---|---|
@@ -16,6 +16,8 @@ Genera **nueve hojas de dibujos** con tu herramienta de generación de imágenes
 | `enemigos-frente.png` | Los mismos 3 enemigos andando, de frente | 3 filas × 4 columnas | Verde `#00FF00` |
 | `enemigos-espalda.png` | Los mismos 3 enemigos andando, de espaldas | 3 filas × 4 columnas | Verde `#00FF00` |
 | `ballesta-angulos.png` | La ballesta en 5 ángulos, con 3 fotogramas de disparo | 3 filas × 5 columnas | Verde `#00FF00` |
+| `torre-arqueros.png` | La torre de arqueros con la plataforma vacía | 1 dibujo | Verde `#00FF00` |
+| `arquero-angulos.png` | El arquero en 5 ángulos, con 3 fotogramas de disparo | 3 filas × 5 columnas | Verde `#00FF00` |
 | `enemigos.png` | 6 enemigos quietos | 2 filas × 3 columnas | Verde `#00FF00` |
 | `adornos.png` | 4 adornos del terreno | 2 filas × 2 columnas | Magenta `#FF00FF` |
 | `proyectiles.png` | 5 proyectiles y 3 iconos | 2 filas × 4 columnas | Verde `#00FF00` |
@@ -32,7 +34,7 @@ Genera **nueve hojas de dibujos** con tu herramienta de generación de imágenes
 
 ## Textos para el generador
 
-Cada petición es el texto de la hoja seguido del **estilo común**, con el color de fondo que indica la tabla en lugar de `BACKGROUND_COLOR`. Las hojas 7, 8 y 9 ya lo llevan todo: van sin el estilo común.
+Cada petición es el texto de la hoja seguido del **estilo común**, con el color de fondo que indica la tabla en lugar de `BACKGROUND_COLOR`. Las hojas 7 a 11 ya lo llevan todo: van sin el estilo común.
 
 ### Estilo común
 
@@ -182,6 +184,59 @@ It is exactly the same ballista in all 15 drawings, at the same scale. Only the 
 Art style: vibrant stylized cartoon art for a casual mobile strategy game, chunky proportions, bold clean shapes, smooth cel shading, consistent light from the top-left. It must read clearly at 64 pixels.
 
 Background: one perfectly uniform flat pure green #00FF00 across the whole image, also visible through the gaps between the string and the bow. No shadows, no ground, no glow, no motion lines, no text, no numbers, no grid lines. Every drawing is fully visible, with generous empty margin, and none of them touch. Aspect ratio 5:3 or the closest wide format.
+```
+
+### 10. `torre-arqueros.png` — fondo `green #00FF00`
+
+Con la torre de arqueros de `torres.png` a la izquierda y la plataforma vacía de `piezas.png` a la derecha, en una sola imagen de referencia.
+
+```
+Game asset: ONE medieval archer tower, a single drawing centered in the image.
+
+The attached image is the reference. On the left is the current archer tower; on the right, another tower of the same game with an open platform. Draw the tower on the left, redesigned with an open top like the one on the right.
+
+Keep from the left tower: tall round light grey stone body, small arched windows, wooden door, blue banner with gold trim, and the round grey stone base on the ground.
+
+Change the top: NO roof, NO wooden posts, NO bow, NO quiver. The top is a wide, open, round wooden floor, completely empty and flat, a little wider than the stone body, held by wooden brackets. Around it, a LOW stone battlement with blue caps: the front part must be low, so that a soldier standing in the center of the floor would be visible from the feet up. The whole floor is clearly visible from above.
+
+Same three-quarter top-down camera as the reference: seen from the front and from above, about 45 degrees. The tower is symmetrical and centered. It is a tall tower, clearly taller and slimmer than the one on the right.
+
+Art style: exactly as in the reference. Vibrant stylized cartoon art for a casual mobile strategy game, chunky proportions, bold clean shapes, smooth cel shading, thick dark outlines, consistent light from the top-left. It must read clearly at 64 pixels.
+
+Background: one perfectly uniform flat pure green #00FF00. No people, no weapons, no shadows on the background, no grass, no ground, no glow, no text. The tower is fully visible, with generous empty margin. Aspect ratio 1:1.
+```
+
+### 11. `arquero-angulos.png` — fondo `green #00FF00`
+
+Con dos referencias, en este orden: el lancero de frente, de perfil y de espaldas, y `ballesta-angulos.png`.
+
+```
+Game asset animation sprite sheet of ONE archer, seen from 5 different angles, in a clean grid of 3 rows by 5 columns, evenly spaced, 15 drawings in total.
+
+First attached image: the art style and body proportions to follow (big head, short chunky body, thick dark outlines). That soldier belongs to the enemy army. Do NOT copy his red tunic, helmet, spear or shield.
+Second attached image: the layout to follow. Use exactly the same grid, the same 5 angles and the same camera, but with the archer instead of the ballista.
+
+The archer belongs to the player's blue army: blue hood and blue tunic with gold trim, brown leather belt, gloves and boots, a quiver with white-feathered arrows on the back, and a big wooden longbow. Friendly, determined face. No helmet, no shield, no red.
+
+Columns, the direction the archer aims on screen:
+Column 1: straight up, away from the viewer; we see the archer's back and quiver.
+Column 2: diagonally up and to the right; seen from behind and from the side.
+Column 3: exactly to the right, side view.
+Column 4: diagonally down and to the right; face and chest partly visible.
+Column 5: straight down, toward the viewer; seen from the front.
+
+Rows, the shooting animation, with the same 5 angles in every row:
+Row 1, aiming: bow raised toward the target, string fully drawn, arrow in place.
+Row 2, just released: bow still raised, string straight, NO arrow on the bow, drawing hand open next to the face.
+Row 3, reloading: bow lowered a little, string straight, the other hand reaching back to take an arrow from the quiver.
+
+It is exactly the same archer in all 15 drawings, with the same size, colors and equipment. The archer stands still: both feet are planted, slightly apart, and stay in the same position within every cell in all rows and columns. Only the body angle changes between columns, and only the arms, bow and arrow change between rows.
+
+Camera: three-quarter top-down view, seen from the front and from above, about 45 degrees. The camera never moves; only the archer turns.
+
+It must read clearly at 48 pixels: big head, big bow, thick bow string, few small details.
+
+Background: one perfectly uniform flat pure green #00FF00 across the whole image, also visible between the bow and the string. No green on the archer. No shadows, no ground, no platform, no glow, no motion lines, no text, no numbers, no grid lines. Every drawing is fully visible, with generous empty margin, and none of them touch. Aspect ratio 5:3 or the closest wide format.
 ```
 
 ## Revisa cada hoja antes de darla por buena

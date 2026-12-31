@@ -8,13 +8,15 @@
 | `enemigos-frente.png` | Gemini, en la web | 2026-12-31 | El de `enemigos-frente.png`, en el mismo encargo, con `enemigos-andar.png` de referencia |
 | `enemigos-espalda.png` | Gemini, en la web | 2026-12-31 | El de `enemigos-espalda.png`, en el mismo encargo, con `enemigos-andar.png` de referencia |
 | `ballesta-angulos.png` | Gemini, en la web | 2026-12-31 | El de `ballesta-angulos.png`, en el mismo encargo, con la fila de arriba de `piezas.png` de referencia |
+| `torre-arqueros.png` | Gemini, en la web | 2026-12-31 | El de `torre-arqueros.png`, en el mismo encargo, con la torre de arqueros de `torres.png` y la plataforma de `piezas.png` de referencia |
+| `arquero-angulos.png` | Gemini, en la web | 2026-12-31 | El de `arquero-angulos.png`, en el mismo encargo, con el lancero y `ballesta-angulos.png` de referencia. El ángulo arriba-derecha sale casi de lado |
 
 Los dibujos sueltos salen de estas hojas con [`scripts/preparar-imagenes.mjs`](../../scripts/README.md):
 
 ```sh
 node scripts/preparar-imagenes.mjs arte-original/almenas/torres.png \
   --salida public/games/almenas/art/dibujos --interior \
-  --nombres arqueros,-,mago,-,-,castillo
+  --nombres -,-,mago,-,-,castillo
 node scripts/preparar-imagenes.mjs arte-original/almenas/piezas.png \
   --salida public/games/almenas/art/dibujos --interior \
   --nombres ballesta,-,-,-
@@ -30,6 +32,11 @@ node scripts/preparar-imagenes.mjs arte-original/almenas/enemigos-frente.png \
 node scripts/preparar-imagenes.mjs arte-original/almenas/enemigos-espalda.png \
   --salida public/games/almenas/art/dibujos --interior \
   --nombres peon-espalda,peon-espalda,peon-espalda,peon-espalda,jinete-espalda,jinete-espalda,jinete-espalda,jinete-espalda,caballero-espalda,caballero-espalda,caballero-espalda,caballero-espalda
+node scripts/preparar-imagenes.mjs arte-original/almenas/torre-arqueros.png \
+  --salida public/games/almenas/art/dibujos --interior --nombres arqueros
+node scripts/preparar-imagenes.mjs arte-original/almenas/arquero-angulos.png \
+  --salida public/games/almenas/art/dibujos --interior --angulos 5 \
+  --nombres arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero
 ```
 
 La bombarda, con su cañón suelto, y la escarcha también están en las hojas, pero no se recortan hasta que el juego tenga esas torres.

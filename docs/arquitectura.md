@@ -71,7 +71,7 @@ Unidades: las distancias van en **casillas** y los tiempos en **segundos**. Así
   },
 
   "enemies": {
-    "peon": { "name": "Peón", "health": 34, "speed": 1.05, "reward": 6 }
+    "peon": { "name": "Lancero", "health": 34, "speed": 1.05, "reward": 6 }
   },
 
   "levels": [{
