@@ -7,8 +7,8 @@
   min-height: 100dvh;
   margin: 0 auto;
   padding: calc(40px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-  color: #f4f6fa;
-  font-family: system-ui, sans-serif;
+  color: var(--text);
+  font-family: var(--font);
   line-height: 1.45;
 }
 
@@ -23,13 +23,16 @@
   display: grid;
   gap: 12px;
   padding: 20px;
-  border: 2px solid #4a566b;
-  border-radius: 14px;
-  background: #232a36;
+  border: 2px solid var(--border);
+  border-radius: calc(var(--radius) * 1.4);
+  background: var(--panel);
+  /* Cada juego puede llevar su estilo. */
+  color: var(--text);
+  font-family: var(--font);
 }
 
 .menu-game p {
-  color: #c3ccda;
+  color: var(--soft);
 }
 
 .menu-level {
@@ -37,9 +40,9 @@
   gap: 2px;
   min-height: 44px;
   padding: 12px 16px;
-  border: 2px solid #c9952a;
-  border-radius: 10px;
-  background: #6b4a10;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-fill);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -48,11 +51,11 @@
 }
 
 .menu-level:hover {
-  background: #7d5714;
+  background: var(--accent-hover);
 }
 
 .menu-level:focus-visible {
-  outline: 3px solid #ffd84a;
+  outline: 3px solid var(--highlight);
   outline-offset: 2px;
 }
 
@@ -62,12 +65,12 @@
 
 .menu-notice {
   padding: 12px 16px;
-  border-radius: 10px;
-  background: #5a2a26;
+  border-radius: var(--radius);
+  background: var(--danger-fill);
 }
 
 .menu-failure {
-  border-color: #b0493f;
+  border-color: var(--danger);
 }
 
 .menu-failure ul {
@@ -86,7 +89,7 @@
 
 .menu-art legend {
   margin-bottom: 6px;
-  color: #c3ccda;
+  color: var(--soft);
 }
 
 .menu-art label {
@@ -96,17 +99,17 @@
   min-height: 44px;
   padding: 0 14px;
   box-sizing: border-box;
-  border: 2px solid #4a566b;
-  border-radius: 10px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
 .menu-art label:has(:checked) {
-  border-color: #c9952a;
+  border-color: var(--accent);
 }
 
 .menu-art label:has(:focus-visible) {
-  outline: 3px solid #ffd84a;
+  outline: 3px solid var(--highlight);
   outline-offset: 2px;
 }
 
@@ -114,5 +117,5 @@
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: #ffd84a;
+  accent-color: var(--highlight);
 }

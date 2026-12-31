@@ -1,4 +1,5 @@
 import type { GameDefinition } from '../core/types';
+import { isHex } from './colors';
 import { Checker, isObject, type JsonObject, type Problem } from '../core/validate';
 
 /**
@@ -156,10 +157,19 @@ export interface PathArt {
   span?: number;
 }
 
+export interface IconDef {
+  image: string;
+  frame?: Frame;
+}
+
 export interface UiArt {
   font?: string;
-  /** `panel`, `text`, `accent`, `good`, `danger`, `border`. */
+  /** Un fichero de letra del paquete. Se usa con `font` de reserva. */
+  fontFile?: string;
+  /** `panel`, `text`, `accent`, `highlight`, `good`, `danger`, `border`, en hexadecimal. Los demás tonos salen de estos. */
   colors?: Record<string, string>;
+  /** Dibujos de los marcadores, en lugar de su nombre. */
+  icons?: { lives?: IconDef; money?: IconDef; wave?: IconDef };
   /** Radio de las esquinas, en píxeles. */
   radius?: number;
 }
@@ -169,6 +179,7 @@ export interface ArtTexts {
   description?: string;
   towers?: Record<string, { name?: string; description?: string }>;
   enemies?: Record<string, { name?: string; description?: string }>;
+  levels?: Record<string, { name?: string; description?: string }>;
 }
 
 export interface LoadedArt<Image = HTMLImageElement> {
@@ -181,28 +192,30 @@ export interface LoadedArt<Image = HTMLImageElement> {
 /** El aspecto integrado: no define nada, así que todo se pinta con formas. */
 export const SHAPES_PACK: ArtPack = { id: 'formas', name: 'Formas' };
 
-/**
- * Carga un paquete y sus imágenes. Nunca falla: si el paquete no sirve devuelve
- * el de formas, y si falta una imagen ese dibujo cae a su forma. `problems`
- * cuenta lo que ha pasado.
- */
+/** Lee y comprueba un paquete, sin sus imágenes. Nunca falla: si no sirve devuelve el de formas. */
+export async function loadPack(
+  folder: string,
+  game: GameDefinition,
+  readJson: (url: string) => Promise<unknown>,
+): Promise<{ pack: ArtPack; problems: Problem[] }> {
+  let input: unknown;
+  try {
+    input = await readJson(`${folder}/art.json`);
+  } catch (error) {
+    return { pack: SHAPES_PACK, problems: [{ level: 'error', where: 'art.json', message: `no se ha podido cargar (${reason(error)}).` }] };
+  }
+  const problems = validateArt(input, game);
+  return { pack: problems.some(({ level }) => level === 'error') ? SHAPES_PACK : (input as ArtPack), problems };
+}
+
+/** Lo mismo, con sus imágenes. Si falta una, ese dibujo cae a su forma. `problems` cuenta lo que ha pasado. */
 export async function loadArt<Image = HTMLImageElement>(
   folder: string,
   game: GameDefinition,
   readJson: (url: string) => Promise<unknown>,
   readImage: (url: string) => Promise<Image>,
 ): Promise<LoadedArt<Image>> {
-  let input: unknown;
-  try {
-    input = await readJson(`${folder}/art.json`);
-  } catch (error) {
-    const problem: Problem = { level: 'error', where: 'art.json', message: `no se ha podido cargar (${reason(error)}).` };
-    return { pack: SHAPES_PACK, images: new Map(), problems: [problem] };
-  }
-  const problems = validateArt(input, game);
-  if (problems.some(({ level }) => level === 'error')) return { pack: SHAPES_PACK, images: new Map(), problems };
-
-  const pack = input as ArtPack;
+  const { pack, problems } = await loadPack(folder, game, readJson);
   const images = new Map<string, Image>();
   await Promise.all(
     [...imageFiles(pack)].map(async (file) => {
@@ -241,6 +254,9 @@ export function imageFiles(pack: ArtPack): Set<string> {
   return files;
 }
 
+/** Todos los ficheros que nombra un paquete. */
+export const packFiles = (pack: ArtPack): Set<string> => new Set([...imageFiles(pack), ...(pack.ui?.fontFile === undefined ? [] : [pack.ui.fontFile])]);
+
 /** Comprueba un `art.json` contra su juego. Nunca lanza por la forma de los datos. */
 export function validateArt(input: unknown, game: GameDefinition): Problem[] {
   const check = new Checker();
@@ -257,6 +273,7 @@ export function validateArt(input: unknown, game: GameDefinition): Problem[] {
     terrain: ['*', 'ground', ...legend.map(({ terrain }) => terrain)],
     towers: Object.keys(game.towers),
     enemies: Object.keys(game.enemies),
+    levels: game.levels.map(({ id }) => id),
     projectiles: ['*', ...Object.values(game.towers).map(({ attack }) => attack.projectile)],
     props: legend.map(({ prop }) => prop),
   };
@@ -396,16 +413,34 @@ function checkPath(value: unknown, check: Checker): void {
   checkCorners(value, 'path', CORNERS.filter((name) => name !== 'wavy'), check);
 }
 
+const UI_COLORS = ['panel', 'text', 'accent', 'highlight', 'good', 'danger', 'border'];
+const ICONS = ['lives', 'money', 'wave'];
+
 function checkUi(ui: unknown, check: Checker): void {
   if (ui === undefined || !check.object(ui, 'ui')) return;
-  checkTexts(ui, ['font'], 'ui', check);
+  checkTexts(ui, ['font', 'fontFile'], 'ui', check);
   check.number(ui, 'radius', 'ui', { min: 0, optional: true });
   if (ui.colors !== undefined && check.object(ui.colors, 'ui.colors')) {
     checkTexts(ui.colors, Object.keys(ui.colors), 'ui.colors', check);
+    for (const [key, color] of Object.entries(ui.colors)) {
+      if (!UI_COLORS.includes(key)) check.note(`ui.colors.${key}`, `no se usa: los colores son ${UI_COLORS.join(', ')}.`);
+      else if (typeof color === 'string' && !isHex(color)) check.note(`ui.colors.${key}`, 'no es un color como `#1a2b3c`: se usa el de siempre.');
+    }
+  }
+  if (ui.icons !== undefined && check.object(ui.icons, 'ui.icons')) {
+    for (const [key, icon] of Object.entries(ui.icons)) {
+      const where = `ui.icons.${key}`;
+      if (!ICONS.includes(key)) check.note(where, `no se usa: los iconos son ${ICONS.join(', ')}.`);
+      else if (check.object(icon, where)) {
+        if (icon.image === undefined) check.error(where, 'debe tener `image`.');
+        checkTexts(icon, ['image'], where, check);
+        checkFrame(icon, where, check);
+      }
+    }
   }
 }
 
-function checkArtTexts(texts: unknown, known: { towers: string[]; enemies: string[] }, check: Checker): void {
+function checkArtTexts(texts: unknown, known: { towers: string[]; enemies: string[]; levels: string[] }, check: Checker): void {
   if (texts === undefined || !check.object(texts, 'texts')) return;
   const keys = ['name', 'description'];
   checkTexts(texts, keys, 'texts', check);
@@ -414,6 +449,7 @@ function checkArtTexts(texts: unknown, known: { towers: string[]; enemies: strin
   };
   checkGroup(texts, 'towers', known.towers, check, part, 'texts.towers');
   checkGroup(texts, 'enemies', known.enemies, check, part, 'texts.enemies');
+  checkGroup(texts, 'levels', known.levels, check, part, 'texts.levels');
 }
 
 /** Campos de texto opcionales. */

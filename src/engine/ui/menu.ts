@@ -1,6 +1,10 @@
+import type { ArtPack } from '../render/art';
 import { artChoices } from '../render/look';
+import type { GameDefinition } from '../core/types';
 import { button, element } from './dom';
 import type { LoadedGames } from './loadGames';
+import { applySkin } from './skin';
+import { withTexts } from './texts';
 import './menu.css';
 
 export interface MenuOptions {
@@ -10,12 +14,14 @@ export interface MenuOptions {
   panel?: HTMLElement;
   /** El aspecto elegido en un juego. */
   artOf(gameId: string): string;
+  /** Un aspecto de un juego: para su nombre y para vestir el menú. */
+  packOf(gameId: string, art: string): ArtPack;
   onArt(gameId: string, art: string): void;
   onPlay(gameId: string, levelId: string): void;
 }
 
 /** El menú para elegir juego y nivel, y los juegos que no se han podido cargar. */
-export function createMenu({ games, art, failures }: LoadedGames, { notice, panel, artOf, onArt, onPlay }: MenuOptions): HTMLElement {
+export function createMenu({ games, art, failures }: LoadedGames, { notice, panel, artOf, packOf, onArt, onPlay }: MenuOptions): HTMLElement {
   const menu = element('div', 'menu');
   menu.append(element('h1', '', 'Tower Defense'));
   if (notice) {
@@ -26,9 +32,13 @@ export function createMenu({ games, art, failures }: LoadedGames, { notice, pane
 
   if (panel) menu.append(panel);
 
-  for (const game of games) {
-    const card = element('section', 'menu-game');
-    card.append(element('h2', '', game.name));
+  /** Con un solo juego, su estilo viste la página entera. */
+  const skinTarget = (card: HTMLElement): HTMLElement => (games.length === 1 ? document.documentElement : card);
+  const fill = (card: HTMLElement, def: GameDefinition): void => {
+    const pack = packOf(def.id, artOf(def.id));
+    const game = withTexts(def, pack);
+    applySkin(skinTarget(card), pack);
+    card.replaceChildren(element('h2', '', game.name));
     if (game.description) card.append(element('p', '', game.description));
     for (const level of game.levels) {
       const play = button('menu-level', () => onPlay(game.id, level.id));
@@ -38,7 +48,19 @@ export function createMenu({ games, art, failures }: LoadedGames, { notice, pane
       card.append(play);
     }
     const packs = art[game.id] ?? [];
-    if (packs.length > 0) card.append(artPicker(game.id, packs, artOf(game.id), (chosen) => onArt(game.id, chosen)));
+    if (packs.length > 0) {
+      const choices = artChoices(packs).map((id) => ({ id, name: packOf(def.id, id).name }));
+      const picker = artPicker(def.id, choices, artOf(def.id), (chosen) => {
+        onArt(def.id, chosen);
+        fill(card, def);
+        card.querySelector<HTMLInputElement>('.menu-art :checked')?.focus();
+      });
+      card.append(picker);
+    }
+  };
+  for (const def of games) {
+    const card = element('section', 'menu-game');
+    fill(card, def);
     menu.append(card);
   }
 
@@ -52,16 +74,16 @@ export function createMenu({ games, art, failures }: LoadedGames, { notice, pane
   return menu;
 }
 
-function artPicker(gameId: string, packs: string[], current: string, onChange: (art: string) => void): HTMLElement {
+function artPicker(gameId: string, choices: { id: string; name: string }[], current: string, onChange: (art: string) => void): HTMLElement {
   const picker = element('fieldset', 'menu-art');
   picker.append(element('legend', '', 'Aspecto'));
-  for (const id of artChoices(packs)) {
+  for (const { id, name } of choices) {
     const option = element('input');
     option.type = 'radio';
     option.name = `aspecto-${gameId}`;
     option.checked = id === current;
     option.addEventListener('change', () => onChange(id));
-    const label = element('label', '', id.charAt(0).toUpperCase() + id.slice(1));
+    const label = element('label', '', name);
     label.prepend(option);
     picker.append(label);
   }
