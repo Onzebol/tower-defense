@@ -233,8 +233,8 @@ Solo `id` y `name` son obligatorios. Las medidas van en casillas y los colores s
 |---|---|
 | `credits` | Autoría y licencia de las imágenes |
 | `background` | Color de fuera del mapa |
-| `terrain.<id>` | Terreno de la leyenda: `color`, `colors` (damero de dos) o `image`, con `frame` opcional. `*` vale para los no listados |
-| `path` | `color`, `edge` (borde), `width` (hasta 1) e `image` con `frame` (textura) |
+| `terrain.<id>` | Terreno de la leyenda: `color`, `colors` (damero de dos) o `image`, con `frame` opcional; `span` es cuántas casillas de lado cubre la imagen antes de repetirse. Donde se junta con el terreno de debajo: `shore` y `edge` (colores de la orilla y de la línea que la remata), `shoreWidth`, `edgeWidth` y `corners`: `square`, `bevel`, `round` o `wavy` (irregular). En lugar de todo eso, `border` con `image` (y `frame`) usa un borde dibujado. `*` vale para los no listados |
+| `path` | `color`, `edge` (borde), `edgeWidth`, `width` (hasta 1), `corners` (`square`, `bevel` o `round`) e `image` con `frame` y `span` (textura) |
 | `towers.<id>` | Un dibujo, y además `muzzle` (la boca del arma, de donde salen los proyectiles: `height` sobre el suelo y `reach` hacia donde apunta, en casillas), `turret` (pieza que apunta al objetivo y, mientras no lo hay, al próximo enemigo que va a llegar a tiro) y `levels` (un dibujo por nivel de mejora; el primero es sin mejoras) |
 | `enemies.<id>` | Un dibujo, de perfil, y además `up` (de espaldas, al subir por la pantalla) y `down` (de frente, al bajar). Son dibujos completos: no heredan nada del de perfil, que se usa si falta alguno |
 | `props.<id>` | Un dibujo por adorno de la leyenda |
@@ -262,6 +262,8 @@ Cada **dibujo** lleva `image` o `shape`:
 | `shadow` | `false` | Sombra en el suelo |
 | `over` | — | Segundo dibujo encima, con la misma colocación |
 | `shape`, `color` | — | Forma sin imagen: `circle`, `square`, `diamond`, `triangle` o `hexagon` |
+
+**Bordes dibujados.** La imagen de `border` es un marco de 3×3 casillas con el hueco en la del centro, y solo lleva el borde: el relleno lo pone la textura. De sus lados y esquinas salen todas las uniones, así que cada superficie necesita una sola imagen, valga lo que valga el terreno de debajo. Se prepara con `scripts/preparar-bordes.mjs` a partir de una hoja sobre magenta. Vale también para `path`; el camino pasa a ocupar la casilla entera.
 
 **Dónde va.** El paquete `dibujos` de «Almenas» está en `public/games/almenas/art/dibujos/`, y `public/games/index.json` lo nombra: `{ "id": "almenas", "art": ["dibujos"] }`. El primero de la lista es el que se usa si no se elige otro. El jugador lo cambia en el menú o con la dirección: `?game=almenas&level=la-aldea&art=dibujos`. Las formas siempre se pueden elegir, con `art=formas`.
 

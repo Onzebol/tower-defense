@@ -78,7 +78,16 @@ export interface LevelDef {
   startingLives?: number;
 }
 
+export const MAP_VIEWS = ['rectangular', 'isometrica'] as const;
+export type MapView = (typeof MAP_VIEWS)[number];
+
 export interface MapDef {
+  /**
+   * `rectangular` (por defecto): casillas cuadradas. `isometrica`: casillas en
+   * rombo que llenan un rectángulo, con las filas impares desplazadas media
+   * casilla y una casilla más cortas. Las casillas se nombran como se ven.
+   */
+  view?: MapView;
   cols: number;
   rows: number;
   /**
@@ -89,7 +98,8 @@ export interface MapDef {
   layout?: string[];
   legend?: Record<string, TerrainDef>;
   /**
-   * Caminos por nombre: casillas unidas por tramos horizontales o verticales.
+   * Caminos por nombre: casillas unidas por tramos horizontales o verticales,
+   * o por diagonales de rombos en un mapa isométrico.
    * Pueden empezar fuera del mapa; la última casilla es la meta.
    */
   paths: Record<string, Cell[]>;

@@ -16,6 +16,11 @@
 | `bombarda-angulos.png` | Gemini, en la web | 2026-12-31 | El de `bombarda-angulos.png`, en el mismo encargo, con la plataforma de `piezas.png` y la bombarda de `torres.png` de referencia |
 | `explosion.png` | Gemini, en la web | 2026-12-31 | El de `explosion.png`, en el mismo encargo, sin referencia |
 | `adornos.png` | Gemini, en la web | 2026-12-31 | El de `adornos.png`, en el mismo encargo, con la torre de arqueros de referencia |
+| `suelo-hierba.png` | Gemini, en la web | 2026-12-31 | El de `suelo-hierba.png`, en el mismo encargo |
+| `suelo-camino.png` | Gemini, en la web | 2026-12-31 | El de `suelo-camino.png`, en el mismo encargo |
+| `suelo-empedrado.png` | Gemini, en la web | 2026-12-31 | El de `suelo-empedrado.png`, en el mismo encargo |
+| `suelo-agua.png` | Gemini, en la web | 2026-12-31 | El de `suelo-agua.png`, en el mismo encargo |
+| `suelo-bordes.png` | Gemini, en la web | 2026-12-31 | El de `suelo-bordes.png`, en el mismo encargo, con las texturas del camino, el empedrado y el agua de referencia |
 
 Los dibujos sueltos salen de estas hojas con [`scripts/preparar-imagenes.mjs`](../../scripts/README.md):
 
@@ -65,3 +70,5 @@ node scripts/preparar-imagenes.mjs arte-original/almenas/explosion.png \
 La explosión es la hoja entera sin fondo: sus cuatro fotogramas ya vienen centrados en celdas iguales.
 
 La escarcha, el cañón visto desde arriba, el hielo y los iconos (moneda, corazón y estandarte) también están en las hojas, pero no se recortan hasta que el juego los use.
+
+Las texturas del suelo solo se pasan a WebP (calidad 85), y los bordes salen de su hoja con `scripts/preparar-bordes.mjs`; la orden está en [`scripts/README.md`](../../scripts/README.md).

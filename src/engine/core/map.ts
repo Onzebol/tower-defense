@@ -1,3 +1,4 @@
+import { gridSize, isInside, toGrid, type Frame } from './isometric';
 import type { Cell, MapDef, TerrainDef } from './types';
 
 /** Punto del mapa, en casillas. El centro de la casilla (0, 0) es (0.5, 0.5). */
@@ -38,22 +39,31 @@ const GROUND: TerrainDef = { terrain: 'ground' };
 export class GameMap {
   readonly cols: number;
   readonly rows: number;
+  /** El rectángulo de un mapa isométrico. Sus casillas son solo una parte de la cuadrícula. */
+  readonly frame: Frame | null;
   readonly paths: ReadonlyMap<string, PathData>;
   /** El primero de los datos: por donde entran los grupos que no dicen cuál. */
   readonly defaultPath: PathData;
-  private readonly cells: CellInfo[] = [];
+  private readonly cells: (CellInfo | undefined)[];
 
   constructor(def: MapDef) {
-    this.cols = def.cols;
-    this.rows = def.rows;
+    const frame = def.view === 'isometrica' ? { across: def.cols, down: def.rows } : null;
+    const place = (cell: Cell): Cell => (frame ? toGrid(frame.across, cell) : cell);
+    this.frame = frame;
+    this.cols = frame ? gridSize(frame) : def.cols;
+    this.rows = frame ? this.cols : def.rows;
+    this.cells = Array<undefined>(this.cols * this.rows).fill(undefined);
     for (let row = 0; row < def.rows; row++) {
       for (let col = 0; col < def.cols; col++) {
+        const [x, y] = place([col, row]);
+        if (frame && !isInside(frame, [x, y])) continue;
         const { terrain, prop, buildable = prop === undefined } = def.legend?.[def.layout?.[row]?.[col] ?? '.'] ?? GROUND;
-        this.cells.push({ terrain, buildable, path: false, ...(prop !== undefined && { prop }) });
+        this.cells[y * this.cols + x] = { terrain, buildable, path: false, ...(prop !== undefined && { prop }) };
       }
     }
 
-    const paths = Object.entries(def.paths).map(([id, corners]) => {
+    const paths = Object.entries(def.paths).map(([id, written]) => {
+      const corners = written.map(place);
       this.markPath(corners);
       return buildPath(id, corners);
     });

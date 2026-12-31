@@ -360,6 +360,89 @@ Art style: vibrant stylized cartoon art for a casual mobile strategy game, thick
 Background: one perfectly uniform flat pure green #00FF00 across the whole image. No transparency, no blur, no glow, no halo, no thin sparks, no cannonball, no ground, no shadows, no text, no numbers, no grid lines. Every frame is fully visible, with generous empty margin, and none of them touch. Aspect ratio 4:1 or the closest wide format.
 ```
 
+### 16. `suelo-hierba.png` — textura sin costura, sin fondo
+
+```
+Seamless tileable game texture of short grass, seen exactly from directly above, perfectly flat, like a carpet. It fills the whole image edge to edge.
+
+Soft patches of two or three close shades of fresh medium green, with a few small simple grass tufts and very few tiny clover leaves, evenly scattered. No area stands out from the rest, so the repetition is not noticeable.
+
+Low contrast and calm: colorful game characters and towers will stand on top and must be easy to see.
+
+Art style: vibrant stylized cartoon art for a casual mobile strategy game, hand-painted look, bold clean simple shapes, smooth cel shading, no outlines.
+
+The left edge continues perfectly into the right edge, and the top edge into the bottom edge. Even flat lighting. No perspective, no horizon, no shadows, no light gradient, no vignette, no border, no path, no flowers, no rocks, no trees, no tiles, no grid lines, no text. Square image, aspect ratio 1:1.
+```
+
+### 17. `suelo-camino.png` — textura sin costura, sin fondo
+
+```
+Seamless tileable game texture of a packed dirt road surface, seen exactly from directly above, perfectly flat. It fills the whole image edge to edge with dirt: do NOT draw a road with sides, only its surface.
+
+Warm light sandy brown, with soft patches of two or three close shades, a few small flat pebbles and a few short subtle cracks, evenly scattered. No wheel tracks and no direction, because the road turns corners. No area stands out from the rest, so the repetition is not noticeable.
+
+Low contrast and calm: colorful game characters will walk on top and must be easy to see.
+
+Art style: vibrant stylized cartoon art for a casual mobile strategy game, hand-painted look, bold clean simple shapes, smooth cel shading, no thick outlines.
+
+The left edge continues perfectly into the right edge, and the top edge into the bottom edge. Even flat lighting. No perspective, no horizon, no shadows, no light gradient, no vignette, no border, no grass, no footprints, no big rocks, no tiles, no grid lines, no text. Square image, aspect ratio 1:1.
+```
+
+### 18. `suelo-empedrado.png` — textura sin costura, sin fondo
+
+```
+Seamless tileable game texture of old medieval cobblestone paving, seen exactly from directly above, perfectly flat. It fills the whole image edge to edge.
+
+Rounded irregular light grey stones of similar size, packed closely, with thin slightly darker joints and a few small tufts of moss, evenly scattered. No rows, no pattern and no direction. No area stands out from the rest, so the repetition is not noticeable.
+
+Low contrast and calm: colorful game characters and towers will stand on top and must be easy to see.
+
+Art style: vibrant stylized cartoon art for a casual mobile strategy game, hand-painted look, bold clean simple shapes, smooth cel shading, no thick outlines.
+
+The left edge continues perfectly into the right edge, and the top edge into the bottom edge. Even flat lighting. No perspective, no horizon, no shadows, no light gradient, no vignette, no border, no grid lines, no text. Square image, aspect ratio 1:1.
+```
+
+### 19. `suelo-agua.png` — textura sin costura, sin fondo
+
+```
+Seamless tileable game texture of calm shallow river water, seen exactly from directly above, perfectly flat. It fills the whole image edge to edge with water: no shore and no banks.
+
+Clear medium blue with soft patches of two or three close shades and a few short curved lighter ripple lines, evenly scattered. No waves, no foam and no direction. No area stands out from the rest, so the repetition is not noticeable.
+
+Low contrast and calm.
+
+Art style: vibrant stylized cartoon art for a casual mobile strategy game, hand-painted look, bold clean simple shapes, smooth cel shading, no outlines.
+
+The left edge continues perfectly into the right edge, and the top edge into the bottom edge. Even flat lighting. No perspective, no horizon, no sky reflection, no sun glare, no shadows, no light gradient, no vignette, no border, no fish, no plants, no rocks, no text. Square image, aspect ratio 1:1.
+```
+
+### 20. `suelo-bordes.png` — fondo `magenta #FF00FF`
+
+Con las texturas del camino, el empedrado y el agua de referencia.
+
+```
+Game asset: terrain tileset sheet for a 2D top-down strategy game. 6 separate shapes in a clean grid of 3 columns by 2 rows, evenly spaced.
+
+The three attached images are the surface textures: dirt, cobblestone and water. Fill the shapes with exactly those textures: same colors, same drawing style, same scale of details.
+
+Columns, one surface each:
+Column 1: dirt path, with a border of darker packed earth and a thin dark brown outline.
+Column 2: cobblestone, with a border of small flat edging stones and a thin dark grey outline.
+Column 3: water, with a sandy shore border, a thin line of white foam where the water meets the sand, and a thin brown outline outside.
+
+Rows, the same two shapes for every surface:
+Row 1: a SOLID SQUARE completely filled with the surface, with the border along its 4 sides and 4 rounded corners.
+Row 2: a SQUARE RING, like a picture frame: same outer size as the solid square, with a square hole exactly in the center. The hole is one third of the total width. The border runs along the outer sides AND along the sides of the hole. The outer corners and the hole corners are rounded.
+
+Very important: all sides are perfectly straight, horizontal or vertical, never wavy. The border has exactly the same width on every side of every shape. The corners are small quarter circles, all with the same radius. All 6 shapes have exactly the same outer size and are perfectly aligned in rows and columns.
+
+View: exactly from above, completely flat, like a floor plan. No perspective, no height, no walls, no thickness, no shadows, no light gradient.
+
+Art style: vibrant stylized cartoon art for a casual mobile strategy game, thick clean outlines, smooth cel shading, few small details.
+
+Background: one perfectly uniform flat pure magenta #FF00FF across the whole image, also inside the holes of the rings. No grass. No pink or magenta in the shapes. No glow, no blur, no text, no numbers, no grid lines. Every shape is fully visible, with generous empty margin, and none of them touch. Aspect ratio 3:2.
+```
+
 ## Revisa cada hoja antes de darla por buena
 
 Abre la imagen y comprueba:

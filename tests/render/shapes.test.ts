@@ -35,6 +35,12 @@ describe('drawOrder', () => {
     expect(drawOrder([c, a, b], tall)).toEqual([b, c, a]);
   });
 
+  it('en isométrica, tapa quien está más cerca de la esquina de abajo', () => {
+    const view = fitView({ width: 800, height: 400, cols: 8, rows: 8, frame: { across: 5, down: 7 } });
+    const [far, middle, near] = [{ x: 1, y: 1 }, { x: 0.5, y: 2.5 }, { x: 5, y: 0.5 }];
+    expect(drawOrder([near, far, middle], view)).toEqual([far, middle, near]);
+  });
+
   it('no cambia la lista que recibe', () => {
     const list = [c, a];
     drawOrder(list, fitView({ width: 800, height: 400, cols: 8, rows: 4 }));

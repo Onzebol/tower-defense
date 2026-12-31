@@ -108,21 +108,52 @@ export interface EnemyArt extends SpriteDef {
 }
 
 /** Lleva al menos uno de los tres: color, damero de dos colores o imagen. */
+/** Cómo son las esquinas del suelo: rectas, cortadas, redondas o, solo en los terrenos, un borde irregular. */
+export const CORNERS = ['square', 'bevel', 'round', 'wavy'] as const;
+export type Corners = (typeof CORNERS)[number];
+
 export interface TerrainArt {
+  /**
+   * Borde dibujado, en lugar de `edge` y compañía: un marco de 3×3 casillas con
+   * el hueco en la del centro y sin relleno. Con él, el camino ocupa la casilla entera.
+   */
+  border?: { image: string; frame?: Frame };
   color?: string;
   colors?: [string, string];
   image?: string;
   frame?: Frame;
+  /** Casillas de lado que cubre la imagen antes de repetirse. Por defecto, 1. */
+  span?: number;
+  /** Color de la orilla, donde se junta con el terreno que tiene debajo. Sin él no hay orilla. */
+  shore?: string;
+  /** Color de la línea que remata la orilla por fuera. */
+  edge?: string;
+  /** Anchos de la orilla y de esa línea, en casillas. Por defecto, 0.1 y 0.04. */
+  shoreWidth?: number;
+  edgeWidth?: number;
+  /** La forma del borde. Por defecto, `square`. */
+  corners?: Corners;
 }
 
 export interface PathArt {
+  /**
+   * Borde dibujado, en lugar de `edge` y compañía: un marco de 3×3 casillas con
+   * el hueco en la del centro y sin relleno. Con él, el camino ocupa la casilla entera.
+   */
+  border?: { image: string; frame?: Frame };
   color?: string;
   edge?: string;
+  /** Ancho del borde, en casillas. Por defecto, 0.07. */
+  edgeWidth?: number;
+  /** Las esquinas. Por defecto, `round`. */
+  corners?: Exclude<Corners, 'wavy'>;
   /** Ancho en casillas, hasta 1. */
   width?: number;
   /** Imagen que se repite como textura. */
   image?: string;
   frame?: Frame;
+  /** Casillas de lado que cubre la imagen antes de repetirse. Por defecto, 1. */
+  span?: number;
 }
 
 export interface UiArt {
@@ -329,11 +360,28 @@ function checkTerrain(value: unknown, where: string, check: Checker): void {
   if (color === undefined && colors === undefined && image === undefined) {
     check.error(where, 'debe tener `color`, `colors` o `image`.');
   }
-  checkTexts(value, ['color', 'image'], where, check);
+  checkTexts(value, ['color', 'image', 'shore', 'edge'], where, check);
   if (colors !== undefined && !(Array.isArray(colors) && colors.length === 2 && colors.every((c) => typeof c === 'string'))) {
     check.expected(`${where}.colors`, colors, 'una lista con dos colores');
   }
   checkFrame(value, where, check);
+  check.number(value, 'span', where, { above: 0, integer: true, optional: true });
+  for (const key of ['shoreWidth', 'edgeWidth']) check.number(value, key, where, { min: 0, optional: true });
+  checkCorners(value, where, CORNERS, check);
+  checkBorder(value, where, check);
+}
+
+function checkBorder({ border }: JsonObject, where: string, check: Checker): void {
+  if (border === undefined || !check.object(border, `${where}.border`)) return;
+  if (border.image === undefined) check.error(`${where}.border`, 'debe tener `image`.');
+  checkTexts(border, ['image'], `${where}.border`, check);
+  checkFrame(border, `${where}.border`, check);
+}
+
+function checkCorners(value: JsonObject, where: string, allowed: readonly string[], check: Checker): void {
+  if (value.corners !== undefined && !allowed.includes(value.corners as string)) {
+    check.expected(`${where}.corners`, value.corners, allowed.map((name) => `\`${name}\``).join(', '));
+  }
 }
 
 function checkPath(value: unknown, check: Checker): void {
@@ -342,6 +390,10 @@ function checkPath(value: unknown, check: Checker): void {
   const width = check.number(value, 'width', 'path', { above: 0, optional: true });
   if (width !== undefined && width > 1) check.error('path.width', 'debe ser 1 como mucho: es el ancho en casillas.');
   checkFrame(value, 'path', check);
+  check.number(value, 'span', 'path', { above: 0, integer: true, optional: true });
+  check.number(value, 'edgeWidth', 'path', { min: 0, optional: true });
+  checkBorder(value, 'path', check);
+  checkCorners(value, 'path', CORNERS.filter((name) => name !== 'wavy'), check);
 }
 
 function checkUi(ui: unknown, check: Checker): void {

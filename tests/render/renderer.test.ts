@@ -4,6 +4,8 @@ import type { GameDefinition } from '../../src/engine/core/types';
 import type { EnemyArt, LoadedArt, TowerArt } from '../../src/engine/render/art';
 import { BLAST_TIME } from '../../src/engine/render/motion';
 import { Renderer } from '../../src/engine/render/renderer';
+import { toGrid } from '../../src/engine/core/isometric';
+import { toScreen } from '../../src/engine/render/view';
 
 const definition: GameDefinition = {
   id: 'prueba',
@@ -517,4 +519,95 @@ describe('la explosión de un ataque con área', () => {
     expect(rings(scene(false).draw())).toEqual([]);
     expect(rings(scene(true, { splash: 0 }).draw())).toEqual([]);
   });
+});
+
+describe('un mapa isométrico', () => {
+  const scene = () => {
+    const [level] = definition.levels;
+    const def: GameDefinition = { ...definition, levels: [{ ...level!, map: { view: 'isometrica', cols: 5, rows: 9, paths: { a: [[0, 0], [1, 2]] } } }] };
+    const game = new Game(def, 'uno');
+    const canvas = new FakeCanvas();
+    const renderer = new Renderer(canvas as unknown as HTMLCanvasElement, game, undefined, () => new FakeCanvas() as unknown as HTMLCanvasElement);
+    renderer.resize(800, 500);
+    return { game, canvas, renderer, view: renderer.view! };
+  };
+  const moves = (canvas: FakeCanvas) => canvas.calls.filter(({ name }) => name === 'translate').map(({ args }) => args);
+
+  it('pone de pie cada torre y cada enemigo en su sitio, sin inclinarlos', () => {
+    const { game, canvas, renderer, view } = scene();
+    expect(view.frame).not.toBeNull();
+    const tower = game.build('torre', ...toGrid(5, [2, 4]))!;
+    renderer.render();
+    const { x, y } = toScreen(view, tower.x, tower.y);
+    expect(moves(canvas)).toContainEqual([x, y]);
+    expect(canvas.count('transform')).toBe(0);
+  });
+
+  it('el alcance y las casillas se pintan inclinados, como el suelo', () => {
+    const { canvas, renderer, view } = scene();
+    renderer.render({ range: { x: 4.5, y: 0.5, range: 2 } });
+    const [slant] = canvas.calls.filter(({ name }) => name === 'transform').map(({ args }) => args as number[]);
+    const [a, b, c, d, e, f] = slant!;
+    const [cx, cy, radius] = canvas.calls.find(({ name }) => name === 'arc')!.args as [number, number, number];
+    const center = toScreen(view, 4.5, 0.5);
+    expect(a! * cx + c! * cy + e!).toBeCloseTo(center.x);
+    expect(b! * cx + d! * cy + f!).toBeCloseTo(center.y);
+    // Un punto del borde, dos columnas más allá.
+    const edge = toScreen(view, 6.5, 0.5);
+    expect(a! * (cx + radius) + c! * cy + e!).toBeCloseTo(edge.x);
+    renderer.render({ placing: { towerId: 'torre', cell: null, valid: false } });
+    expect(canvas.count('transform')).toBe(2);
+  });
+});
+
+describe('la textura del suelo', () => {
+  const pieces = (span?: number) => {
+    const hierba = { name: 'hierba', naturalWidth: 512, naturalHeight: 512 } as unknown as HTMLImageElement;
+    const art: LoadedArt = {
+      pack: { id: 'p', name: 'P', terrain: { ground: { image: 'hierba.png', ...(span && { span }) } } },
+      images: new Map([['hierba.png', hierba]]),
+      problems: [],
+    };
+    const { renderer, backgrounds } = setup(art);
+    renderer.resize(800, 400);
+    renderer.render();
+    // [x, y, ancho, alto] del trozo, y dónde va.
+    return backgrounds[0]!.calls.filter(({ name }) => name === 'drawImage').map(({ args }) => args.slice(1) as number[]);
+  };
+
+  it('que cubre varias casillas pinta en cada una su trozo, y se repite', () => {
+    const cells = pieces(3);
+    expect(cells).toHaveLength(8 * 4);
+    expect(cells[0]).toEqual([0, 0, 100, 100, 0, 0, 100, 100]);
+    expect(cells[1]).toEqual([100, 0, 100, 100, 100, 0, 100, 100]);
+    expect(cells[3]).toEqual([0, 0, 100, 100, 300, 0, 100, 100]);
+    expect(cells[8 * 2 + 4]).toEqual([100, 200, 100, 100, 400, 200, 100, 100]);
+  });
+
+  it('sin decir cuántas, cabe entera en cada casilla', () => {
+    expect(new Set(pieces().map((cell) => String(cell.slice(0, 4))))).toEqual(new Set(['0,0,100,100']));
+  });
+});
+
+it('un enemigo que aún está entrando no se ve fuera del mapa, y a los de dentro no se les recorta', () => {
+  const { game, canvas, renderer } = setup();
+  // Sobra sitio a los lados: el mapa va de 100 a 900.
+  renderer.resize(1000, 400);
+  const enemy = game.spawn('peon');
+  renderer.render();
+  expect(canvas.calls.filter(({ name }) => name === 'rect').map(({ args }) => [args[0], args[2]])).toEqual([[100, 800]]);
+  expect(canvas.count('clip')).toBe(1);
+  canvas.calls.length = 0;
+  enemy.x = 4.5;
+  renderer.render();
+  expect(canvas.count('clip')).toBe(0);
+});
+
+it('uno que entra por arriba tampoco se ve fuera del mapa', () => {
+  const { game, canvas, renderer } = setup();
+  // Sobra sitio arriba y abajo: el mapa va de 100 a 500.
+  renderer.resize(800, 600);
+  Object.assign(game.spawn('peon'), { x: 2.5, y: -0.4 });
+  renderer.render();
+  expect(canvas.calls.filter(({ name }) => name === 'rect').map(({ args }) => args)).toEqual([[0, 100, 800, 400]]);
 });
