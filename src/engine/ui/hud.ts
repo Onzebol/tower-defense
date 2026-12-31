@@ -112,7 +112,7 @@ export function towerPanel(game: Game, tower: Tower, say: Say): TowerPanel {
   return {
     title: tower.def.name,
     level: tower.maxLevel > 0 ? say('towerLevel', { level: tower.level + 1, total: tower.maxLevel + 1 }) : '',
-    lines: game.describeStats(tower.stats),
+    lines: game.describeStats(tower.def, tower.stats),
     actions: actions.map(({ id, label, detail = '', cost, gain, enabled }) => {
       const money = gain !== undefined ? say('gain', { money: formatNumber(gain) }) : cost !== undefined ? formatNumber(cost) : '';
       return { id, label, detail, money, enabled };

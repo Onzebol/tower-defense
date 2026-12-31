@@ -82,8 +82,8 @@ export const upgrades: Mechanic<{ maxLevel?: number }> = {
 /** «Daño 5 → 9 · Alcance 2 → 2,5»: las líneas de la ficha que cambian con la siguiente mejora. */
 function changes(game: Game, tower: Tower): string {
   const value = (lines: readonly StatLine[], label: string) => lines.find((line) => line.label === label)?.value;
-  const now = game.describeStats(tower.stats);
-  const after = game.describeStats(game.hooks.apply('towerStats', baseStats(tower.def), { ...tower, level: tower.level + 1 }));
+  const now = game.describeStats(tower.def, tower.stats);
+  const after = game.describeStats(tower.def, game.hooks.apply('towerStats', baseStats(tower.def), { ...tower, level: tower.level + 1 }));
   return after
     .filter((line) => value(now, line.label) !== line.value)
     .map(({ label, value: next }) => {
