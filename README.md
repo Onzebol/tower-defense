@@ -16,7 +16,7 @@ El juego está publicado en <https://onzebol.github.io/tower-defense/> y se pued
 
 - **Android, y Chrome o Edge en el ordenador**: botón «Instalar» del menú del juego.
 - **iPhone y iPad**: en Safari, Compartir → «Añadir a pantalla de inicio».
-- **Actualizar**: cuando hay una versión nueva, el menú enseña el botón «Actualizar». Nunca se cambia sola en mitad de una partida.
+- **Actualizar**: cuando hay una versión nueva, el menú enseña el botón «Actualizar». También se aplica al cerrar el juego del todo y volver a abrirlo. Nunca se cambia sola en mitad de una partida.
 
 La web se publica sola al fusionar en `main`, si pasan las comprobaciones.
 
