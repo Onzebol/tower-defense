@@ -192,7 +192,7 @@ function almenas({ game, problems }: AssembledGame): void {
   it('en «Almenas», la escarcha ayuda a las demás más que gastar lo mismo en arqueros', () => {
     /** Vidas que se pierden en la última oleada, con enemigos más flojos porque hay pocas torres. */
     const leaked = (extra: string[]) => {
-      const def = load('almenas');
+      const def = load();
       for (const enemy of Object.values(def.enemies)) enemy.health *= 0.2;
       const level = def.levels.find(({ id }) => id === 'camino-real')!;
       level.waves = level.waves.slice(-1);
