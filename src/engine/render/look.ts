@@ -23,6 +23,12 @@ export function facesLeft(dirX: number, before: boolean): boolean {
   return dirX === 0 ? before : dirX < 0;
 }
 
+/** La vista de un enemigo que avanza hacia `direction` en pantalla: de espaldas, de frente o de perfil. */
+export function enemyView({ x, y }: { x: number; y: number }): 'up' | 'down' | 'side' {
+  if (Math.abs(y) <= Math.abs(x)) return 'side';
+  return y < 0 ? 'up' : 'down';
+}
+
 /** Los aspectos que se pueden elegir en un juego: sus paquetes y las formas. */
 export function artChoices(packs: readonly string[]): string[] {
   return [...packs, SHAPES_PACK.id];

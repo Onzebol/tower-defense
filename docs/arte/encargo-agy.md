@@ -6,13 +6,15 @@ Este fichero contiene todo lo necesario. Lo lee y lo ejecuta `agy`, abierto en l
 
 ## Tu tarea
 
-Genera **seis hojas de dibujos** con tu herramienta de generación de imágenes y guárdalas como PNG en `arte-original/almenas/`, en la raíz del repo. Crea la carpeta si no existe.
+Genera **ocho hojas de dibujos** con tu herramienta de generación de imágenes y guárdalas como PNG en `arte-original/almenas/`, en la raíz del repo. Crea la carpeta si no existe.
 
 | Fichero | Contenido | Cuadrícula | Fondo |
 |---|---|---|---|
 | `torres.png` | 5 torres y el castillo | 2 filas × 3 columnas | Verde `#00FF00` |
 | `piezas.png` | Ballesta y cañón sueltos, y sus torres vacías | 2 filas × 2 columnas | Verde `#00FF00` |
 | `enemigos-andar.png` | 3 enemigos, con 4 fotogramas cada uno | 3 filas × 4 columnas | Verde `#00FF00` |
+| `enemigos-frente.png` | Los mismos 3 enemigos andando, de frente | 3 filas × 4 columnas | Verde `#00FF00` |
+| `enemigos-espalda.png` | Los mismos 3 enemigos andando, de espaldas | 3 filas × 4 columnas | Verde `#00FF00` |
 | `enemigos.png` | 6 enemigos quietos | 2 filas × 3 columnas | Verde `#00FF00` |
 | `adornos.png` | 4 adornos del terreno | 2 filas × 2 columnas | Magenta `#FF00FF` |
 | `proyectiles.png` | 5 proyectiles y 3 iconos | 2 filas × 4 columnas | Verde `#00FF00` |
@@ -22,14 +24,14 @@ Genera **seis hojas de dibujos** con tu herramienta de generación de imágenes 
 - Las imágenes tienen que salir de un generador de imágenes. No las sustituyas por dibujos hechos con código, SVG ni imágenes descargadas.
 - No toques ningún otro fichero del repo, no cambies de rama y no hagas commits.
 - No recortes las hojas ni quites el fondo: de eso se encarga otra herramienta.
-- Usa la mayor resolución que permita el generador, con formato apaisado 3:2 para las hojas de 2×3, cuadrado para las de 2×2, 4:3 para la de 3×4 y 2:1 (o lo más parecido) para la de 2×4.
+- Usa la mayor resolución que permita el generador, con formato apaisado 3:2 para las hojas de 2×3, cuadrado para las de 2×2, 4:3 para las de 3×4 y 2:1 (o lo más parecido) para la de 2×4.
 - `torres.png` ya está hecha: no la repitas. Si el generador admite una imagen de referencia, úsala como referencia de estilo para las demás.
 - Diseños originales: no copies personajes ni edificios de juegos existentes.
 - Si el generador falla por cuota o por otro motivo, para y di qué hojas faltan y el error exacto.
 
 ## Textos para el generador
 
-Cada petición es el texto de la hoja seguido del **estilo común**, con el color de fondo que indica la tabla en lugar de `BACKGROUND_COLOR`.
+Cada petición es el texto de la hoja seguido del **estilo común**, con el color de fondo que indica la tabla en lugar de `BACKGROUND_COLOR`. Las hojas 7 y 8 ya lo llevan todo: van sin el estilo común.
 
 ### Estilo común
 
@@ -123,6 +125,34 @@ Row 2: rider, light scout with a red plume on a brown horse. Gallop cycle in 4 f
 Row 3: armored knight, bulky, heavy dark steel plate, tower shield, sword, red plume. Heavy walk cycle in 4 frames.
 ```
 
+### 7. `enemigos-frente.png` — fondo `green #00FF00`
+
+Con `enemigos-andar.png` adjunta como referencia.
+
+```
+Game asset animation sprite sheet: the same 3 characters as in the attached reference sheet, now seen from the FRONT, walking straight toward the viewer. One character per row, each with 4 frames of its walk cycle, in a clean grid of 3 rows by 4 columns, evenly spaced. Keep exactly the same art style, colors, equipment, proportions and head-to-feet height as in the reference. Not in profile and not turned to a side: face, chest and both feet point at the viewer, seen slightly from above. Within a row only the legs, arms and body bounce change between frames. Weapons are held upright and close to the body. No shadows, no ground, no glow, no text, no grid lines.
+
+Row 1: footman, small soldier with a round helmet, red tunic, wooden shield and short spear. Walk cycle: left leg forward, legs together, right leg forward, legs together.
+Row 2: rider with a red plume on a brown horse, both facing the viewer: the horse's head and chest in front, the rider above. Gallop cycle in 4 frames.
+Row 3: armored knight, bulky, heavy dark steel plate, tower shield, sword, red plume. Heavy walk cycle in 4 frames: left leg forward, legs together, right leg forward, legs together.
+
+Background: one perfectly uniform flat pure green #00FF00 across the whole image. Every drawing is fully visible, with generous empty margin, and none of them touch. Aspect ratio 4:3.
+```
+
+### 8. `enemigos-espalda.png` — fondo `green #00FF00`
+
+Con `enemigos-andar.png` adjunta como referencia.
+
+```
+Game asset animation sprite sheet: the same 3 characters as in the attached reference sheet, now seen from BEHIND, walking straight away from the viewer. One character per row, each with 4 frames of its walk cycle, in a clean grid of 3 rows by 4 columns, evenly spaced. Keep exactly the same art style, colors, equipment, proportions and head-to-feet height as in the reference. Not in profile and not turned to a side: only their backs are visible, no faces, seen slightly from above. Within a row only the legs, arms and body bounce change between frames. Weapons are held upright and close to the body. No shadows, no ground, no glow, no text, no grid lines.
+
+Row 1: footman, small soldier with a round helmet, red tunic, wooden shield and short spear. Walk cycle: left leg forward, legs together, right leg forward, legs together.
+Row 2: rider with a red plume on a brown horse, both seen from behind: the horse's rump and tail in front, the rider's back above. Gallop cycle in 4 frames.
+Row 3: armored knight, bulky, heavy dark steel plate, tower shield, sword, red plume. Heavy walk cycle in 4 frames: left leg forward, legs together, right leg forward, legs together.
+
+Background: one perfectly uniform flat pure green #00FF00 across the whole image. Every drawing is fully visible, with generous empty margin, and none of them touch. Aspect ratio 4:3.
+```
+
 ## Revisa cada hoja antes de darla por buena
 
 Abre la imagen y comprueba:
@@ -130,7 +160,7 @@ Abre la imagen y comprueba:
 1. Están todos los dibujos, en el orden pedido, enteros y sin tocarse.
 2. El fondo es de un solo color liso, sin sombras ni degradados.
 3. No hay letras, números ni líneas de cuadrícula.
-4. Los enemigos, los proyectiles y las piezas que giran miran a la derecha.
+4. Los enemigos, los proyectiles y las piezas que giran miran a la derecha, salvo en `enemigos-frente.png` y `enemigos-espalda.png`.
 5. El estilo coincide con el de `torres.png`.
 
 Si algo falla, vuelve a generarla, hasta tres veces por hoja. Quédate con la mejor y apunta lo que siga mal.

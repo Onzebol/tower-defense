@@ -33,7 +33,7 @@ const full: ArtPack = {
       levels: [{ image: 'base-2.png' }],
     },
   },
-  enemies: { peon: { image: 'peon.png', flip: true, bob: 0.06, over: { image: 'casco.png' } } },
+  enemies: { peon: { image: 'peon.png', flip: true, bob: 0.06, over: { image: 'casco.png' }, up: { image: 'peon-espalda.png' }, down: { image: 'peon-frente.png' } } },
   projectiles: { flecha: { image: 'base.png' }, '*': { shape: 'circle', color: '#000' } },
   props: { arbol: { image: 'arbol.png', shadow: true } },
   goal: { image: 'castillo.png' },
@@ -44,7 +44,7 @@ const full: ArtPack = {
 const errors = (pack: unknown) => validateArt(pack, game).filter(({ level }) => level === 'error');
 
 describe('imageFiles', () => {
-  it('encuentra todas las imágenes, también en turret, levels y over, sin repetir', () => {
+  it('encuentra todas las imágenes, también en turret, levels, over y las vistas, sin repetir', () => {
     expect([...imageFiles(full)].sort()).toEqual([
       'arbol.png',
       'barro.png',
@@ -52,6 +52,8 @@ describe('imageFiles', () => {
       'base.png',
       'casco.png',
       'castillo.png',
+      'peon-espalda.png',
+      'peon-frente.png',
       'peon.png',
       'tierra.png',
       'torreta.png',
@@ -74,6 +76,12 @@ describe('validateArt', () => {
       { level: 'error', where: 'enemies.peon', message },
       { level: 'error', where: 'enemies.peon.over', message },
     ]);
+  });
+
+  it('comprueba las vistas de espaldas y de frente de un enemigo', () => {
+    const peon = { image: 'peon.png', up: { image: 'a.png', frames: 0 }, down: {} };
+    expect(errors({ ...full, enemies: { peon } }).map(({ where }) => where)).toEqual(['enemies.peon.up.frames', 'enemies.peon.down']);
+    expect(errors({ ...full, enemies: { peon: { image: 'peon.png', up: 'a.png' } } }).map(({ where }) => where)).toEqual(['enemies.peon.up']);
   });
 
   it.each([[[0, 0, 10]], [[0, 0, 'a', 10]], [[0, 0, 0, 10]], ['0 0 1 1']])('un frame como %j da error', (frame) => {
@@ -160,7 +168,7 @@ describe('loadArt', () => {
   it('una imagen que falla no rompe la carga: se avisa y falta solo esa', async () => {
     const art = await loadArt('a', game, async () => full, image);
     expect(art.images.has('casco.png')).toBe(false);
-    expect(art.images.size).toBe(8);
+    expect(art.images.size).toBe(10);
     expect(art.problems).toEqual([
       { level: 'note', where: 'casco.png', message: 'no se ha podido cargar (404): se dibuja su forma de reserva.' },
     ]);

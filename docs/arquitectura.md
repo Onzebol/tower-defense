@@ -215,6 +215,7 @@ Un paquete de arte es una carpeta con `art.json` y sus imágenes. Dice cómo se 
 |---|---|
 | Imágenes sueltas o **hojas de sprites** | `frame: [x, y, ancho, alto]` recorta dentro de una imagen |
 | **Vista 3/4 o de perfil** (dibujos que no giran) | `flip`: se voltea al ir a la izquierda; `bob`: balanceo al andar |
+| **Una vista por dirección** (enemigos) | `up` y `down`: de espaldas al subir por la pantalla y de frente al bajar. A los lados, el de perfil |
 | **Vista cenital** (dibujos que giran) | `rotate` y `facing`; las torres pueden llevar una pieza `turret` que apunta al objetivo |
 | Terreno | Color, damero de dos colores o imagen por casilla |
 | Camino | Banda con color y borde, o con textura |
@@ -234,7 +235,8 @@ Solo `id` y `name` son obligatorios. Las medidas van en casillas y los colores s
 | `terrain.<id>` | Terreno de la leyenda: `color`, `colors` (damero de dos) o `image`, con `frame` opcional. `*` vale para los no listados |
 | `path` | `color`, `edge` (borde), `width` (hasta 1) e `image` con `frame` (textura) |
 | `towers.<id>` | Un dibujo, y además `turret` (pieza que apunta al objetivo) y `levels` (un dibujo por nivel de mejora; el primero es sin mejoras) |
-| `enemies.<id>`, `props.<id>` | Un dibujo por enemigo y por adorno de la leyenda |
+| `enemies.<id>` | Un dibujo, de perfil, y además `up` (de espaldas, al subir por la pantalla) y `down` (de frente, al bajar). Son dibujos completos: no heredan nada del de perfil, que se usa si falta alguno |
+| `props.<id>` | Un dibujo por adorno de la leyenda |
 | `projectiles.<id>` | Un dibujo por clave `attack.projectile`. `*` vale para los no listados |
 | `goal`, `spawn` | Un dibujo al final y al principio de cada camino |
 | `ui` | `font`, `radius` (píxeles) y `colors`: `panel`, `text`, `accent`, `good`, `danger`, `border` |
