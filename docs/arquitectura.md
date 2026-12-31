@@ -240,8 +240,8 @@ Solo `id` y `name` son obligatorios. Las medidas van en casillas y los colores s
 | `props.<id>` | Un dibujo por adorno de la leyenda |
 | `projectiles.<id>` | Un dibujo por clave `attack.projectile`, y además `blast`, la explosión de los ataques con área: una tira de fotogramas cuyo `size` es respecto al diámetro del área. Sin ella se pinta un anillo. `*` vale para los no listados |
 | `goal`, `spawn` | Un dibujo al final y al principio de cada camino |
-| `ui` | `font`, `radius` (píxeles) y `colors`: `panel`, `text`, `accent`, `good`, `danger`, `border` |
-| `texts` | `name`, `description`, y `towers.<id>` y `enemies.<id>` con los suyos |
+| `ui` | `font`, `fontFile` (un fichero de letra del paquete), `radius` (esquinas, en píxeles), `icons` (`lives`, `money` y `wave`, con `image` y `frame`) y `colors`, en hexadecimal: `panel`, `text`, `accent`, `highlight` (precios y foco), `good`, `danger` y `border`. Los demás tonos salen de estos. Un color mal escrito se avisa y se usa el de siempre |
+| `texts` | `name`, `description`, y `towers.<id>`, `enemies.<id>` y `levels.<id>` con los suyos |
 
 Cada **dibujo** lleva `image` o `shape`:
 

@@ -55,7 +55,7 @@ node scripts/preparar-imagenes.mjs arte-original/almenas/mago-angulos.png \
   --nombres mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje
 node scripts/preparar-imagenes.mjs arte-original/almenas/proyectiles.png \
   --salida public/games/almenas/art/dibujos --interior \
-  --nombres flecha,virote,hechizo,bala,-,-,-,-
+  --nombres flecha,virote,hechizo,bala,-,moneda,corazon,estandarte
 node scripts/preparar-imagenes.mjs arte-original/almenas/adornos.png \
   --salida public/games/almenas/art/dibujos --interior \
   --nombres arbol,pino,roca,arbusto
@@ -69,6 +69,6 @@ node scripts/preparar-imagenes.mjs arte-original/almenas/explosion.png \
 
 La explosión es la hoja entera sin fondo: sus cuatro fotogramas ya vienen centrados en celdas iguales.
 
-La escarcha, el cañón visto desde arriba, el hielo y los iconos (moneda, corazón y estandarte) también están en las hojas, pero no se recortan hasta que el juego los use.
+La escarcha, el cañón visto desde arriba y el hielo también están en las hojas, pero no se recortan hasta que el juego los use.
 
 Las texturas del suelo solo se pasan a WebP (calidad 85), y los bordes salen de su hoja con `scripts/preparar-bordes.mjs`; la orden está en [`scripts/README.md`](../../scripts/README.md).
