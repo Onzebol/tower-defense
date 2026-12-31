@@ -1,0 +1,283 @@
+:root {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: #171c25;
+  color: #f4f6fa;
+  font-family: system-ui, sans-serif;
+  line-height: 1.45;
+}
+
+#visor h1,
+#visor h2,
+#visor h3,
+#visor p {
+  margin: 0;
+}
+
+.visor-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: end;
+  padding: 10px 16px;
+  border-bottom: 2px solid #4a566b;
+  background: #232a36;
+}
+
+.visor-bar h1 {
+  flex: 1 1 auto;
+  align-self: center;
+  font-size: 1.15rem;
+}
+
+.visor-select {
+  display: grid;
+  color: #c3ccda;
+  font-size: 0.8rem;
+}
+
+.visor-select select,
+.visor-button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid #4a566b;
+  border-radius: 10px;
+  background: #323c4d;
+  color: #f4f6fa;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.visor-button {
+  min-width: 104px;
+  font-weight: 600;
+}
+
+:is(.visor-button, .visor-image, select):focus-visible {
+  outline: 3px solid #ffd84a;
+  outline-offset: 2px;
+}
+
+.visor-content {
+  display: grid;
+  gap: 36px;
+  box-sizing: border-box;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.visor-content > *,
+.visor-section {
+  min-width: 0;
+}
+
+.visor-section {
+  display: grid;
+  gap: 12px;
+}
+
+.visor-section > p,
+.visor-heading p {
+  color: #c3ccda;
+}
+
+.visor-track {
+  width: min(100%, 640px);
+  aspect-ratio: 1;
+  border-radius: 10px;
+}
+
+.visor-enemy {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 2px solid #4a566b;
+  border-radius: 14px;
+  background: #232a36;
+}
+
+.visor-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.visor-views {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.visor-views figure {
+  margin: 0;
+}
+
+.visor-views figcaption {
+  margin-top: 6px;
+  color: #c3ccda;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+/* El lienzo mide 5×5 casillas y aquí solo asoma el centro. */
+.visor-window {
+  position: relative;
+  height: 180px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #6fae52;
+}
+
+.visor-window canvas {
+  position: absolute;
+  top: calc(50% + 36px);
+  left: 50%;
+  width: 560px;
+  height: 560px;
+  translate: -50% -50%;
+}
+
+.visor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+
+.visor-image {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+  padding: 12px;
+  border: 2px solid #4a566b;
+  border-radius: 14px;
+  background: #232a36;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: zoom-in;
+}
+
+.visor-facts {
+  color: #c3ccda;
+  font-size: 0.85rem;
+}
+
+.visor-note {
+  color: #ffd84a;
+  font-size: 0.9rem;
+}
+
+.visor-picture {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: repeating-conic-gradient(#8a94a5 0 25%, #a4adbc 0 50%) 0 0 / 20px 20px;
+}
+
+.visor-image .visor-picture {
+  height: 160px;
+  margin-bottom: 6px;
+}
+
+.visor-strip {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.visor-strip img {
+  display: block;
+  max-width: 100%;
+}
+
+.visor-image img {
+  max-height: 160px;
+}
+
+.visor-strip i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed #171c25;
+}
+
+.visor-missing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.visor-missing li {
+  padding: 6px 12px;
+  border: 2px dashed #7f8ba0;
+  border-radius: 10px;
+}
+
+.visor-problems {
+  margin: 0;
+  padding: 12px 12px 12px 32px;
+  border: 2px solid #e2574c;
+  border-radius: 10px;
+}
+
+.visor-dialog {
+  box-sizing: border-box;
+  width: min(100vw - 24px, 1320px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 16px;
+  border: 2px solid #4a566b;
+  border-radius: 14px;
+  background: #232a36;
+  color: inherit;
+}
+
+.visor-dialog::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+
+.visor-dialog .visor-heading {
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 600px) {
+  .visor-bar {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .visor-bar h1 {
+    display: none;
+  }
+
+  .visor-select {
+    flex: 1 1 28%;
+  }
+
+  .visor-select select {
+    padding: 0 8px;
+  }
+
+  .visor-button {
+    flex: 1 1 40%;
+  }
+}
