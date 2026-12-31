@@ -71,6 +71,7 @@ export interface LevelDef {
   id: string;
   name: string;
   description?: string;
+  /** En los datos puede llevar `auto` (`AutoMapDef`) en vez de caminos: al cargar se genera. */
   map: MapDef;
   /** En los datos puede ir también un generador (`AutoWavesDef`): al cargar se convierte en la lista. */
   waves: WaveDef[];

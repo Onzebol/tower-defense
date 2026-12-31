@@ -1,0 +1,12 @@
+{
+  "id": "nivel-4",
+  "name": "Terreno desconocido",
+  "description": "El mapa y las oleadas son automáticos.",
+  "startingMoney": 200,
+  "map": {
+    "cols": 14,
+    "rows": 8,
+    "auto": { "length": 32, "props": ["crater"], "propCount": 6, "seed": 1 }
+  },
+  "waves": { "count": 10, "budget": 240, "growth": 1.25, "reward": 25, "seed": 2 }
+}

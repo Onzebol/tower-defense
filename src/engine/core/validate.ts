@@ -1,3 +1,4 @@
+import { AUTO_PATH, checkAutoMap } from './autoMap';
 import { checkAutoWaves } from './autoWaves';
 import { rowLength, toGrid } from './isometric';
 import { MAP_VIEWS, type GameDefinition } from './types';
@@ -233,6 +234,10 @@ function checkMap(map: unknown, where: string, check: Checker): Set<string> | un
   if (!check.object(map, where)) return undefined;
   const cols = check.number(map, 'cols', where, { above: 0, integer: true });
   const rows = check.number(map, 'rows', where, { above: 0, integer: true });
+  if (map.auto !== undefined) {
+    checkAutoMap(map, cols, rows, where, check);
+    return new Set([AUTO_PATH]);
+  }
   if (map.view !== undefined && !MAP_VIEWS.some((view) => view === map.view)) {
     check.expected(`${where}.view`, map.view, `una de estas vistas: ${MAP_VIEWS.join(', ')}`);
   }

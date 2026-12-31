@@ -133,7 +133,23 @@ En `waves` va una lista, escrita a mano, o un objeto con unos pocos números. Co
 
 Los mismos números dan siempre las mismas oleadas. Los enemigos se estrenan de uno en uno, y uno muy duro espera a una oleada en la que quepa. Si el mapa tiene varios caminos, los grupos se reparten entre ellos.
 
-`autoWaves` (`src/engine/core/autoWaves.ts`) las convierte en una lista normal al cargar, así que el resto del motor no las distingue. El mapa se escribe siempre a mano.
+`autoWaves` (`src/engine/core/autoWaves.ts`) las convierte en una lista normal al cargar, así que el resto del motor no las distingue.
+
+### Mapa automático
+
+El mapa también se puede escribir a mano (`paths`, `layout`, `legend`) o generar, con `auto` en su lugar. Mapa y oleadas son independientes: se combina uno escrito con otras automáticas, o al revés.
+
+| Campo de `map.auto` | Qué es | Por defecto |
+|---|---|---|
+| `length` | Casillas de camino, aproximadas. Un camino más largo es más fácil | Un 28 % del mapa |
+| `props` | Adornos que se reparten, por su id en el paquete de arte | Ninguno |
+| `propCount` | Cuántos adornos | Uno por cada veinte casillas |
+| `goalMargin` | Casillas sin construir alrededor de la meta, de 0 a 3, para un dibujo grande | 0 |
+| `seed` | Otro número da otro mapa | 1 |
+
+`cols` y `rows` se ponen siempre, hasta 40. Con `"auto": {}` ya hay mapa. Tiene un solo camino, llamado `camino`, que entra por la izquierda y no se cruza ni se toca. Solo es para mapas rectangulares.
+
+`autoMap` (`src/engine/core/autoMap.ts`) lo convierte en un mapa normal, y `expandLevels` (`autoLevels.ts`) aplica las dos cosas al cargar.
 
 ### Validación
 
