@@ -36,7 +36,7 @@ Genera **trece hojas de dibujos** con tu herramienta de generación de imágenes
 
 ## Textos para el generador
 
-Cada petición es el texto de la hoja seguido del **estilo común**, con el color de fondo que indica la tabla en lugar de `BACKGROUND_COLOR`. Las hojas 7 a 13 ya lo llevan todo: van sin el estilo común.
+Cada petición es el texto de la hoja seguido del **estilo común**, con el color de fondo que indica la tabla en lugar de `BACKGROUND_COLOR`. La hoja 4 y las hojas 7 a 13 ya lo llevan todo: van sin el estilo común.
 
 ### Estilo común
 
@@ -92,18 +92,28 @@ In reading order:
 
 ### 4. `proyectiles.png` — fondo `green #00FF00`
 
+Con `arquero-angulos.png` y `ballesta-angulos.png` adjuntas como referencia.
+
 ```
-Game asset sprite sheet with 8 separate small items in a clean grid of 2 rows by 4 columns, evenly spaced. The projectiles are seen exactly from the side and point horizontally to the right.
+Game asset sprite sheet with 8 separate small items in a clean grid of 2 rows by 4 columns, evenly spaced.
+
+The attached images are the reference for art style: same thick dark outlines, same colors, same smooth cel shading. The arrow must match the one used by the archer, and the bolt must match the one loaded in the ballista. Do NOT draw the archer or the ballista: only the items listed below.
+
+The five projectiles (items 1 to 5) are seen exactly from the side, perfectly horizontal, pointing to the right.
 
 In reading order:
-1. Wooden arrow with blue feathers, pointing right.
-2. Thick heavy ballista bolt with a big iron head, pointing right.
-3. Black iron cannonball.
-4. Glowing violet magic bolt with a short trail to the left, pointing right.
-5. Pale-blue ice shard, pointing right.
-6. Shiny gold coin.
-7. Red heart.
-8. Red war banner on a wooden pole.
+1. Wooden arrow with a steel head and white feathers, pointing right. Short and thick, so it reads well when small.
+2. Heavy ballista bolt, much thicker than the arrow, with a thick wooden shaft, a big wide iron head and white feathers, pointing right.
+3. Violet magic bolt: a solid bright violet energy ball with a nearly white center and a short solid flame-shaped tail to the left, flying right. Crisp hard edges.
+4. Round black iron cannonball with a highlight.
+5. Pale-blue ice shard, long and sharp, pointing right.
+6. Shiny gold coin with a simple crown on it, seen from the front.
+7. Glossy red heart.
+8. Red war banner with a dark steel emblem, on a wooden pole.
+
+Art style: vibrant stylized cartoon art for a casual mobile strategy game, chunky exaggerated proportions, bold clean shapes, saturated colors, consistent light from the top-left. Each item must be recognizable at 24 pixels: big simple shapes, almost no small details.
+
+Background: one perfectly uniform flat pure green #00FF00 across the whole image. No glow, no halo, no sparkles, no transparency, no blur, no motion lines, no shadows, no text, no numbers, no grid lines. Every item is fully visible, with generous empty margin, and none of them touch. Aspect ratio 2:1 or the closest wide format.
 ```
 
 ### 5. `piezas.png` — fondo `green #00FF00`

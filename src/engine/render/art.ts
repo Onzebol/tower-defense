@@ -76,7 +76,15 @@ export interface SpriteDef {
   color?: string;
 }
 
+/** La boca de un arma, en casillas: a qué altura del suelo está y cuánto se separa del centro hacia donde apunta. */
+export interface Muzzle {
+  height: number;
+  reach: number;
+}
+
 export interface TowerArt extends SpriteDef {
+  /** De dónde salen sus proyectiles. Sin él, del centro de la casilla. */
+  muzzle?: Muzzle;
   /** Pieza de encima que apunta al objetivo. */
   turret?: SpriteDef;
   /** Aspecto en cada nivel de mejora; el primero es sin mejoras. */
@@ -284,6 +292,10 @@ function checkTower(value: unknown, where: string, check: Checker): void {
   checkSprite(value, where, check);
   if (!isObject(value)) return;
   if (value.turret !== undefined) checkSprite(value.turret, `${where}.turret`, check);
+  if (value.muzzle !== undefined && check.object(value.muzzle, `${where}.muzzle`)) {
+    check.number(value.muzzle, 'height', `${where}.muzzle`, { min: 0 });
+    check.number(value.muzzle, 'reach', `${where}.muzzle`, { min: 0 });
+  }
   if (value.levels === undefined) return;
   check
     .list(value.levels, `${where}.levels`, 'un dibujo')

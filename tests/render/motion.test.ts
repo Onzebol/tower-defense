@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { angleView, recoilAt, shotFrame, turnToward, walkFrame } from '../../src/engine/render/motion';
+import { angleView, flightOffset, recoilAt, shotFrame, turnToward, walkFrame } from '../../src/engine/render/motion';
 
 it('el fotograma sale de lo andado y vuelve a empezar en cada zancada', () => {
   const at = (traveled: number) => walkFrame({ frames: 4, stride: 0.8 }, traveled);
@@ -44,4 +44,22 @@ it('el disparo pasa por sus fotogramas y vuelve al de reposo', () => {
   // Si la torre dispara más deprisa, la animación se acelera para llegar cargada.
   expect([0.09, 0.11, 0.49, 0.51].map((since) => at(since, 0.5))).toEqual([1, 2, 2, 0]);
   expect(shotFrame({}, 0, 1)).toBe(0);
+});
+
+it('un proyectil sale de la boca del arma y acaba en el cuerpo del objetivo', () => {
+  const muzzle = { height: 1, reach: 0.4 };
+  const right = { x: 1, y: 0 };
+  const start = flightOffset(muzzle, right, 0);
+  expect(start.x).toBeCloseTo(0.4);
+  expect(start.y).toBeCloseTo(-1);
+  const end = flightOffset(muzzle, right, 1);
+  expect(end.x).toBeCloseTo(0);
+  expect(end.y).toBeLessThan(0);
+  expect(end.y).toBeGreaterThan(-0.6);
+  // Por el camino baja en línea recta, y pasarse no lo lleva más allá.
+  expect(flightOffset(muzzle, right, 0.5).y).toBeCloseTo((start.y + end.y) / 2);
+  expect(flightOffset(muzzle, right, 1.3)).toEqual(end);
+  // Hacia arriba o hacia abajo, la boca se aleja menos: el arma se ve en tres cuartos.
+  expect(flightOffset(muzzle, { x: 0, y: -1 }, 0).y).toBeGreaterThan(-1.4);
+  expect(flightOffset(muzzle, { x: 0, y: -1 }, 0).y).toBeLessThan(-1.1);
 });

@@ -7,18 +7,21 @@
       "image": "arqueros.png",
       "size": 1,
       "anchor": [0.5, 0.81],
+      "muzzle": { "height": 1.17, "reach": 0.3 },
       "turret": { "image": "arquero.png", "angles": 5, "frames": 3, "shot": [0.12, 0.34], "size": 0.72, "anchor": [0.5, 0.91], "offset": [0, -0.82] }
     },
     "ballesta": {
       "image": "ballesta.png",
       "size": 1.1,
       "anchor": [0.5, 0.78],
+      "muzzle": { "height": 0.8, "reach": 0.3 },
       "turret": { "image": "ballesta-arma.png", "angles": 5, "frames": 3, "shot": [0.25, 1.1], "size": 0.95, "anchor": [0.5, 0.88], "offset": [0, -0.5] }
     },
     "mago": {
       "image": "mago.png",
       "size": 0.86,
       "anchor": [0.5, 0.86],
+      "muzzle": { "height": 1.38, "reach": 0.4 },
       "turret": { "image": "mago-personaje.png", "angles": 5, "frames": 3, "shot": [0.2, 0.7], "size": 0.9, "anchor": [0.5, 0.92], "offset": [0, -1.09] }
     }
   },
@@ -38,6 +41,11 @@
       "up": { "image": "caballero-espalda.png", "frames": 4, "stride": 0.8, "size": 0.87, "anchor": [0.5, 0.877], "shadow": true },
       "down": { "image": "caballero-frente.png", "frames": 4, "stride": 0.8, "size": 0.88, "anchor": [0.5, 0.877], "shadow": true }
     }
+  },
+  "projectiles": {
+    "flecha": { "image": "flecha.png", "size": 0.42, "rotate": true },
+    "virote": { "image": "virote.png", "size": 0.52, "rotate": true },
+    "hechizo": { "image": "hechizo.png", "size": 0.5, "anchor": [0.72, 0.5], "rotate": true }
   },
   "goal": { "image": "castillo.png", "size": 2.4, "anchor": [0.5, 0.74] }
 }
