@@ -23,6 +23,8 @@ export interface ArtPack {
   enemies?: Record<string, EnemyArt>;
   /** Por la clave `attack.projectile`. `*` vale para los no listados. */
   projectiles?: Record<string, ProjectileArt>;
+  /** De qué color se tiñe un enemigo con un efecto, por su `type`. `*` vale para los no listados. */
+  statuses?: Record<string, string>;
   /** Por la clave `prop` de la leyenda. */
   props?: Record<string, SpriteDef>;
   /** Lo que se defiende, al final de cada camino. */
@@ -279,6 +281,7 @@ export function validateArt(input: unknown, game: GameDefinition): Problem[] {
     levels: game.levels.map(({ id }) => id),
     projectiles: ['*', ...Object.values(game.towers).map(({ attack }) => attack.projectile)],
     props: legend.map(({ prop }) => prop),
+    statuses: ['*', ...Object.values(game.towers).flatMap(({ attack, upgrades = [] }) => [attack, ...upgrades.map((upgrade) => upgrade.attack)]).flatMap((attack) => attack?.effects ?? []).map(({ type }) => type)],
   };
   checkGroup(input, 'terrain', known.terrain, check, checkTerrain);
   if (input.path !== undefined) checkPath(input.path, check);
@@ -286,6 +289,9 @@ export function validateArt(input: unknown, game: GameDefinition): Problem[] {
   checkGroup(input, 'enemies', known.enemies, check, checkEnemy);
   checkGroup(input, 'projectiles', known.projectiles, check, checkProjectile);
   checkGroup(input, 'props', known.props, check, checkSprite);
+  checkGroup(input, 'statuses', known.statuses, check, (color, where) => {
+    if (typeof color !== 'string' || color === '') check.expected(where, color, 'un color');
+  });
   for (const key of ['goal', 'spawn']) {
     if (input[key] !== undefined) checkSprite(input[key], key, check);
   }

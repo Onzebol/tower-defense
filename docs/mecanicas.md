@@ -49,7 +49,7 @@ Las nueve mecánicas del hito 2. Son las que aparecen en casi cualquier tower de
 | `earlyCall` | Bonus por adelantar la oleada | `bonusPerSecond` | Encendida | #24 |
 | `interest` | Interés sobre el dinero ahorrado | `rate`, `max` | Apagada | #25 |
 
-«Almenas» lleva datos preparados para las tres apagadas, de modo que se pueden encender desde el menú para probarlas.
+«Almenas» lleva datos preparados para las apagadas, de modo que se pueden encender desde el menú para probarlas.
 
 ## Mecánicas candidatas
 

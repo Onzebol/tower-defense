@@ -40,6 +40,7 @@ export const STRINGS = {
   statSlow: 'Frena',
   statStop: 'Para',
   statBurn: 'Daño por segundo',
+  statLasts: 'Dura',
   statHealth: 'Vida',
   statSpeed: 'Velocidad',
   /** Lo que cuesta que un enemigo llegue a la meta: «Quita 2 vidas». */

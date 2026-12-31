@@ -118,9 +118,11 @@ describe('statusEffects encendida', () => {
     const stun = { type: 'golpe', duration: 0.5, speedFactor: 0 };
     const game = new Game(definition(true, [{ ...cold, speedFactor: 0.55, duration: 1.8 }, stun, poison], { immune: ['frío'] }), 'uno');
     expect(game.describeStats(game.def.towers.torre!).slice(3)).toEqual([
-      { label: 'Frena', value: '45 %, 1,8 s' },
+      { label: 'Frena', value: '45 %' },
+      { label: 'Dura', value: '1,8 s' },
       { label: 'Para', value: '0,5 s' },
-      { label: 'Daño por segundo', value: '10, 3 s' },
+      { label: 'Daño por segundo', value: '10' },
+      { label: 'Dura', value: '3 s' },
     ]);
     expect(game.describeEnemy('peon').slice(3)).toEqual([{ label: 'Inmune a frío', value: '' }]);
   });
