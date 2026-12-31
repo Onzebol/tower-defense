@@ -297,14 +297,15 @@ describe('Renderer', () => {
     });
 
     describe('un proyectil', () => {
-      /** Dónde se pinta la flecha, y hacia dónde apunta, tras andar `advance` casillas de las 2 que la separan del objetivo. */
-      const arrow = (muzzle: { height: number; reach: number } | undefined, advance: number) => {
+      /** Dónde se pinta la flecha, y hacia dónde apunta, tras andar `advance` casillas hacia el objetivo, que está a `dx`, `dy`. */
+      const arrow = (muzzle: { height: number; reach: number } | undefined, advance: number, [dx, dy]: [number, number] = [2, 0]) => {
         const towers = { torre: { image: 'torre.png', ...(muzzle && { muzzle }) } };
         const { game, canvas, renderer } = setup({ ...art, pack: { ...art.pack, towers } });
         renderer.resize(800, 400);
         const tower = game.build('torre', 4, 0)!;
-        const target = { x: tower.x + 2, y: tower.y };
-        game.projectiles.push({ id: 99, tower, attack: tower.stats.attack, x: tower.x + advance, y: tower.y, target: null, targetX: target.x, targetY: target.y, done: false });
+        const target = { x: tower.x + dx, y: tower.y + dy };
+        const step = advance / Math.hypot(dx, dy);
+        game.projectiles.push({ id: 99, tower, attack: tower.stats.attack, x: tower.x + dx * step, y: tower.y + dy * step, target: null, targetX: target.x, targetY: target.y, done: false });
         renderer.render();
         const [x, y] = canvas.calls.filter(({ name }) => name === 'translate').at(-1)!.args as [number, number];
         const angle = (canvas.calls.filter(({ name }) => name === 'rotate').at(-1)?.args[0] as number | undefined) ?? 0;
@@ -313,6 +314,18 @@ describe('Renderer', () => {
 
       it('sin `muzzle` va del centro de la torre al del objetivo', () => {
         expect(arrow(undefined, 1)).toEqual({ x: 1, y: 0, angle: 0 });
+      });
+
+      it.each([
+        ['arqueros', { height: 1.17, reach: 0.3 }],
+        ['mago', { height: 1.38, reach: 0.4 }],
+      ])('con el enemigo justo encima, el de «%s» no vuela al revés', (_, muzzle) => {
+        for (const advance of [0, 0.5, 0.99]) {
+          const { x, y, angle } = arrow(muzzle, advance, [0, -1]);
+          expect(angle).toBeCloseTo(-Math.PI / 2);
+          expect(x).toBeCloseTo(0);
+          expect(y).toBeCloseTo(-1.35);
+        }
       });
 
       it('con `muzzle` sale del arma, y apunta hacia donde baja', () => {

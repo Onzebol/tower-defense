@@ -33,6 +33,9 @@ interface Standing extends Point {
   paint(at: Point): void;
 }
 
+/** Vuelo más corto que se pinta desde la boca de un arma, en casillas. */
+const MIN_FLIGHT = 0.2;
+
 /**
  * Pinta la partida con un paquete de arte; lo que el paquete no define sale con
  * una forma y la inicial de su nombre. Solo lee el estado del juego.
@@ -287,10 +290,16 @@ export class Renderer {
   }
 
   private paintProjectile(projectile: Projectile, view: View): void {
-    const { targetX, targetY, attack } = projectile;
-    const at = this.flightPoint(projectile, projectile.x, projectile.y, view);
+    const { tower, targetX, targetY, attack } = projectile;
     const end = this.flightPoint(projectile, targetX, targetY, view);
-    const direction = { x: end.x - at.x, y: end.y - at.y };
+    const start = this.flightPoint(projectile, tower.x, tower.y, view);
+    const aim = screenDirection(view, targetX - tower.x, targetY - tower.y);
+    // Con el enemigo pegado por arriba, la boca del arma queda a su altura o más
+    // allá: no hay vuelo que pintar, y el proyectil va directo al impacto.
+    const along = ((end.x - start.x) * aim.x + (end.y - start.y) * aim.y) / (Math.hypot(aim.x, aim.y) || 1);
+    const flies = along >= MIN_FLIGHT * view.cell || !this.art.pack.towers?.[tower.defId]?.muzzle;
+    const at = flies ? this.flightPoint(projectile, projectile.x, projectile.y, view) : end;
+    const direction = flies ? { x: end.x - at.x, y: end.y - at.y } : aim;
     const sprite = projectileSprite(this.art.pack, attack.projectile);
     this.paintSprite(sprite, PROJECTILE, at, {
       angle: Math.atan2(direction.y, direction.x),
