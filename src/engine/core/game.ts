@@ -518,7 +518,7 @@ export class Game {
 }
 
 /** Copia las cifras de los datos, para que un filtro pueda cambiarlas sin tocarlos. */
-function baseStats({ range, cooldown, attack }: TowerDef): TowerStats {
+export function baseStats({ range, cooldown, attack }: TowerDef): TowerStats {
   return { range, cooldown, attack: { ...attack } };
 }
 
