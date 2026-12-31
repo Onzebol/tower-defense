@@ -32,6 +32,10 @@ export const STRINGS = {
   statCooldown: 'Recarga',
   statSeconds: '{seconds} s',
   statArea: 'Área',
+  statDamageType: 'Tipo',
+  resistsTo: 'Resiste {type}',
+  weakTo: 'Débil a {type}',
+  immuneTo: 'Inmune a {type}',
   statHealth: 'Vida',
   statSpeed: 'Velocidad',
   /** Lo que cuesta que un enemigo llegue a la meta: «Quita 2 vidas». */

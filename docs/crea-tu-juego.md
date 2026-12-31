@@ -54,6 +54,7 @@ De ahí salen el título, los iconos de todos los tamaños y los datos para inst
 
 Lo que no tiene dibujo se pinta con una forma y su inicial, así que se puede jugar y equilibrar sin una sola imagen. Luego se añaden de una en una: `"laser": { "image": "laser.svg" }`. El color de alrededor del mapa es `background`. Valen PNG, WebP, JPG y SVG con medidas.
 
+- **Resistencias:** pon `damageType` en el `attack` de cada torre, con el nombre que quieras ("láser", "plasma"…), y `resist` en los enemigos: `{ "láser": 0.5 }` recibe la mitad y `{ "láser": -0.5 }` la mitad más. Se encienden con `resistances` en `mechanics`.
 - **Mejoras:** `upgrades` en una torre lista lo que cuesta y lo que cambia cada una. Con dibujos propios van en `levels` de su arte, el primero sin mejoras. Se apagan, como la venta, en `mechanics`.
 - `npm run visor` abre una página con todas las torres, enemigos e imágenes, y dice qué falta por dibujar.
 - `npm test` comprueba los datos y dice qué está mal y dónde: un enemigo que no existe, una imagen que falta, un color con el que no se lee el texto.
