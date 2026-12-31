@@ -2,7 +2,7 @@ import type { Enemy, Game, Projectile, Tower } from '../core/game';
 import type { Point } from '../core/map';
 import type { Cell } from '../core/types';
 import { SHAPES_PACK, type LoadedArt, type SpriteDef } from './art';
-import { facesLeft, projectileSprite, terrainArt, towerSprite } from './look';
+import { enemyView, facesLeft, projectileSprite, terrainArt, towerSprite } from './look';
 import { recoilAt, turnToward, TURN_SPEED, walkFrame } from './motion';
 import { colorFor, drawOrder, healthBar, initial } from './shapes';
 import { bobOffset, SpritePainter, type Fallback, type Placement } from './sprites';
@@ -264,13 +264,21 @@ export class Renderer {
   }
 
   private paintEnemy({ x, y }: Point, enemy: Enemy, view: View): void {
-    const sprite = this.art.pack.enemies?.[enemy.defId];
     const direction = screenDirection(view, enemy.dirX, enemy.dirY);
+    const sprite = this.enemySprite(enemy, direction);
     const left = facesLeft(direction.x, this.lookingLeft.get(enemy) ?? false);
     this.lookingLeft.set(enemy, left);
     const lift = sprite ? bobOffset(sprite, enemy.traveled) * view.cell : 0;
     const angle = Math.atan2(direction.y, direction.x);
     this.paintSprite(sprite, enemyFallback(enemy), { x, y: y + lift }, { left, angle, step: walkFrame(sprite ?? {}, enemy.traveled) });
+  }
+
+  /** El dibujo de su dirección, o el de perfil si el paquete no lo tiene. */
+  private enemySprite({ defId }: Enemy, direction: Point): SpriteDef | undefined {
+    const art = this.art.pack.enemies?.[defId];
+    const facing = enemyView(direction);
+    const own = facing === 'side' ? undefined : art?.[facing];
+    return this.painter.usable(own) ? own : art;
   }
 
   private paintProjectile({ x, y, targetX, targetY, attack }: Projectile, view: View): void {
@@ -310,6 +318,7 @@ export class Renderer {
     const width = 0.66 * view.cell;
     const height = Math.max(3, 0.08 * view.cell);
     const left = x - width / 2;
+    // Siempre la altura de perfil: la barra no salta al doblar una esquina.
     const sprite = this.art.pack.enemies?.[enemy.defId];
     const top = y - this.painter.heightAbove(sprite, enemyFallback(enemy), view.cell) - height * 2;
     this.ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';

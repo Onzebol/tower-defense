@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ArtPack } from '../../src/engine/render/art';
-import { artChoices, chooseArt, facesLeft, projectileSprite, terrainArt, towerSprite } from '../../src/engine/render/look';
+import { artChoices, chooseArt, enemyView, facesLeft, projectileSprite, terrainArt, towerSprite } from '../../src/engine/render/look';
 import { fitView, screenDirection } from '../../src/engine/render/view';
 
 const pack: ArtPack = {
@@ -52,6 +52,22 @@ describe('hacia dónde mira un enemigo', () => {
     expect(screenDirection(tall, 0, -1)).toEqual({ x: -1, y: 0 });
     expect(facesLeft(screenDirection(tall, 0, -1).x, false)).toBe(true);
     expect(facesLeft(screenDirection(tall, -1, 0).x, false)).toBe(false);
+  });
+});
+
+describe('qué vista de un enemigo se pinta', () => {
+  it('de espaldas al subir, de frente al bajar y de perfil a los lados', () => {
+    expect(enemyView({ x: 0, y: -1 })).toBe('up');
+    expect(enemyView({ x: 0, y: 1 })).toBe('down');
+    expect(enemyView({ x: 1, y: 0 })).toBe('side');
+    expect(enemyView({ x: -1, y: 0 })).toBe('side');
+  });
+
+  it('en diagonal manda el eje mayor y, si empatan o está quieto, el perfil', () => {
+    expect(enemyView({ x: 0.3, y: 0.9 })).toBe('down');
+    expect(enemyView({ x: -0.9, y: -0.3 })).toBe('side');
+    expect(enemyView({ x: 0.7, y: -0.7 })).toBe('side');
+    expect(enemyView({ x: 0, y: 0 })).toBe('side');
   });
 });
 

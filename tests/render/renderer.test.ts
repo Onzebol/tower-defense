@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/engine/core/game';
 import type { GameDefinition } from '../../src/engine/core/types';
-import type { LoadedArt } from '../../src/engine/render/art';
+import type { EnemyArt, LoadedArt } from '../../src/engine/render/art';
 import { Renderer } from '../../src/engine/render/renderer';
 
 const definition: GameDefinition = {
@@ -299,6 +299,52 @@ describe('Renderer', () => {
       Object.assign(enemy, { dirX: 0, dirY: 1 });
       renderer.render();
       expect(canvas.count('scale')).toBe(2);
+    });
+
+    describe('con un dibujo para cada dirección', () => {
+      const peon = { image: 'peon.png', flip: true, up: { image: 'espalda.png', frames: 2 }, down: { image: 'frente.png' } };
+      const views = (enemy: EnemyArt, files = ['peon', 'espalda', 'frente']): LoadedArt => ({
+        problems: [],
+        images: new Map(files.map((name) => [`${name}.png`, image(name)])),
+        pack: { id: 'p', name: 'P', enemies: { peon: enemy } },
+      });
+      /** Lo que se pinta de un enemigo que avanza en cada dirección del mapa, una tras otra. */
+      const walk = (loaded: LoadedArt, directions: [number, number][], [width, height] = [800, 400]) => {
+        const { game, canvas, renderer } = setup(loaded);
+        renderer.resize(width!, height!);
+        const enemy = game.spawn('peon');
+        return directions.map(([dirX, dirY]) => {
+          Object.assign(enemy, { dirX, dirY });
+          canvas.calls.length = 0;
+          renderer.render();
+          return [...painted(canvas), ...(canvas.count('scale') > 0 ? ['espejo'] : [])].join(' ');
+        });
+      };
+      const [right, down, left, up]: [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+
+      it('elige el de su dirección, y de frente o de espaldas nunca va en espejo', () => {
+        expect(walk(views(peon), [right!, down!, left!, down!, up!])).toEqual(['peon', 'frente', 'peon espejo', 'frente', 'espalda']);
+      });
+
+      it('la dirección es la de la pantalla, también con la vista traspuesta', () => {
+        expect(walk(views(peon), [right!, down!, left!, up!], [400, 800])).toEqual(['frente', 'peon', 'espalda', 'peon espejo']);
+      });
+
+      it('sin una vista, o sin su imagen, sigue de perfil hacia el último lado', () => {
+        const { up: _, ...noBack } = peon;
+        expect(walk(views(noBack), [left!, up!, down!])).toEqual(['peon espejo', 'peon espejo', 'frente']);
+        expect(walk(views(peon, ['peon', 'espalda']), [left!, down!, up!])).toEqual(['peon espejo', 'peon espejo', 'espalda']);
+      });
+
+      it('anda con los fotogramas de la vista que toca', () => {
+        const { game, canvas, renderer } = setup(views(peon));
+        renderer.resize(800, 400);
+        Object.assign(game.spawn('peon'), { dirX: 0, dirY: -1, traveled: 0.6 });
+        renderer.render();
+        const copy = canvas.calls.filter(({ name }) => name === 'drawImage').at(-1)!.args[0] as FakeCanvas;
+        // El segundo de dos fotogramas, en una imagen de 100 de ancho.
+        expect(copy.calls.find(({ name }) => name === 'drawImage')!.args.slice(1, 5)).toEqual([50, 0, 50, 200]);
+      });
     });
   });
 

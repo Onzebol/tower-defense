@@ -18,7 +18,7 @@ export interface ArtPack {
   terrain?: Record<string, TerrainArt>;
   path?: PathArt;
   towers?: Record<string, TowerArt>;
-  enemies?: Record<string, SpriteDef>;
+  enemies?: Record<string, EnemyArt>;
   /** Por la clave `attack.projectile`. `*` vale para los no listados. */
   projectiles?: Record<string, SpriteDef>;
   /** Por la clave `prop` de la leyenda. */
@@ -74,6 +74,14 @@ export interface TowerArt extends SpriteDef {
   turret?: SpriteDef;
   /** Aspecto en cada nivel de mejora; el primero es sin mejoras. */
   levels?: SpriteDef[];
+}
+
+/** De perfil. Las otras vistas son dibujos completos; la que falte se pinta de perfil. */
+export interface EnemyArt extends SpriteDef {
+  /** De espaldas: al subir por la pantalla. */
+  up?: SpriteDef;
+  /** De frente: al bajar por la pantalla. */
+  down?: SpriteDef;
 }
 
 /** Lleva al menos uno de los tres: color, damero de dos colores o imagen. */
@@ -201,7 +209,7 @@ export function validateArt(input: unknown, game: GameDefinition): Problem[] {
   checkGroup(input, 'terrain', known.terrain, check, checkTerrain);
   if (input.path !== undefined) checkPath(input.path, check);
   checkGroup(input, 'towers', known.towers, check, checkTower);
-  checkGroup(input, 'enemies', known.enemies, check, checkSprite);
+  checkGroup(input, 'enemies', known.enemies, check, checkEnemy);
   checkGroup(input, 'projectiles', known.projectiles, check, checkSprite);
   checkGroup(input, 'props', known.props, check, checkSprite);
   for (const key of ['goal', 'spawn']) {
@@ -267,6 +275,14 @@ function checkTower(value: unknown, where: string, check: Checker): void {
   check
     .list(value.levels, `${where}.levels`, 'un dibujo')
     .forEach((level, i) => checkSprite(level, `${where}.levels[${i}]`, check));
+}
+
+function checkEnemy(value: unknown, where: string, check: Checker): void {
+  checkSprite(value, where, check);
+  if (!isObject(value)) return;
+  for (const view of ['up', 'down']) {
+    if (value[view] !== undefined) checkSprite(value[view], `${where}.${view}`, check);
+  }
 }
 
 function checkTerrain(value: unknown, where: string, check: Checker): void {
