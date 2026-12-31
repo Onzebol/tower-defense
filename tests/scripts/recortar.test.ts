@@ -141,6 +141,23 @@ describe('preparar imágenes', () => {
     expect(() => joinAngles([drawing(12, 20, 0, RED)], 2)).toThrow(/múltiplo de 2/);
   });
 
+  it('un bastón que casi llega al suelo no cuenta como pie', () => {
+    /** Dos pies de 6 píxeles, y si toca, un bastón de 2 más a la derecha. */
+    const figure = (staff: boolean): Picture => {
+      const picture = { width: 40, height: 50, data: new Uint8ClampedArray(40 * 50 * 4) };
+      paint(picture, 10, 0, 16, 44, RED);
+      paint(picture, 10, 44, 6, 6, BLACK);
+      paint(picture, 20, 44, 6, 6, BLACK);
+      if (staff) paint(picture, 36, 5, 2, 43, BLACK);
+      return picture;
+    };
+    const table = joinAngles([figure(true), figure(false)], 1);
+    const cell = table.width / 2;
+    const foot = (col: number) => Array.from({ length: cell }, (_, x) => pixel(table, col * cell + x, 49)[3]).indexOf(255);
+    expect(foot(0)).toBe(foot(1));
+    expect(foot(0)).toBe(cell / 2 - 8);
+  });
+
   it('el recorte lleva el margen pedido, también junto al borde de la hoja', () => {
     const picture = sheet(30, 30, GREEN);
     paint(picture, 1, 5, 6, 4, RED);

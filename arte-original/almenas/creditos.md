@@ -10,13 +10,15 @@
 | `ballesta-angulos.png` | Gemini, en la web | 2026-12-31 | El de `ballesta-angulos.png`, en el mismo encargo, con la fila de arriba de `piezas.png` de referencia |
 | `torre-arqueros.png` | Gemini, en la web | 2026-12-31 | El de `torre-arqueros.png`, en el mismo encargo, con la torre de arqueros de `torres.png` y la plataforma de `piezas.png` de referencia |
 | `arquero-angulos.png` | Gemini, en la web | 2026-12-31 | El de `arquero-angulos.png`, en el mismo encargo, con el lancero y `ballesta-angulos.png` de referencia. El ángulo arriba-derecha sale casi de lado |
+| `torre-mago.png` | Gemini, en la web | 2026-12-31 | El de `torre-mago.png`, en el mismo encargo, con la torre del mago de `torres.png` y `torre-arqueros.png` de referencia |
+| `mago-angulos.png` | Gemini, en la web | 2026-12-31 | El de `mago-angulos.png`, en el mismo encargo, con `arquero-angulos.png` de referencia |
 
 Los dibujos sueltos salen de estas hojas con [`scripts/preparar-imagenes.mjs`](../../scripts/README.md):
 
 ```sh
 node scripts/preparar-imagenes.mjs arte-original/almenas/torres.png \
   --salida public/games/almenas/art/dibujos --interior \
-  --nombres -,-,mago,-,-,castillo
+  --nombres -,-,-,-,-,castillo
 node scripts/preparar-imagenes.mjs arte-original/almenas/piezas.png \
   --salida public/games/almenas/art/dibujos --interior \
   --nombres ballesta,-,-,-
@@ -37,6 +39,11 @@ node scripts/preparar-imagenes.mjs arte-original/almenas/torre-arqueros.png \
 node scripts/preparar-imagenes.mjs arte-original/almenas/arquero-angulos.png \
   --salida public/games/almenas/art/dibujos --interior --angulos 5 \
   --nombres arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero
+node scripts/preparar-imagenes.mjs arte-original/almenas/torre-mago.png \
+  --salida public/games/almenas/art/dibujos --interior --nombres mago
+node scripts/preparar-imagenes.mjs arte-original/almenas/mago-angulos.png \
+  --salida public/games/almenas/art/dibujos --interior --angulos 5 \
+  --nombres mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje
 ```
 
 La bombarda, con su cañón suelto, y la escarcha también están en las hojas, pero no se recortan hasta que el juego tenga esas torres.

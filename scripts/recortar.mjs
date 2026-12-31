@@ -145,18 +145,27 @@ export function joinAngles(cuts, angles) {
   return { width, height, data };
 }
 
-/** El centro a lo ancho de lo que apoya en el suelo: lo que no se mueve al girar una pieza sobre su peana. */
+/**
+ * El centro a lo ancho de lo que apoya en el suelo: lo que no se mueve al girar
+ * una pieza sobre su peana. Lo que es mucho más fino que un pie, como la punta
+ * de un bastón, no cuenta.
+ */
 function baseCenter({ width, height, data }) {
-  let left = width;
-  let right = 0;
-  for (let y = Math.floor(height * (1 - BASE)); y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      if (data[(y * width + x) * 4 + 3] < 128) continue;
-      left = Math.min(left, x);
-      right = Math.max(right, x + 1);
-    }
+  const top = Math.floor(height * (1 - BASE));
+  const touches = (x) => {
+    for (let y = top; y < height; y++) if (data[(y * width + x) * 4 + 3] >= 128) return true;
+    return false;
+  };
+  const supports = [];
+  for (let x = 0; x < width; x++) {
+    if (!touches(x)) continue;
+    const last = supports.at(-1);
+    if (last?.right === x) last.right++;
+    else supports.push({ left: x, right: x + 1 });
   }
-  return right === 0 ? width / 2 : (left + right) / 2;
+  const widest = Math.max(0, ...supports.map(({ left, right }) => right - left));
+  const feet = supports.filter(({ left, right }) => right - left >= widest / 2);
+  return feet.length === 0 ? width / 2 : (feet[0].left + feet.at(-1).right) / 2;
 }
 
 /** Dónde cae a lo ancho el peso del dibujo: el centro de su caja se movería con cada zancada. */

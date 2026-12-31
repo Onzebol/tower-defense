@@ -6,7 +6,7 @@ Este fichero contiene todo lo necesario. Lo lee y lo ejecuta `agy`, abierto en l
 
 ## Tu tarea
 
-Genera **once hojas de dibujos** con tu herramienta de generación de imágenes y guárdalas como PNG en `arte-original/almenas/`, en la raíz del repo. Crea la carpeta si no existe.
+Genera **trece hojas de dibujos** con tu herramienta de generación de imágenes y guárdalas como PNG en `arte-original/almenas/`, en la raíz del repo. Crea la carpeta si no existe.
 
 | Fichero | Contenido | Cuadrícula | Fondo |
 |---|---|---|---|
@@ -18,6 +18,8 @@ Genera **once hojas de dibujos** con tu herramienta de generación de imágenes 
 | `ballesta-angulos.png` | La ballesta en 5 ángulos, con 3 fotogramas de disparo | 3 filas × 5 columnas | Verde `#00FF00` |
 | `torre-arqueros.png` | La torre de arqueros con la plataforma vacía | 1 dibujo | Verde `#00FF00` |
 | `arquero-angulos.png` | El arquero en 5 ángulos, con 3 fotogramas de disparo | 3 filas × 5 columnas | Verde `#00FF00` |
+| `torre-mago.png` | La torre del mago con la plataforma vacía | 1 dibujo | Verde `#00FF00` |
+| `mago-angulos.png` | El mago en 5 ángulos, con 3 fotogramas de hechizo | 3 filas × 5 columnas | Verde `#00FF00` |
 | `enemigos.png` | 6 enemigos quietos | 2 filas × 3 columnas | Verde `#00FF00` |
 | `adornos.png` | 4 adornos del terreno | 2 filas × 2 columnas | Magenta `#FF00FF` |
 | `proyectiles.png` | 5 proyectiles y 3 iconos | 2 filas × 4 columnas | Verde `#00FF00` |
@@ -34,7 +36,7 @@ Genera **once hojas de dibujos** con tu herramienta de generación de imágenes 
 
 ## Textos para el generador
 
-Cada petición es el texto de la hoja seguido del **estilo común**, con el color de fondo que indica la tabla en lugar de `BACKGROUND_COLOR`. Las hojas 7 a 11 ya lo llevan todo: van sin el estilo común.
+Cada petición es el texto de la hoja seguido del **estilo común**, con el color de fondo que indica la tabla en lugar de `BACKGROUND_COLOR`. Las hojas 7 a 13 ya lo llevan todo: van sin el estilo común.
 
 ### Estilo común
 
@@ -237,6 +239,58 @@ Camera: three-quarter top-down view, seen from the front and from above, about 4
 It must read clearly at 48 pixels: big head, big bow, thick bow string, few small details.
 
 Background: one perfectly uniform flat pure green #00FF00 across the whole image, also visible between the bow and the string. No green on the archer. No shadows, no ground, no platform, no glow, no motion lines, no text, no numbers, no grid lines. Every drawing is fully visible, with generous empty margin, and none of them touch. Aspect ratio 5:3 or the closest wide format.
+```
+
+### 12. `torre-mago.png` — fondo `green #00FF00`
+
+Con la torre del mago de `torres.png` a la izquierda y `torre-arqueros.png` a la derecha, en una sola imagen de referencia.
+
+```
+Game asset: ONE medieval wizard tower, a single drawing centered in the image.
+
+The attached image is the reference. On the left is the current wizard tower; on the right, another tower of the same game with an open platform. Draw the tower on the left, redesigned with an open top like the one on the right.
+
+Keep from the left tower: slender round light stone body, small arched windows with purple frames, blue stone bands, blue arched wooden door, and the round grey stone base on the ground.
+
+Change the top: NO roof, NO small side turret, NO crystal orb. The top is a wide, open, round floor of purple stone tiles with a simple gold star inlaid in the center, completely empty and flat, a little wider than the stone body. Around it, a LOW stone battlement with purple caps and gold trim: the front part must be low, so that a wizard standing in the center of the floor would be visible from the feet up. The whole floor is clearly visible from above. A purple banner with a gold star hangs on the front of the body.
+
+Same three-quarter top-down camera as the reference: seen from the front and from above, about 45 degrees. The tower is symmetrical and centered, a little taller and slimmer than the one on the right.
+
+Art style: exactly as in the reference. Vibrant stylized cartoon art for a casual mobile strategy game, chunky proportions, bold clean shapes, smooth cel shading, thick dark outlines, consistent light from the top-left. It must read clearly at 64 pixels.
+
+Background: one perfectly uniform flat pure green #00FF00. No people, no shadows on the background, no grass, no ground, no glow, no sparkles, no text. The tower is fully visible, with generous empty margin. Aspect ratio 1:1.
+```
+
+### 13. `mago-angulos.png` — fondo `green #00FF00`
+
+Con `arquero-angulos.png` adjunta como referencia.
+
+```
+Game asset animation sprite sheet of ONE wizard, seen from 5 different angles, in a clean grid of 3 rows by 5 columns, evenly spaced, 15 drawings in total.
+
+The attached sheet is the reference. Use exactly the same grid, the same 5 angles, the same camera, the same art style, the same body proportions and the same character height, but with a wizard instead of the archer. Do not copy the archer's clothes, bow or quiver.
+
+The wizard belongs to the same army: long purple robe with gold trim and a few gold stars, blue sash, big pointed purple hat with a wide brim, long white beard, brown boots visible under the robe, and a tall wooden staff with a round violet crystal on top. Wise, determined face.
+
+Columns, the direction the wizard aims on screen:
+Column 1: straight up, away from the viewer; we see the wizard's back.
+Column 2: diagonally up and to the right; seen from behind, three-quarter back view, the face is NOT visible.
+Column 3: exactly to the right, side view.
+Column 4: diagonally down and to the right; face and beard partly visible.
+Column 5: straight down, toward the viewer; seen from the front.
+
+Rows, the spell animation, with the same 5 angles in every row:
+Row 1, charging: staff held upright and close to the body, free hand raised over the crystal, crystal bright violet.
+Row 2, casting: staff thrust forward toward the target with the arm fully extended, robe sleeves pushed back, crystal almost white.
+Row 3, recovering: staff lowered halfway, free hand down, crystal dark violet.
+
+It is exactly the same wizard in all 15 drawings, with the same size, colors and equipment. The wizard stands still: both feet are planted and stay in the same position within every cell in all rows and columns, and the staff never touches the ground. Only the body angle changes between columns, and only the arms, staff and crystal color change between rows.
+
+Camera: three-quarter top-down view, seen from the front and from above, about 45 degrees. The camera never moves; only the wizard turns.
+
+It must read clearly at 48 pixels: big hat, big crystal, few small details.
+
+Background: one perfectly uniform flat pure green #00FF00 across the whole image. No green on the wizard. The spell itself is NOT drawn: no magic rays, no sparkles, no glow around the crystal. No shadows, no ground, no platform, no text, no numbers, no grid lines. Every drawing is fully visible, with generous empty margin, and none of them touch. Aspect ratio 5:3 or the closest wide format.
 ```
 
 ## Revisa cada hoja antes de darla por buena
