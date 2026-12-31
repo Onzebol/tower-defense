@@ -13,9 +13,21 @@
     "mago": { "image": "mago.png", "size": 0.95, "anchor": [0.5, 0.86] }
   },
   "enemies": {
-    "peon": { "image": "peon.png", "frames": 4, "stride": 0.8, "size": 0.95, "anchor": [0.5, 0.88], "flip": true, "shadow": true },
-    "jinete": { "image": "jinete.png", "frames": 4, "stride": 1.5, "size": 1.05, "anchor": [0.5, 0.88], "flip": true, "shadow": true },
-    "caballero": { "image": "caballero.png", "frames": 4, "stride": 0.8, "size": 1.1, "anchor": [0.5, 0.88], "flip": true, "shadow": true }
+    "peon": {
+      "image": "peon.png", "frames": 4, "stride": 0.8, "size": 0.95, "anchor": [0.5, 0.88], "flip": true, "shadow": true,
+      "up": { "image": "peon-espalda.png", "frames": 4, "stride": 0.8, "size": 0.61, "anchor": [0.5, 0.87], "shadow": true },
+      "down": { "image": "peon-frente.png", "frames": 4, "stride": 0.8, "size": 0.62, "anchor": [0.5, 0.878], "shadow": true }
+    },
+    "jinete": {
+      "image": "jinete.png", "frames": 4, "stride": 1.5, "size": 1.05, "anchor": [0.5, 0.88], "flip": true, "shadow": true,
+      "up": { "image": "jinete-espalda.png", "frames": 4, "stride": 1.5, "size": 0.425, "anchor": [0.5, 0.871], "shadow": true },
+      "down": { "image": "jinete-frente.png", "frames": 4, "stride": 1.5, "size": 0.425, "anchor": [0.5, 0.875], "shadow": true }
+    },
+    "caballero": {
+      "image": "caballero.png", "frames": 4, "stride": 0.8, "size": 1.1, "anchor": [0.5, 0.88], "flip": true, "shadow": true,
+      "up": { "image": "caballero-espalda.png", "frames": 4, "stride": 0.8, "size": 0.87, "anchor": [0.5, 0.877], "shadow": true },
+      "down": { "image": "caballero-frente.png", "frames": 4, "stride": 0.8, "size": 0.88, "anchor": [0.5, 0.877], "shadow": true }
+    }
   },
   "goal": { "image": "castillo.png", "size": 2.4, "anchor": [0.5, 0.74] }
 }

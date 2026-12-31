@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { greedy, passive, playLevel } from '../../src/engine/core/bot';
 import type { GameDefinition } from '../../src/engine/core/types';
-import { imageFiles, validateArt, type ArtPack } from '../../src/engine/render/art';
+import { imageFiles, validateArt, type ArtPack, type SpriteDef } from '../../src/engine/render/art';
 import { validateGame } from '../../src/engine/core/validate';
 
 const folder = new URL('../../public/games/', import.meta.url);
@@ -43,6 +43,22 @@ it('en «Almenas», el paquete «dibujos» tiene a todos los enemigos andando', 
   const { enemies = {} } = loadPack('almenas', 'dibujos');
   expect(Object.keys(enemies).sort()).toEqual(Object.keys(load('almenas').enemies).sort());
   for (const sprite of Object.values(enemies)) expect(sprite.frames).toBeGreaterThan(1);
+});
+
+it('en «Almenas», los enemigos andan también de frente y de espaldas, al mismo paso y con la misma altura', () => {
+  const { enemies = {} } = loadPack('almenas', 'dibujos');
+  /** Alto en casillas. El ancho y el alto de un PNG están en su cabecera. */
+  const height = ({ image, size = 1, frames = 1 }: SpriteDef) => {
+    const png = readFileSync(new URL(`almenas/art/dibujos/${image}`, folder));
+    return (size * png.readUInt32BE(20)) / (png.readUInt32BE(16) / frames);
+  };
+  for (const [id, side] of Object.entries(enemies)) {
+    for (const key of ['up', 'down'] as const) {
+      const view = side[key];
+      expect(view, `${id}.${key}`).toMatchObject({ frames: side.frames, stride: side.stride });
+      expect(Math.abs(height(view!) / height(side) - 1), `alto de ${id}.${key}`).toBeLessThan(0.1);
+    }
+  }
 });
 
 describe('Almenas: la dificultad sube poco a poco', () => {
