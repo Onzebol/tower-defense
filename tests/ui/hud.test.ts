@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game, STEP } from '../../src/engine/core/game';
 import type { GameDefinition } from '../../src/engine/core/types';
-import { buildBar, buildInfo, endScreen, refusalText, towerPanel, waveButton } from '../../src/engine/ui/hud';
+import { buildBar, buildInfo, endScreen, refusalText, towerPanel, waveButton, wavePanel } from '../../src/engine/ui/hud';
 import { createSay } from '../../src/engine/strings';
 
 const say = createSay();
@@ -38,6 +38,27 @@ function clearWave(game: Game) {
     for (const enemy of game.enemies) game.damage(enemy, Infinity, null);
   }
 }
+
+describe('wavePanel', () => {
+  it('da la ficha de cada enemigo de la oleada que viene, también con otra en curso', () => {
+    const game = create();
+    game.hooks.filter('enemyInfo', (lines, { name }) => [...lines, { label: 'Es', value: name }]);
+    const panel = wavePanel(game, say)!;
+    expect(panel.title).toBe('Oleada 1 de 2');
+    expect(panel.enemies.map(({ id, count }) => [id, count])).toEqual([['peon', 5], ['jefe', 1]]);
+    expect(panel.enemies[1]!.lines).toEqual(game.describeEnemy('jefe'));
+    expect(panel.enemies[1]!.lines).toContainEqual({ label: 'Es', value: 'Jefe' });
+    game.startNextWave();
+    expect(wavePanel(game, say)).toMatchObject({ title: 'Oleada 2 de 2', enemies: [{ id: 'jefe', count: 1 }] });
+  });
+
+  it('no hay nada que enseñar si es la última', () => {
+    const game = create();
+    clearWave(game);
+    game.startNextWave();
+    expect(wavePanel(game, say)).toBeNull();
+  });
+});
 
 describe('waveButton', () => {
   it('antes de la primera: lanzar, con lo que trae sumado por enemigo', () => {

@@ -52,6 +52,20 @@ function waveEnemies(game: Game, wave: WaveDef): WaveEnemy[] {
   return [...counts].map(([id, count]) => ({ id, name: game.def.enemies[id]?.name ?? id, count }));
 }
 
+export interface EnemyInfo extends WaveEnemy {
+  lines: readonly StatLine[];
+}
+
+/** Los enemigos de la oleada que viene, cada uno con su ficha. `null` si no viene ninguna. */
+export function wavePanel(game: Game, say: Say): { title: string; enemies: EnemyInfo[] } | null {
+  const next = game.nextWave;
+  if (!next || game.finished) return null;
+  return {
+    title: say('waveTitle', { wave: game.wave + 1, total: game.level.waves.length }),
+    enemies: waveEnemies(game, next).map((enemy) => ({ ...enemy, lines: game.describeEnemy(enemy.id) })),
+  };
+}
+
 export interface BuildButton {
   id: string;
   name: string;

@@ -16,6 +16,7 @@ export const STRINGS = {
   running: 'En curso',
   next: 'Después:',
   lastWave: 'Es la última',
+  seeEnemies: 'Ver cómo son los enemigos',
   won: '¡Victoria!',
   lost: 'Derrota',
   /** En el botón de la oleada, al acabar. */
