@@ -35,18 +35,30 @@ describe('StepLoop', () => {
 });
 
 describe('parámetros de la URL', () => {
+  const none = { game: null, level: null, art: null, free: false, on: [], off: [] };
+
   it('da el juego y el nivel, e ignora lo que no conoce', () => {
-    expect(parseParams('?game=castillos&level=camino-real')).toEqual({ game: 'castillos', level: 'camino-real', art: null, free: false });
-    expect(parseParams('?game=castillos&art=dibujos')).toEqual({ game: 'castillos', level: null, art: 'dibujos', free: false });
-    expect(parseParams('?game=castillos&utm=x')).toEqual({ game: 'castillos', level: null, art: null, free: false });
-    expect(parseParams('')).toEqual({ game: null, level: null, art: null, free: false });
+    expect(parseParams('?game=castillos&level=camino-real')).toEqual({ ...none, game: 'castillos', level: 'camino-real' });
+    expect(parseParams('?game=castillos&art=dibujos')).toEqual({ ...none, game: 'castillos', art: 'dibujos' });
+    expect(parseParams('?game=castillos&utm=x')).toEqual({ ...none, game: 'castillos' });
+    expect(parseParams('')).toEqual(none);
     expect(parseParams('?libre').free).toBe(true);
   });
 
+  it('lee las mecánicas que se encienden y se apagan', () => {
+    expect(parseParams('?on=flying,resistances&off=selling')).toEqual({ ...none, on: ['flying', 'resistances'], off: ['selling'] });
+    expect(parseParams('?on=, flying ,&off=')).toEqual({ ...none, on: ['flying'] });
+  });
+
   it('playUrl hace el camino contrario', () => {
-    expect(parseParams(playUrl('a&b', 'uno dos'))).toEqual({ game: 'a&b', level: 'uno dos', art: null, free: false });
-    expect(parseParams(playUrl('a', 'b', 'dibujos'))).toEqual({ game: 'a', level: 'b', art: 'dibujos', free: false });
-    expect(parseParams(playUrl('a', 'b', 'dibujos', true))).toEqual({ game: 'a', level: 'b', art: 'dibujos', free: true });
+    expect(parseParams(playUrl('a&b', 'uno dos'))).toEqual({ ...none, game: 'a&b', level: 'uno dos' });
+    const full = { art: 'dibujos', free: true, on: ['x', 'y'], off: ['z'] };
+    expect(parseParams(playUrl('a', 'b', full))).toEqual({ game: 'a', level: 'b', ...full });
+  });
+
+  it('la dirección solo lleva lo que se ha cambiado, y se lee bien', () => {
+    expect(playUrl('a', 'b', { on: [], off: [] })).toBe('?game=a&level=b');
+    expect(playUrl('a', 'b', { on: ['x', 'y'], off: ['z'] })).toBe('?game=a&level=b&on=x,y&off=z');
   });
 });
 

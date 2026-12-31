@@ -24,6 +24,8 @@ export interface GameDefinition {
   enemies: Record<string, EnemyDef>;
   /** Los niveles se abren en orden, al superar el anterior. Sin este campo están todos abiertos. */
   campaign?: boolean;
+  /** Con `false`, el menú no enseña la lista para encender y apagar mecánicas. */
+  mechanicsMenu?: boolean;
   levels: LevelDef[];
 }
 

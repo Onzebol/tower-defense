@@ -108,6 +108,10 @@ El fichero lleva lo mismo que un nivel escrito dentro, y su `id` es su nombre. `
 
 Con `campaign: true`, un nivel está abierto si es el primero, si se ha superado el anterior o si ya se superó él. `src/engine/ui/progress.ts` guarda en `localStorage`, por juego y con versión, los ids superados y no por qué número se va: así se pueden añadir o reordenar niveles sin estropear lo guardado. Manda lo que hay en memoria: si el navegador no deja guardar, se avanza igual hasta cerrar la página. `difficulty` es el texto que se enseña en cada nivel. `&libre` abre todos, y `&medir` también, sin apuntar nada.
 
+### Mecánicas cambiadas desde el menú
+
+`src/engine/ui/mechanicsChoice.ts` compara lo que se pide, en el menú o con `on` y `off` en la dirección, con el `mechanics` del juego, y le pasa a `Game` solo las diferencias: lo que un nivel configura por su cuenta se respeta si no se toca. Una mecánica que se enciende conserva la configuración que tuviera. Con cambios, la victoria no se apunta en la campaña. `mechanicsMenu: false` esconde la lista, salvo con `libre`.
+
 ### Reglas de un nivel
 
 Cada nivel puede cambiar las reglas del juego. Todos estos campos son opcionales, y lo que no se pone es lo del juego:
@@ -307,7 +311,7 @@ Solo `id` y `name` son obligatorios. Las medidas van en casillas y los colores s
 | `effects` | Lo que se ve un momento cuando pasa algo: `hit` (el destello de un impacto), `beam` (el rayo de un ataque `instant`), `kill` (lo que se cobra por una baja) y `leak` (las vidas que se pierden). Cada uno es un color, o `false` para quitarlo. Sin decir nada salen todos |
 | `goal`, `spawn` | Un dibujo al final y al principio de cada camino |
 | `ui` | `font`, `fontFile` (un fichero de letra del paquete), `radius` (esquinas, en píxeles), `icons` (`lives`, `money` y `wave`, con `image` y `frame`) y `colors`, en hexadecimal: `panel`, `text`, `accent`, `highlight` (precios y foco), `good`, `danger` y `border`. Los demás tonos salen de estos. Un color mal escrito se avisa y se usa el de siempre |
-| `texts` | `name`, `description`, y `towers.<id>`, `enemies.<id>` y `levels.<id>` con los suyos. En `ui`, los textos de la interfaz (ver `src/engine/strings.ts`), que mandan sobre los de `app.json` |
+| `texts` | `name`, `description`, y `towers.<id>`, `enemies.<id>`, `levels.<id>` y `mechanics.<id>` con los suyos. En `ui`, los textos de la interfaz (ver `src/engine/strings.ts`), que mandan sobre los de `app.json` |
 
 Cada **dibujo** lleva `image` o `shape`:
 

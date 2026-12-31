@@ -114,6 +114,7 @@ export function validateGame(input: unknown, extensions: readonly GameValidator[
   check.text(input, 'name', '');
   check.text(input, 'description', '', { optional: true });
   if (input.campaign !== undefined && typeof input.campaign !== 'boolean') check.error('campaign', 'debe ser true o false.');
+  if (input.mechanicsMenu !== undefined && typeof input.mechanicsMenu !== 'boolean') check.error('mechanicsMenu', 'debe ser true o false.');
   checkRules(input.rules, check);
   checkMechanics(input.mechanics, 'mechanics', check);
   const towers = check.entries(input.towers, 'towers', 'una torre');

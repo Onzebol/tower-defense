@@ -246,6 +246,11 @@ describe('assertValidGame', () => {
 });
 
 describe('la campaña en los datos', () => {
+  it('mechanicsMenu es true o false', () => {
+    expect(problemsAfter((g) => { g.mechanicsMenu = false; })).toEqual([]);
+    expect(problemsAfter((g) => { g.mechanicsMenu = 'no'; })).toEqual([{ level: 'error', where: 'mechanicsMenu', message: 'debe ser true o false.' }]);
+  });
+
   it('campaign es true o false, y difficulty un texto', () => {
     expect(problemsAfter((g) => { g.campaign = 'sí'; g.levels[0].difficulty = 3; })).toEqual([
       { level: 'error', where: 'campaign', message: 'debe ser true o false.' },

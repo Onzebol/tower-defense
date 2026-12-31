@@ -203,6 +203,8 @@ export interface ArtTexts {
   towers?: Record<string, { name?: string; description?: string }>;
   enemies?: Record<string, { name?: string; description?: string }>;
   levels?: Record<string, { name?: string; description?: string }>;
+  /** Las que se ven en el menú. */
+  mechanics?: Record<string, { name?: string; description?: string }>;
 }
 
 export interface LoadedArt<Image = HTMLImageElement> {
@@ -495,6 +497,9 @@ function checkArtTexts(texts: unknown, known: { towers: string[]; enemies: strin
   checkGroup(texts, 'towers', known.towers, check, part, 'texts.towers');
   checkGroup(texts, 'enemies', known.enemies, check, part, 'texts.enemies');
   checkGroup(texts, 'levels', known.levels, check, part, 'texts.levels');
+  // Sin mirar los ids: este fichero también lo usa la compilación, que no puede leer el catálogo.
+  if (isObject(texts.mechanics)) checkGroup(texts, 'mechanics', Object.keys(texts.mechanics), check, part, 'texts.mechanics');
+  else if (texts.mechanics !== undefined) check.object(texts.mechanics, 'texts.mechanics');
 }
 
 /** Campos de texto opcionales. */

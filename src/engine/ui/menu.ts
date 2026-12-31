@@ -1,9 +1,11 @@
 import type { ArtPack } from '../render/art';
 import { artChoices } from '../render/look';
+import { CATALOG } from '../core/mechanics';
 import type { GameDefinition } from '../core/types';
 import type { Say } from '../strings';
 import { button, element } from './dom';
 import type { LoadedGames } from './loadGames';
+import { mechanicsChoice, mechanicsJson, showsMechanics, toggle, type MechanicsChange } from './mechanicsChoice';
 import { campaignSteps, pendingLevel, type CampaignStep } from './progress';
 import { applySkin } from './skin';
 import { withTexts } from './texts';
@@ -22,6 +24,9 @@ export interface MenuOptions {
   /** Un aspecto de un juego: para su nombre y para vestir el menú. */
   packOf(gameId: string, art: string): ArtPack;
   onArt(gameId: string, art: string): void;
+  /** Las mecánicas cambiadas en un juego. */
+  mechanicsOf(gameId: string): MechanicsChange;
+  onMechanics(gameId: string, change: MechanicsChange): void;
   /** Los niveles superados de un juego. */
   beatenOf(gameId: string): ReadonlySet<string>;
   /** Todos los niveles abiertos, para probar. */
@@ -30,7 +35,7 @@ export interface MenuOptions {
 }
 
 /** El menú para elegir juego y nivel, y los juegos que no se han podido cargar. */
-export function createMenu({ games, art, failures }: LoadedGames, { title, sayFor, notice, panel, artOf, packOf, onArt, beatenOf, free, onPlay }: MenuOptions): HTMLElement {
+export function createMenu({ games, art, failures }: LoadedGames, { title, sayFor, notice, panel, artOf, packOf, onArt, mechanicsOf, onMechanics, beatenOf, free, onPlay }: MenuOptions): HTMLElement {
   const menu = element('div', 'menu');
   menu.append(element('h1', '', title));
   if (notice) {
@@ -53,6 +58,7 @@ export function createMenu({ games, art, failures }: LoadedGames, { title, sayFo
     const beaten = beatenOf(game.id);
     if (game.campaign) card.append(campaignHead(game, beaten, say, (levelId) => onPlay(game.id, levelId)));
     for (const step of campaignSteps(game, beaten, free)) card.append(levelButton(step, say, () => onPlay(game.id, step.level.id)));
+    if (showsMechanics(game, free)) card.append(mechanicsPicker(game, pack, say, mechanicsOf(game.id), (change) => onMechanics(game.id, change)));
     const packs = art[game.id] ?? [];
     if (packs.length > 0) {
       const choices = artChoices(packs).map((id) => ({ id, name: packOf(def.id, id).name }));
@@ -99,6 +105,71 @@ function levelButton({ level, state, after }: CampaignStep, say: Say, onPlay: ()
   const about = after ? say('closedReason', { level: after.name }) : level.description;
   play.append(head, element('span', '', after ? about : about ? `${about} ${waves}.` : `${waves}.`));
   return play;
+}
+
+/** La lista para encender y apagar mecánicas. Se cambia sin rehacerla: así no se pierde el foco. */
+function mechanicsPicker(game: GameDefinition, pack: ArtPack, say: Say, initial: MechanicsChange, onChange: (change: MechanicsChange) => void): HTMLElement {
+  let change = initial;
+  const picker = element('details', 'menu-mechanics');
+  const summary = element('summary', '', say('mechanics'));
+  const count = element('span', 'menu-mechanics-count');
+  summary.append(count);
+  const trial = element('p', 'menu-mechanics-trial', say('mechanicsTrial'));
+  trial.role = 'status';
+  const json = element('output', 'menu-mechanics-json');
+  const copy = button('menu-button', () => void copyJson(), say('mechanicsCopy'));
+  const reset = button('menu-button', () => set({ on: [], off: [] }), say('mechanicsReset'));
+  const actions = element('div', 'menu-mechanics-actions');
+  actions.append(reset, copy);
+
+  const switches = new Map<string, HTMLInputElement>();
+  const rows = mechanicsChoice(game, CATALOG, change).list.map(({ id, name, description }) => {
+    const own = pack.texts?.mechanics?.[id];
+    const input = element('input');
+    input.type = 'checkbox';
+    input.setAttribute('role', 'switch');
+    input.addEventListener('change', () => set(toggle(game, CATALOG, change, id)));
+    switches.set(id, input);
+    const text = element('span');
+    text.append(element('strong', '', own?.name ?? name), element('small', '', own?.description ?? description));
+    const row = element('label');
+    row.append(text, input);
+    return row;
+  });
+
+  const show = (): void => {
+    const { list, changed } = mechanicsChoice(game, CATALOG, change);
+    for (const { id, on } of list) switches.get(id)!.checked = on;
+    const on = list.filter((item) => item.on).length;
+    count.textContent = say('mechanicsOn', { on, total: list.length }) + (changed ? ` · ${say('mechanicsChanged')}` : '');
+    picker.classList.toggle('menu-mechanics-changed', changed);
+    trial.hidden = !changed || !game.campaign;
+    // Escondido no puede tener el foco: se queda en su sitio, apagado.
+    reset.disabled = !changed;
+    copy.textContent = say('mechanicsCopy');
+    json.hidden = true;
+  };
+  function set(next: MechanicsChange): void {
+    change = next;
+    onChange(change);
+    show();
+  }
+  async function copyJson(): Promise<void> {
+    const text = mechanicsJson(game, CATALOG, change);
+    try {
+      await navigator.clipboard.writeText(text);
+      copy.textContent = say('mechanicsCopied');
+    } catch {
+      // Sin permiso para copiar, se enseña para hacerlo a mano.
+      json.textContent = text;
+      json.hidden = false;
+    }
+  }
+
+  picker.append(summary, element('p', '', say('mechanicsAbout')), ...rows, trial, actions, json);
+  show();
+  picker.open = mechanicsChoice(game, CATALOG, change).changed;
+  return picker;
 }
 
 function artPicker(title: string, gameId: string, choices: { id: string; name: string }[], current: string, onChange: (art: string) => void): HTMLElement {
