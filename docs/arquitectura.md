@@ -289,7 +289,9 @@ El juego es una aplicación web que debe jugarse igual de bien en un navegador d
 | Construir | Con el dedo, dos toques: elegir casilla (se ve el alcance) y confirmar. Con ratón, la vista previa sigue al cursor y un clic construye |
 | Tamaño de los botones | Al menos 44 px de lado |
 | Pantalla | El mapa se escala para caber. En pantallas altas (móvil en vertical) se dibuja **traspuesto**, para que las casillas sigan siendo grandes |
-| Disposición | Marcadores arriba y construcción abajo. La ficha de torre es un panel lateral en pantallas anchas y una hoja inferior en las estrechas |
+| Disposición | La elige `layoutFor` según el hueco. Marcadores arriba y construcción abajo; con el móvil tumbado, a los lados del mapa. La ficha de torre es un panel lateral en pantallas anchas y una hoja inferior en las estrechas |
+| Zonas seguras | Nada queda debajo de la muesca ni de la barra de gestos: se descuentan antes de repartir la pantalla |
+| Pantalla y vibración | La pantalla no se apaga durante la oleada, y el móvil vibra al perder una vida, si lo admite |
 | Gestos del navegador | Desactivados sobre el mapa: sin zoom ni desplazamiento accidentales |
 | Segundo plano | La partida se pausa sola cuando la pestaña o la app dejan de verse |
 | Instalación | Aplicación web instalable (PWA) que funciona sin conexión. Al compilar, `src/pwa/plugin.ts` genera `sw.js` con la huella de cada fichero: una versión nueva solo descarga lo que cambia. Se aplica desde el menú, cuando el jugador pulsa «Actualizar», o al cerrar el juego del todo y volver a abrirlo |

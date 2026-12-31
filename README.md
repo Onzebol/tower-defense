@@ -34,6 +34,8 @@ npm run visor        # visor de animaciones e imágenes, en el navegador
 npm run build        # compila en dist/, con rutas relativas
 ```
 
+Para medir la fluidez en un móvil, se añade `&medir` a la dirección de una partida: carga 30 torres y 200 enemigos y, a los 20 segundos, enseña los fotogramas por segundo. Por ejemplo, <https://onzebol.github.io/tower-defense/?game=almenas&level=camino-real&medir>. Si el juego ya se había abierto en ese móvil, antes hay que entrar en el menú y pulsar «Actualizar», si sale.
+
 Cada worktree instala sus dependencias y usa su propio puerto.
 
 ### Visor de arte

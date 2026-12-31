@@ -96,16 +96,25 @@ describe('SpritePainter', () => {
 
   it('reutiliza la imagen escalada al mismo tamaño, y crea otra si cambia', () => {
     const { draw, created, painter } = setup();
-    draw({ image: 'a.png' });
-    draw({ image: 'a.png', flip: true }, 64, { left: true });
+    const sprite = { image: 'a.png', flip: true };
+    draw(sprite);
+    draw(sprite, 64, { left: true });
     expect(created).toHaveLength(1);
-    draw({ image: 'a.png' }, 80);
+    draw(sprite, 80);
     draw({ image: 'a.png', frame: [0, 0, 64, 80] });
     draw({ image: 'b.png' });
     expect(created).toHaveLength(4);
     painter.clear();
-    draw({ image: 'a.png' });
+    draw(sprite, 80);
     expect(created).toHaveLength(5);
+  });
+
+  it('pinta cada sombra una vez y luego la copia, centrada', () => {
+    const { painter, screen, only, created } = setup();
+    painter.drawShadow(screen.context, 100, 50, 20);
+    painter.drawShadow(screen.context, 200, 50, 20);
+    expect(created).toHaveLength(1);
+    expect(only('drawImage')).toEqual([['drawImage', created[0]!.canvas, 80, 42], ['drawImage', created[0]!.canvas, 180, 42]]);
   });
 
   it('voltea y gira el lienzo, no la imagen', () => {
