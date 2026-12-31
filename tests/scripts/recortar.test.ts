@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crop, findDrawings, joinFrames, removeBackground, type Picture } from '../../scripts/recortar.mjs';
+import { crop, findDrawings, joinAngles, joinFrames, removeBackground, type Picture } from '../../scripts/recortar.mjs';
 
 type Color = readonly [number, number, number];
 const GREEN: Color = [0, 255, 0];
@@ -117,6 +117,28 @@ describe('preparar imágenes', () => {
     expect(pixel(strip, 21, 19)).toEqual([...BLACK, 255]);
     expect(pixel(strip, 21, 3)[3]).toBe(0);
     expect(pixel(strip, 21, 4)[3]).toBe(255);
+  });
+
+  it('una hoja con un ángulo por columna da una fila por ángulo, con la peana siempre en el mismo sitio', () => {
+    /** Una peana de 4 píxeles, a `base` del borde izquierdo, con un arma de 2 de alto encima. */
+    const drawing = (width: number, height: number, base: number, color: Color): Picture => {
+      const picture = { width, height, data: new Uint8ClampedArray(width * height * 4) };
+      paint(picture, 0, 0, width, 2, color);
+      paint(picture, base, height - 2, 4, 2, BLACK);
+      return picture;
+    };
+    // Dos ángulos y dos fotogramas, en orden de lectura.
+    const table = joinAngles([drawing(12, 20, 0, RED), drawing(10, 16, 6, GREEN), drawing(8, 20, 0, RED), drawing(10, 16, 6, GREEN)], 2);
+    // De la peana al borde hay como mucho 10 píxeles: cada casilla mide el doble.
+    expect([table.width, table.height]).toEqual([40, 40]);
+    for (const [col, row] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+      const at = (x: number, y: number) => pixel(table, col * 20 + x, row * 20 + y);
+      expect([7, 8, 11, 12].map((x) => at(x, 19)[3])).toEqual([0, 255, 255, 0]);
+    }
+    expect(pixel(table, 19, 0)).toEqual([...RED, 255]);
+    expect(pixel(table, 2, 24)).toEqual([...GREEN, 255]);
+    expect(pixel(table, 2, 23)[3]).toBe(0);
+    expect(() => joinAngles([drawing(12, 20, 0, RED)], 2)).toThrow(/múltiplo de 2/);
   });
 
   it('el recorte lleva el margen pedido, también junto al borde de la hoja', () => {

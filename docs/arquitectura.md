@@ -217,6 +217,7 @@ Un paquete de arte es una carpeta con `art.json` y sus imágenes. Dice cómo se 
 | **Vista 3/4 o de perfil** (dibujos que no giran) | `flip`: se voltea al ir a la izquierda; `bob`: balanceo al andar |
 | **Una vista por dirección** (enemigos) | `up` y `down`: de espaldas al subir por la pantalla y de frente al bajar. A los lados, el de perfil |
 | **Vista cenital** (dibujos que giran) | `rotate` y `facing`; las torres pueden llevar una pieza `turret` que apunta al objetivo |
+| **Un dibujo por ángulo** (piezas que apuntan en vista 3/4) | `angles`, y `frames` con `shot` para la animación de disparo |
 | Terreno | Color, damero de dos colores o imagen por casilla |
 | Camino | Banda con color y borde, o con textura |
 | Interfaz | Colores y tipografía |
@@ -254,6 +255,8 @@ Cada **dibujo** lleva `image` o `shape`:
 | `rotate` | `false` | Gira con la dirección |
 | `facing` | 0 | Hacia dónde mira la imagen original, en grados: 0 derecha, −90 arriba |
 | `frames`, `stride` | 1, 1 | La imagen es una tira de tantos fotogramas iguales; se recorre entera cada `stride` casillas andadas |
+| `angles` | — | La imagen es una tabla con una fila por ángulo, de arriba a abajo por la derecha, y una columna por fotograma. La izquierda se pinta en espejo: con 5 hay 8 direcciones. La pieza ya no gira, aunque lleve `rotate` |
+| `shot` | — | Animación de disparo de una `turret`: segundos en los que acaba cada fotograma a partir del segundo. El primero es el de reposo. Se acelera si la torre recarga antes |
 | `offset` | `[0, 0]` | Desplazamiento que no gira con el dibujo: dónde va una torreta sobre su torre |
 | `bob` | 0 | Balanceo al andar |
 | `shadow` | `false` | Sombra en el suelo |

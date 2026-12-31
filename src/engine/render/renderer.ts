@@ -3,7 +3,7 @@ import type { Point } from '../core/map';
 import type { Cell } from '../core/types';
 import { SHAPES_PACK, type LoadedArt, type SpriteDef } from './art';
 import { enemyView, facesLeft, projectileSprite, terrainArt, towerSprite } from './look';
-import { recoilAt, turnToward, TURN_SPEED, walkFrame } from './motion';
+import { recoilAt, shotFrame, turnToward, TURN_SPEED, walkFrame } from './motion';
 import { colorFor, drawOrder, healthBar, initial } from './shapes';
 import { bobOffset, SpritePainter, type Fallback, type Placement } from './sprites';
 import { fitView, screenDirection, toScreen, type View } from './view';
@@ -11,7 +11,7 @@ import { fitView, screenDirection, toScreen, type View } from './view';
 /** Camino y alrededores cuando el paquete no los define. Medidas en casillas. */
 const PATH = { color: '#d9bd84', edge: '#8f7443', width: 0.72, edgeWidth: 0.07 } as const;
 const OUTSIDE = '#22301f';
-/** Lo que retrocede una torreta al disparar, en casillas. */
+/** Lo que retrocede al disparar una torreta sin fotogramas de disparo, en casillas. */
 const RECOIL = 0.13;
 
 /** Las formas de lo que no tiene nombre propio. */
@@ -98,8 +98,8 @@ export class Renderer {
     const standing: Standing[] = [...this.scenery];
     for (const tower of game.towers) {
       const fired = this.firedAt.get(tower);
-      const recoil = recoilAt(fired === undefined ? undefined : game.time - fired);
-      standing.push({ x: tower.x, y: tower.y, paint: (at) => this.paintTower(at, tower.defId, this.aimOf(tower, view), recoil) });
+      const shot = { since: fired === undefined ? undefined : game.time - fired, cooldown: tower.stats.cooldown };
+      standing.push({ x: tower.x, y: tower.y, paint: (at) => this.paintTower(at, tower.defId, this.aimOf(tower, view), shot) });
     }
     for (const enemy of game.enemies) {
       standing.push({ x: enemy.x, y: enemy.y, paint: (at) => this.paintEnemy(at, enemy, view) });
@@ -248,7 +248,8 @@ export class Renderer {
     this.painter.draw(ctx, sprite, fallback, { x: at.x, y: at.y, cell, ...turn });
   }
 
-  private paintTower(at: Point, id: string, angle?: number, recoil = 0): void {
+  private paintTower(at: Point, id: string, angle?: number, shot: { since?: number | undefined; cooldown: number } = { cooldown: 0 }): void {
+    const recoil = recoilAt(shot.since);
     const { pack } = this.art;
     const turn = angle === undefined ? {} : { angle };
     const turret = pack.towers?.[id]?.turret;
@@ -257,6 +258,10 @@ export class Renderer {
       return;
     }
     this.paintSprite(towerSprite(pack, id), this.towerFallback(id), at, turn);
+    if (turret.shot) {
+      this.paintSprite(turret, this.towerFallback(id), at, { ...turn, step: shotFrame(turret, shot.since, shot.cooldown) });
+      return;
+    }
     // Solo retrocede la pieza que dispara, en contra de donde apunta.
     const kick = angle === undefined ? 0 : recoil * RECOIL * this.cell;
     const back = { x: at.x - Math.cos(angle ?? 0) * kick, y: at.y - Math.sin(angle ?? 0) * kick };

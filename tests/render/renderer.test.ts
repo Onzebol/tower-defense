@@ -269,6 +269,33 @@ describe('Renderer', () => {
       expect(place()).toEqual(still);
     });
 
+    it('con fotogramas de disparo, la pieza los recorre y no retrocede', () => {
+      const turret = { image: 'torreta.png', angles: 5, frames: 3, shot: [0.2, 0.6] };
+      const { game, canvas, renderer } = setup({ ...art, pack: { ...art.pack, towers: { torre: { image: 'torre.png', turret } } } });
+      renderer.resize(800, 400);
+      const tower = game.build('torre', 4, 0)!;
+      const enemy = game.spawn('peon');
+      Object.assign(enemy, { x: tower.x, y: tower.y + 1 });
+      tower.target = enemy;
+      const sources = () => {
+        canvas.calls.length = 0;
+        renderer.render();
+        const copies = canvas.calls.filter(({ name }) => name === 'drawImage').map(({ args }) => args[0] as FakeCanvas);
+        const cut = copies.map((copy) => copy.calls.find(({ name }) => name === 'drawImage')?.args ?? []);
+        return cut.filter(([source]) => (source as { name?: string })?.name === 'torreta').map(([, x, y]) => [Math.round((x as number) / (100 / 3)), (y as number) / 40]);
+      };
+      const places = () => canvas.calls.filter(({ name }) => name === 'translate').map(({ args }) => args);
+      expect(sources()).toEqual([[0, 4]]);
+      const still = places();
+      game.hooks.emit('towerFired', tower, enemy);
+      expect(sources()).toEqual([[1, 4]]);
+      expect(places()).toEqual(still);
+      game.time += 0.3;
+      expect(sources()).toEqual([[2, 4]]);
+      game.time += 0.4;
+      expect(sources()).toEqual([[0, 4]]);
+    });
+
     it('la miniatura de una torre lleva también su torreta, y sin dibujo no hay miniatura', () => {
       const { renderer } = setup(art);
       const icon = renderer.towerIcon('torre', 40) as unknown as FakeCanvas;

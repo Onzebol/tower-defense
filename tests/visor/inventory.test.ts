@@ -18,15 +18,16 @@ describe('imageUses', () => {
       id: 'p',
       name: 'P',
       path: { image: 'tierra.png' },
-      towers: { arco: { image: 'a.png', levels: [{ image: 'a.png' }] } },
+      towers: { arco: { image: 'a.png', turret: { image: 't.png', frames: 3, angles: 5 }, levels: [{ image: 'a.png' }] } },
       enemies: { peon: { image: 'p.png', frames: 4, up: { image: 'e.png', frames: 2 } } },
     };
     expect(imageUses(pack)).toEqual([
-      { file: 'tierra.png', where: 'path', frames: 1 },
-      { file: 'a.png', where: 'towers.arco', frames: 1 },
-      { file: 'a.png', where: 'towers.arco.levels.0', frames: 1 },
-      { file: 'p.png', where: 'enemies.peon', frames: 4 },
-      { file: 'e.png', where: 'enemies.peon.up', frames: 2 },
+      { file: 'tierra.png', where: 'path', frames: 1, angles: 1 },
+      { file: 'a.png', where: 'towers.arco', frames: 1, angles: 1 },
+      { file: 't.png', where: 'towers.arco.turret', frames: 3, angles: 5 },
+      { file: 'a.png', where: 'towers.arco.levels.0', frames: 1, angles: 1 },
+      { file: 'p.png', where: 'enemies.peon', frames: 4, angles: 1 },
+      { file: 'e.png', where: 'enemies.peon.up', frames: 2, angles: 1 },
     ]);
   });
 });

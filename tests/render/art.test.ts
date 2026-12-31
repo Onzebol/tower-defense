@@ -100,6 +100,13 @@ describe('validateArt', () => {
     ['frames', 0],
     ['frames', 2.5],
     ['stride', 0],
+    ['angles', 2],
+    ['angles', 4.5],
+    ['shot', 0.3],
+    ['shot', []],
+    ['shot', [0.5, 0.2]],
+    // Sin `frames` solo hay un fotograma, el de reposo.
+    ['shot', [0.2, 0.5]],
     ['offset', [1]],
   ])('un dibujo con %s = %j da error en ese campo', (key, value) => {
     expect(errors({ ...full, goal: { image: 'a.png', [key]: value } }).map(({ where }) => where)).toEqual([`goal.${key}`]);

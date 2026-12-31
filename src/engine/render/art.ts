@@ -54,6 +54,13 @@ export interface SpriteDef {
   facing?: number;
   /** La imagen, o su recorte, es una tira de tantos fotogramas iguales, en fila. */
   frames?: number;
+  /**
+   * La imagen es una tabla con una fila por ángulo, de arriba a abajo por la
+   * derecha; la izquierda se pinta en espejo. Con 5 hay 8 direcciones.
+   */
+  angles?: number;
+  /** Segundos desde el disparo en los que acaba cada fotograma, a partir del segundo. El primero es el de reposo. */
+  shot?: number[];
   /** Casillas que se andan en una vuelta de `frames`. Por defecto, 1. */
   stride?: number;
   /** Desplazamiento en casillas, que no gira con el dibujo: dónde va una torreta sobre su torre. */
@@ -255,6 +262,12 @@ function checkSprite(value: unknown, where: string, check: Checker): void {
   }
   check.number(value, 'facing', where, { optional: true });
   check.number(value, 'frames', where, { above: 0, integer: true, optional: true });
+  check.number(value, 'angles', where, { above: 2, integer: true, optional: true });
+  if (value.shot !== undefined && !isTimeline(value.shot)) {
+    check.expected(`${where}.shot`, value.shot, 'una lista de segundos, de menor a mayor');
+  } else if (Array.isArray(value.shot) && value.shot.length !== Number(value.frames ?? 1) - 1) {
+    check.error(`${where}.shot`, 'debe tener un tiempo menos que `frames`: el primer fotograma es el de reposo.');
+  }
   check.number(value, 'stride', where, { above: 0, optional: true });
   if (value.offset !== undefined && !areNumbers(value.offset, 2)) {
     check.expected(`${where}.offset`, value.offset, '[x, y], en casillas');
@@ -337,6 +350,9 @@ function checkFrame({ frame }: JsonObject, where: string, check: Checker): void 
     check.expected(`${where}.frame`, frame, '[x, y, ancho, alto], con ancho y alto mayores que 0');
   }
 }
+
+const isTimeline = (value: unknown): boolean =>
+  Array.isArray(value) && value.length > 0 && value.every((end, i) => Number.isFinite(end) && end > (i === 0 ? 0 : value[i - 1]));
 
 const areNumbers = (value: unknown, count: number): value is number[] =>
   Array.isArray(value) && value.length === count && value.every((item) => Number.isFinite(item));

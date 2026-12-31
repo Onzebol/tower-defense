@@ -61,6 +61,12 @@ it('en «Almenas», los enemigos andan también de frente y de espaldas, al mism
   }
 });
 
+it('en «Almenas», la ballesta tiene 8 direcciones y animación de disparo', () => {
+  const turret = loadPack('almenas', 'dibujos').towers?.ballesta?.turret;
+  expect(turret).toMatchObject({ angles: 5, frames: 3 });
+  expect(turret?.shot).toHaveLength(2);
+});
+
 describe('Almenas: la dificultad sube poco a poco', () => {
   const def = load('almenas');
   const play = (level: string, change: Partial<GameDefinition> = {}, strategy = greedy()) =>

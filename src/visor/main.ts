@@ -8,7 +8,7 @@ import { fetchJson, loadGames } from '../engine/ui/loadGames';
 import { StepLoop } from '../engine/ui/loop';
 import type { ImageFile } from '../../scripts/imagenes.mjs';
 import { imageUses, labelOf, missingArt, type ImageUse } from './inventory';
-import { Closeup, CLOSEUP_SIZE, DIRECTIONS, startShowcase, type Direction } from './showcase';
+import { AIMS, Closeup, CLOSEUP_SIZE, DIRECTIONS, startShowcase, TowerCloseup, type Direction } from './showcase';
 import './visor.css';
 
 /** Visor local de animaciones e imágenes. Se abre con `npm run visor`; no entra en la compilación. */
@@ -87,7 +87,8 @@ async function show(): Promise<void> {
   content.replaceChildren(
     ...problemList([...problems, ...art.problems.map(({ where, message }) => `${where}: ${message}`)]).childNodes,
     section('En movimiento', 'Una partida de verdad: todos dan vueltas y todas las torres disparan. Nadie muere.', track(def, art)),
-    section('De cerca', 'Cada enemigo anda en el sitio, a la velocidad que lleva en el juego.', ...closeups(def, art)),
+    section('Enemigos de cerca', 'Andan en el sitio, a la velocidad que llevan en el juego.', ...closeups(def, art)),
+    section('Torres de cerca', 'Disparan a su cadencia, sin proyectiles. Las que apuntan salen en sus ocho direcciones.', ...towerCloseups(def, art)),
     ...imageSections(def, art, folder),
   );
   scenes.forEach((scene) => scene.resize());
@@ -177,6 +178,29 @@ function closeups(def: GameDefinition, art: LoadedArt): HTMLElement[] {
   });
 }
 
+function towerCloseups(def: GameDefinition, art: LoadedArt): HTMLElement[] {
+  return Object.entries(def.towers).map(([id, { name, cooldown }]) => {
+    const card = element('article', 'visor-enemy');
+    const heading = element('div', 'visor-heading');
+    heading.append(element('h3', '', name), element('p', '', `Un disparo cada ${decimal(cooldown)} s`));
+    const views = element('div', 'visor-views');
+    const turns = art.pack.towers?.[id]?.turret !== undefined;
+    for (const [label, aim] of Object.entries(AIMS) as [string, Direction][]) {
+      if (!turns && aim !== AIMS.abajo) continue;
+      const closeup = new TowerCloseup(def, id, aim);
+      const figure = element('figure');
+      const window = element('div', 'visor-window visor-tower');
+      const canvas = element('canvas');
+      window.append(canvas);
+      figure.append(window, element('figcaption', '', turns ? `Hacia ${label}` : 'No gira ni tiene animación'));
+      views.append(figure);
+      addScene(closeup.game, (dt) => closeup.step(dt), canvas, art, () => CLOSEUP_CELL * CLOSEUP_SIZE);
+    }
+    card.append(heading, views);
+    return card;
+  });
+}
+
 function addScene(game: Game, step: (dt: number) => void, canvas: HTMLCanvasElement, art: LoadedArt, width: () => number): void {
   const pack: ArtPack = { ...art.pack, goal: OFFSTAGE, spawn: OFFSTAGE };
   const renderer = new Renderer(canvas, game, { ...art, pack });
@@ -196,6 +220,7 @@ function imageSections(def: GameDefinition, art: LoadedArt, folder: string): HTM
       name,
       bytes: sizes.get(packPath + name),
       frames: Math.max(1, ...used.map(({ frames }) => frames)),
+      angles: Math.max(1, ...used.map(({ angles }) => angles)),
       notes: used.length > 0 ? used.map(({ where }) => labelOf(where, def)) : ['Sin usar'],
     });
   });
@@ -211,7 +236,7 @@ function imageSections(def: GameDefinition, art: LoadedArt, folder: string): HTM
   if (cards.length > 0) sections.push(section('Imágenes del aspecto', 'Toca una para verla en grande.', grid(cards)));
   if (originals.length > 0) {
     const sheets = originals.map(({ path, bytes }) =>
-      imageCard({ url: `/${path}`, name: path.split('/').at(-1)!, bytes, frames: 1, notes: [] }),
+      imageCard({ url: `/${path}`, name: path.split('/').at(-1)!, bytes, frames: 1, angles: 1, notes: [] }),
     );
     sections.push(section('Hojas originales', 'Tal como salieron del generador, antes de recortarlas.', grid(sheets)));
   }
@@ -224,14 +249,16 @@ interface CardData {
   name: string;
   bytes: number | undefined;
   frames: number;
+  angles: number;
   notes: string[];
 }
 
-function imageCard({ url, name, bytes, frames, notes }: CardData): HTMLElement {
-  const card = button('visor-image', () => dialog.open(url, name, frames));
+function imageCard({ url, name, bytes, frames, angles, notes }: CardData): HTMLElement {
+  const card = button('visor-image', () => dialog.open(url, name, frames, angles));
   const facts = element('span', 'visor-facts');
-  const image = picture(url, frames, (width, height) => {
-    const size = frames > 1 ? `${frames} fotogramas de ${width / frames}×${height}` : `${width}×${height}`;
+  const image = picture(url, frames, angles, (width, height) => {
+    const count = angles > 1 ? `${angles} ángulos y ${frames} fotogramas` : `${frames} fotogramas`;
+    const size = frames * angles > 1 ? `${count} de ${width / frames}×${height / angles}` : `${width}×${height}`;
     facts.textContent = [size, ...(bytes === undefined ? [] : [`${Math.ceil(bytes / 1024)} KB`])].join(' · ');
   });
   image.addEventListener('error', () => (facts.textContent = 'No se ha podido cargar.'), true);
@@ -240,7 +267,7 @@ function imageCard({ url, name, bytes, frames, notes }: CardData): HTMLElement {
 }
 
 /** Una imagen sobre cuadros, con una raya entre fotogramas. */
-function picture(url: string, frames: number, onLoad?: (width: number, height: number) => void): HTMLElement {
+function picture(url: string, frames: number, angles: number, onLoad?: (width: number, height: number) => void): HTMLElement {
   const box = element('span', 'visor-picture');
   const image = element('img');
   image.alt = '';
@@ -253,21 +280,26 @@ function picture(url: string, frames: number, onLoad?: (width: number, height: n
     line.style.left = `${(i * 100) / frames}%`;
     holder.append(line);
   }
+  for (let i = 1; i < angles; i++) {
+    const line = element('i', 'visor-row');
+    line.style.top = `${(i * 100) / angles}%`;
+    holder.append(line);
+  }
   box.append(holder);
   return box;
 }
 
-function createDialog(): { node: HTMLElement; open(url: string, name: string, frames: number): void } {
+function createDialog(): { node: HTMLElement; open(url: string, name: string, frames: number, angles: number): void } {
   const node = element('dialog', 'visor-dialog');
   node.addEventListener('click', ({ target }) => {
     if (target === node) node.close();
   });
   return {
     node,
-    open(url, name, frames) {
+    open(url, name, frames, angles) {
       const head = element('div', 'visor-heading');
       head.append(element('h2', '', name), button('visor-button', () => node.close(), 'Cerrar'));
-      node.replaceChildren(head, picture(url, frames));
+      node.replaceChildren(head, picture(url, frames, angles));
       node.showModal();
     },
   };
