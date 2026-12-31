@@ -108,6 +108,21 @@ it('greedy cuenta el camino que cubriría cada torre, no solo lo que pega', () =
   expect(game.towers[0]?.defId).toBe('larga');
 });
 
+it('greedy tiene en cuenta lo que resisten los enemigos de la oleada que viene', () => {
+  const def = toy(10);
+  const arco = def.towers.arco!;
+  // Sin resistencias, el arco rinde más.
+  def.towers = { arco: { ...arco, attack: { damage: 6, damageType: 'flechas' } }, mago: { ...arco, attack: { damage: 5, damageType: 'magia' } } };
+  def.enemies.peon!.resist = { flechas: 0.5 };
+  const first = (resistances: boolean) => {
+    const game = new Game({ ...def, mechanics: { resistances } }, 'uno');
+    greedy()(game);
+    return game.towers[0]?.defId;
+  };
+  expect(first(false)).toBe('arco');
+  expect(first(true)).toBe('mago');
+});
+
 it('greedy ahorra para la torre que más rinde, pero no antes de la primera oleada', () => {
   const def = toy(10);
   const barata = { ...def.towers.arco!, attack: { damage: 2 } };

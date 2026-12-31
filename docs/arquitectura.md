@@ -274,6 +274,7 @@ Cada **dibujo** lleva `image` o `shape`:
 
 La interfaz no conoce las mecánicas. Pinta lo que el núcleo le ofrece:
 
+- Al pulsar la **oleada que viene** se ven sus enemigos con las líneas de `describeEnemy` (cada mecánica añade las suyas).
 - La **ficha de una torre** son las líneas que devuelve `describeStats` (cada mecánica añade las suyas).
 - Los **botones de una torre** son las `towerActions` registradas.
 - El **menú** lista las mecánicas del catálogo para activarlas o desactivarlas antes de jugar.

@@ -6,6 +6,8 @@ export type Interaction =
   | { mode: 'idle' }
   /** Mira la ficha de una torre construida. */
   | { mode: 'selected'; tower: Tower['id'] }
+  /** Mira qué enemigos trae la oleada que viene. */
+  | { mode: 'wave' }
   /** Ha elegido torre. `cell` es la casilla bajo el ratón; con el dedo no hay. */
   | { mode: 'placing'; towerId: string; cell: Cell | null }
   /** Con el dedo: ha elegido casilla y falta confirmar. */
@@ -17,6 +19,8 @@ export type UserInput =
   | { type: 'point'; cell: Cell | null }
   /** `tower`: la torre que hay ahí. */
   | { type: 'press'; cell: Cell | null; pointer: 'mouse' | 'touch'; tower?: Tower['id'] | undefined }
+  /** Pulsa los enemigos de la oleada. */
+  | { type: 'wave' }
   | { type: 'confirm' }
   | { type: 'cancel' };
 
@@ -41,7 +45,10 @@ export function interact(
     const same = (state.mode === 'placing' || state.mode === 'confirming') && state.towerId === input.towerId;
     return { state: same ? IDLE : { mode: 'placing', towerId: input.towerId, cell: null } };
   }
-  if (state.mode === 'idle' || state.mode === 'selected') {
+  const looking = state.mode === 'idle' || state.mode === 'selected' || state.mode === 'wave';
+  // Mientras se coloca una torre, ese hueco enseña sus cifras.
+  if (input.type === 'wave') return { state: !looking ? state : state.mode === 'wave' ? IDLE : { mode: 'wave' } };
+  if (looking) {
     if (input.type !== 'press') return { state };
     const same = state.mode === 'selected' && state.tower === input.tower;
     return { state: input.tower === undefined || same ? IDLE : { mode: 'selected', tower: input.tower } };

@@ -8,10 +8,11 @@ import { cellAt, toScreen } from '../render/view';
 import type { Say } from '../strings';
 import { ScreenAwake } from './awake';
 import { button, element, setText } from './dom';
-import { buildBar, buildInfo, endScreen, refusalText, towerPanel, waveButton, type WaveButton } from './hud';
+import { buildBar, buildInfo, endScreen, refusalText, towerPanel, waveButton, wavePanel, type WaveButton } from './hud';
 import { IDLE, interact, type Interaction, type UserInput } from './interaction';
 import { layoutFor, SIDES, type Layout } from './layout';
 import { statSpans, TowerCard } from './towerCard';
+import { WaveCard } from './waveCard';
 import './playScreen.css';
 
 export interface PlayScreenOptions {
@@ -59,11 +60,13 @@ export class PlayScreen {
   private readonly waveCountdown = element('span', 'play-wave-countdown');
   private readonly waveLead = element('span', 'play-wave-lead');
   private readonly waveContent = element('strong', 'play-wave-content');
+  private readonly waveInfo: HTMLButtonElement;
   private readonly launchButton: HTMLButtonElement;
   private readonly towerButtons = new Map<string, HTMLButtonElement>();
   private readonly confirmBox = element('div', 'play-confirm');
   private readonly confirmButton: HTMLButtonElement;
   private readonly card: TowerCard;
+  private readonly waveCard: WaveCard;
   private readonly message = element('p', 'play-message');
 
   private readonly renderer: Renderer;
@@ -84,6 +87,7 @@ export class PlayScreen {
   ) {
     this.pauseButton = button('play-button', () => this.togglePause());
     this.speedButton = button('play-button', () => this.nextSpeed());
+    this.waveInfo = button('play-wave', () => this.send({ type: 'wave' }));
     this.launchButton = button('play-button play-launch', () => this.game.startNextWave());
     this.confirmButton = button('play-button play-build', () => this.send({ type: 'confirm' }));
     const cancelButton = button('play-button', () => this.send({ type: 'cancel' }), '✕');
@@ -102,7 +106,12 @@ export class PlayScreen {
       },
       onClose: () => this.send({ type: 'cancel' }),
     });
-    this.map.append(this.canvas, this.card.root, this.confirmBox, this.message);
+    this.waveCard = new WaveCard({
+      close: options.say('close'),
+      icon: (id) => this.enemyIcon(id),
+      onClose: () => this.send({ type: 'cancel' }),
+    });
+    this.map.append(this.canvas, this.card.root, this.waveCard.root, this.confirmBox, this.message);
     this.root.style.setProperty('--paused', JSON.stringify(options.say('paused')));
     this.root.append(this.topBar(), this.map, this.bottomBar());
     container.append(this.root);
@@ -131,6 +140,8 @@ export class PlayScreen {
     const { game } = this;
     // Se ha vendido, o la partida ha acabado.
     if (this.interaction.mode === 'selected' && (game.finished || !this.selected())) this.interaction = IDLE;
+    const coming = !game.finished && game.nextWave !== undefined;
+    if (this.interaction.mode === 'wave' && !coming) this.interaction = IDLE;
     const { say } = this.options;
     setText(this.lives, String(game.lives));
     setText(this.money, formatNumber(game.money));
@@ -149,6 +160,9 @@ export class PlayScreen {
     setText(this.waveTitle, info ? info.title : wave.title);
     setText(this.waveCountdown, info ? '' : wave.countdown);
     this.showWave(wave, info?.lines);
+    this.waveInfo.disabled = !coming || info !== null;
+    this.waveInfo.ariaExpanded = String(this.interaction.mode === 'wave');
+    this.waveCard.show(this.interaction.mode === 'wave' ? wavePanel(game, say) : null);
     this.launchButton.disabled = !wave.enabled;
 
     for (const { id, affordable } of buildBar(game)) {
@@ -202,6 +216,10 @@ export class PlayScreen {
     return money ? this.drawIcon(money, PRICE_ICON_SIZE) : null;
   }
 
+  private enemyIcon(id: string): HTMLCanvasElement | null {
+    return this.renderer.enemyIcon(id, Math.round(ENEMY_ICON_SIZE * window.devicePixelRatio));
+  }
+
   /** Un icono del estilo, entero y centrado, o nada si no se ha podido cargar. */
   private drawIcon({ image: file, frame }: IconDef, size: number): HTMLCanvasElement | null {
     const image = this.options.art.images.get(file);
@@ -229,7 +247,7 @@ export class PlayScreen {
       return;
     }
     const items = enemies.map(({ id, name, count }) => {
-      const drawing = this.renderer.enemyIcon(id, Math.round(ENEMY_ICON_SIZE * window.devicePixelRatio));
+      const drawing = this.enemyIcon(id);
       const item = element('span', 'play-wave-enemy');
       if (!drawing) {
         item.textContent = `${count} × ${name}`;
@@ -246,7 +264,8 @@ export class PlayScreen {
   }
 
   private bottomBar(): HTMLElement {
-    const next = element('p', 'play-wave');
+    const next = this.waveInfo;
+    next.title = this.options.say('seeEnemies');
     const title = element('span', 'play-wave-title');
     title.append(this.waveTitle, this.waveCountdown, this.waveLead);
     next.append(title, ' ', this.waveContent);
@@ -361,7 +380,7 @@ export class PlayScreen {
   /** Lo que se señala sobre el mapa. */
   private marks(): RenderOptions {
     const { game, interaction } = this;
-    if (interaction.mode === 'idle' || game.finished) return {};
+    if (interaction.mode === 'idle' || interaction.mode === 'wave' || game.finished) return {};
     if (interaction.mode === 'selected') {
       const tower = this.selected();
       return tower ? { range: { x: tower.x, y: tower.y, range: tower.stats.range } } : {};
