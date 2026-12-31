@@ -1,4 +1,5 @@
 import type { GameDefinition } from '../core/types';
+import { mechanicsCheck } from '../core/mechanics';
 import { isObject, validateGame } from '../core/validate';
 
 export interface LoadedGames {
@@ -54,7 +55,7 @@ const isEntry = (value: unknown): value is Entry =>
 async function loadGame(read: ReadJson, id: string): Promise<{ game: GameDefinition } | Failure> {
   const file = await attempt(read, `games/${id}/game.json`);
   if ('problem' in file) return { id, problems: [file.problem] };
-  const errors = validateGame(file.value).filter((problem) => problem.level === 'error');
+  const errors = validateGame(file.value, [mechanicsCheck()]).filter((problem) => problem.level === 'error');
   if (errors.length > 0) return { id, problems: errors.map(({ where, message }) => `${where}: ${message}`) };
   const game = file.value as GameDefinition;
   return game.id === id ? { game } : { id, problems: [`id: debe ser «${id}», como su carpeta.`] };

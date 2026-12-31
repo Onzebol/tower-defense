@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { greedy, passive, playLevel } from '../../src/engine/core/bot';
 import type { GameDefinition } from '../../src/engine/core/types';
 import { imageFiles, validateArt, type ArtPack, type SpriteDef } from '../../src/engine/render/art';
+import { mechanicsCheck } from '../../src/engine/core/mechanics';
 import { validateGame } from '../../src/engine/core/validate';
 
 const folder = new URL('../../public/games/', import.meta.url);
@@ -11,7 +12,7 @@ const ids = readdirSync(folder, { withFileTypes: true }).filter((entry) => entry
 
 it.each(ids)('el game.json de «%s» pasa la validación y su id es el de la carpeta', (id) => {
   const def = load(id);
-  expect(validateGame(def)).toEqual([]);
+  expect(validateGame(def, [mechanicsCheck()])).toEqual([]);
   expect(def.id).toBe(id);
 });
 

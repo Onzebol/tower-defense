@@ -134,7 +134,7 @@ Antes de entrar en la tanda 3 conviene decidir qué tipo de juego se quiere (cam
 
 1. **Abrir su issue** con la regla, los datos que usa y sus pruebas, encendida y apagada.
 2. **Escribir las pruebas** en `tests/mechanics/<id>.test.ts`.
-3. **Crear `src/engine/core/mechanics/<id>.ts`** con un objeto `Mechanic`. El catálogo lo descubre solo: no hay ninguna lista que tocar.
+3. **Crear `src/engine/core/mechanics/<id>.ts`** con un objeto `Mechanic`. El fichero se llama como su `id` y el catálogo lo descubre solo: no hay ninguna lista que tocar. Si usa campos propios de los datos, los declara en `data` (`['towers.*.attack.splash']`) y los comprueba en `validate`.
 4. Si necesita un punto de extensión que el núcleo no tiene, **el gancho se añade en una issue aparte**, con sus propias pruebas.
 
 Una mecánica completa cabe en pocas líneas:

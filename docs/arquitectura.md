@@ -106,7 +106,7 @@ El juego «almenas» tiene 2 errores:
 
 Hay dos niveles: **error** (el juego no arranca) y **nota** (datos que no se usan porque su mecánica está apagada).
 
-`validateGame(datos, extensiones)` comprueba los campos del núcleo. Los de cada mecánica los comprueba ella misma con una extensión, que recibe los datos y anota sus problemas en la misma lista.
+`validateGame(datos, extensiones)` comprueba los campos del núcleo. Los de las mecánicas los añade la extensión `mechanicsCheck()`: avisa de las que no existen, deja que cada una encendida compruebe lo suyo (`validate`) y anota los datos de las apagadas (los que cada una declara en `data`).
 
 ## El núcleo
 
