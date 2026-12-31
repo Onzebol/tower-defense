@@ -36,7 +36,7 @@ Genera **trece hojas de dibujos** con tu herramienta de generación de imágenes
 
 ## Textos para el generador
 
-Cada petición es el texto de la hoja seguido del **estilo común**, con el color de fondo que indica la tabla en lugar de `BACKGROUND_COLOR`. La hoja 4 y las hojas 7 a 13 ya lo llevan todo: van sin el estilo común.
+Cada petición es el texto de la hoja seguido del **estilo común**, con el color de fondo que indica la tabla en lugar de `BACKGROUND_COLOR`. Las hojas 3, 4 y 7 a 13 ya lo llevan todo: van sin el estilo común.
 
 ### Estilo común
 
@@ -80,14 +80,24 @@ In reading order:
 
 ### 3. `adornos.png` — fondo `magenta #FF00FF`
 
+Con la torre de arqueros adjunta como referencia de estilo y de cámara.
+
 ```
-Game asset sprite sheet with 4 separate small nature props in a clean grid of 2 rows by 2 columns, evenly spaced. No ground plane, no pink or purple in the props.
+Game asset sprite sheet with 4 separate small nature props in a clean grid of 2 rows by 2 columns, evenly spaced.
+
+The attached image is only the reference for art style and camera: same thick dark outlines, same smooth cel shading, same three-quarter top-down view. Do NOT draw the towers: only the props listed below.
 
 In reading order:
 1. Round leafy green tree with a short brown trunk.
-2. Dark green pine tree.
+2. Dark green pine tree with a short brown trunk.
 3. Grey boulder with a little moss.
-4. Round green bush with small white and yellow flowers.
+4. Round low green bush with a few small white and yellow flowers.
+
+Camera: three-quarter top-down view, seen from the front and from above, about 45 degrees, the same for all 4 props.
+
+Art style: vibrant stylized cartoon art for a casual mobile strategy game, chunky proportions, bold clean shapes, saturated colors, consistent light from the top-left. Each prop must be recognizable at 48 pixels: big simple shapes, no individual leaves, few small details.
+
+Background: one perfectly uniform flat pure magenta #FF00FF across the whole image. No pink, purple or magenta in the props. No ground, no grass, no soil under the props, no shadows on the ground, no glow, no text, no numbers, no grid lines. Every prop is fully visible, with generous empty margin, and none of them touch. Aspect ratio 1:1.
 ```
 
 ### 4. `proyectiles.png` — fondo `green #00FF00`

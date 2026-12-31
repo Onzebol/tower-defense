@@ -13,6 +13,7 @@
 | `torre-mago.png` | Gemini, en la web | 2026-12-31 | El de `torre-mago.png`, en el mismo encargo, con la torre del mago de `torres.png` y `torre-arqueros.png` de referencia |
 | `mago-angulos.png` | Gemini, en la web | 2026-12-31 | El de `mago-angulos.png`, en el mismo encargo, con `arquero-angulos.png` de referencia |
 | `proyectiles.png` | Gemini, en la web | 2026-12-31 | El de `proyectiles.png`, en el mismo encargo, con `arquero-angulos.png` y `ballesta-angulos.png` de referencia |
+| `adornos.png` | Gemini, en la web | 2026-12-31 | El de `adornos.png`, en el mismo encargo, con la torre de arqueros de referencia |
 
 Los dibujos sueltos salen de estas hojas con [`scripts/preparar-imagenes.mjs`](../../scripts/README.md):
 
@@ -48,6 +49,9 @@ node scripts/preparar-imagenes.mjs arte-original/almenas/mago-angulos.png \
 node scripts/preparar-imagenes.mjs arte-original/almenas/proyectiles.png \
   --salida public/games/almenas/art/dibujos --interior \
   --nombres flecha,virote,hechizo,-,-,-,-,-
+node scripts/preparar-imagenes.mjs arte-original/almenas/adornos.png \
+  --salida public/games/almenas/art/dibujos --interior \
+  --nombres arbol,pino,roca,arbusto
 ```
 
 La bombarda, con su cañón suelto, la escarcha, la bala, el hielo y los iconos (moneda, corazón y estandarte) también están en las hojas, pero no se recortan hasta que el juego los use.
