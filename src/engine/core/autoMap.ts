@@ -7,11 +7,11 @@ import type { Checker, JsonObject } from './validate';
  * mapas normales al cargar. Los mismos números dan siempre el mismo mapa.
  */
 export interface AutoMapDef {
-  /** Casillas de camino, aproximadas. Por defecto, algo más de la cuarta parte del mapa. */
+  /** Casillas de camino, aproximadas. Por defecto, la cuarta parte del mapa. */
   length?: number;
   /** Ids de los adornos que se reparten. Por defecto, ninguno. */
   props?: string[];
-  /** Cuántos adornos. Por defecto, uno de cada veinte casillas. */
+  /** Cuántos adornos. Nunca ocupan más de la mitad de lo que deja libre el camino. Por defecto, uno por cada veinte casillas. */
   propCount?: number;
   /** Casillas en las que no se construye alrededor de la meta, para una meta grande. Por defecto, 0. */
   goalMargin?: number;
@@ -26,12 +26,17 @@ export interface AutoMap extends Pick<MapDef, 'cols' | 'rows'> {
 /** El nombre del camino generado, para las oleadas escritas a mano. */
 export const AUTO_PATH = 'camino';
 
-const DEFAULT_LENGTH = 0.28;
+const DEFAULT_LENGTH = 0.25;
 const DEFAULT_PROPS = 0.05;
 const MAX_SIDE = 40;
 const MAX_MARGIN = 3;
 /** Caminos que se prueban antes de quedarse con el que más se acerca a la longitud. */
 const ATTEMPTS = 300;
+/** Desvíos que se prueban para alargar el elegido, y cuántas veces se empieza de nuevo si no basta. */
+const DETOURS = 1500;
+const RETRIES = 5;
+/** Lo que puede fallar la longitud sin avisar: 3 casillas o la décima parte. */
+const tolerance = (length: number): number => Math.max(3, length * 0.1);
 /** Casillas entre dos curvas, como poco: así entre dos tramos siempre cabe una torre. */
 const MIN_RUN = 2;
 const BLOCKED = '#';
@@ -40,9 +45,9 @@ const RIGHT: Cell = [1, 0];
 type Random = () => number;
 
 export function autoMap({ cols, rows, auto }: AutoMap): MapDef {
-  const { length = Math.round(cols * rows * DEFAULT_LENGTH), props = [], goalMargin = 0, seed = 1 } = auto;
+  const { props = [], goalMargin = 0, seed = 1 } = auto;
   const random = randomFrom(seed);
-  const cells = findPath({ cols, rows, margin: goalMargin, length }, random);
+  const cells = findPath({ cols, rows, auto }, random);
   const goal = cells.at(-1)!;
 
   const grid = Array.from({ length: rows }, () => Array<string>(cols).fill('.'));
@@ -60,7 +65,7 @@ export function autoMap({ cols, rows, auto }: AutoMap): MapDef {
 
   const count = props.length === 0 ? 0 : (auto.propCount ?? Math.round(cols * rows * DEFAULT_PROPS));
   shuffle(free, random)
-    .slice(0, count)
+    .slice(0, Math.min(count, Math.floor(free.length / 2)))
     .forEach(([col, row], i) => {
       const prop = i % props.length;
       const char = String.fromCodePoint('A'.codePointAt(0)! + prop);
@@ -70,18 +75,12 @@ export function autoMap({ cols, rows, auto }: AutoMap): MapDef {
   return { cols, rows, layout: grid.map((row) => row.join('')), legend, paths: { [AUTO_PATH]: corners(cells) } };
 }
 
-interface Plan {
-  cols: number;
-  rows: number;
-  margin: number;
-  length: number;
-}
-
 /**
  * Da paseos al azar desde la izquierda y, en cada curva, mira si desde ahí se
  * llega a la meta. De todos los caminos que llegan, el de longitud más parecida.
  */
-function findPath({ cols, rows, margin, length }: Plan, random: Random): Cell[] {
+function findPath({ cols, rows, auto }: AutoMap, random: Random): Cell[] {
+  const { length = Math.round(cols * rows * DEFAULT_LENGTH), goalMargin: margin = 0 } = auto;
   const edge = Math.max(1, margin);
   const goalCol = cols - 1 - edge;
   const between = (from: number, to: number) => from + Math.floor(random() * (to - from + 1));
@@ -117,7 +116,59 @@ function findPath({ cols, rows, margin, length }: Plan, random: Random): Cell[] 
       step = turn;
     }
   }
+  const walked = best;
+  for (let retry = 0; retry < RETRIES && missBy(best) > MIN_RUN; retry++) {
+    const longer = lengthen(walked, { cols, rows, margin, length }, random);
+    if (missBy(longer) < missBy(best)) best = longer;
+  }
   return best;
+}
+
+/** Alarga un camino abriendo desvíos: un trozo recto se aparta unas casillas y vuelve. */
+function lengthen(path: Cell[], { cols, rows, margin, length }: { cols: number; rows: number; margin: number; length: number }, random: Random): Cell[] {
+  const below = (limit: number) => Math.floor(random() * limit);
+  const goal = path.at(-1)!;
+  const allowed = (cell: Cell) => cell[0] >= 1 && cell[0] < cols - 1 && cell[1] >= 1 && cell[1] < rows - 1 && distance(cell, goal) > margin + 1;
+  let cells = path;
+  for (let attempt = 0; attempt < DETOURS; attempt++) {
+    const deepest = Math.min(Math.floor((length + 1 - (cells.length - 1)) / 2), Math.max(cols, rows));
+    if (deepest < MIN_RUN) break;
+    const from = 2 + below(cells.length - 2);
+    const to = from + MIN_RUN + below(Math.max(cols, rows) / 2);
+    const [start, end] = [cells[from], cells[to]];
+    if (!start || !end || (start[0] !== end[0] && start[1] !== end[1])) continue;
+    const depth = MIN_RUN + below(Math.min(deepest, 6) - MIN_RUN + 1);
+    const side = random() < 0.5 ? 1 : -1;
+    const way: Cell = start[0] === end[0] ? [side, 0] : [0, side];
+    const moved = ([col, row]: Cell, by: number): Cell => [col + way[0] * by, row + way[1] * by];
+    const steps = Array.from({ length: depth }, (_, i) => i + 1);
+    const detour = [
+      ...steps.map((by) => moved(start, by)),
+      ...cells.slice(from + 1, to).map((cell) => moved(cell, depth)),
+      ...steps.map((by) => moved(end, by)).reverse(),
+    ];
+    if (!detour.every(allowed)) continue;
+    const longer = [...cells.slice(0, from + 1), ...detour, ...cells.slice(to)];
+    if (isClear(longer)) cells = longer;
+  }
+  return cells;
+}
+
+/** Si el camino no se toca a sí mismo y no tiene dos curvas seguidas. */
+function isClear(cells: Cell[]): boolean {
+  const order = new Map(cells.map(([col, row], i) => [col * 1000 + row, i]));
+  if (order.size < cells.length) return false;
+  const turns = (i: number): boolean => {
+    const [before, after] = [cells[i - 1], cells[i + 1]];
+    return before !== undefined && after !== undefined && before[0] !== after[0] && before[1] !== after[1];
+  };
+  return cells.every(([col, row], i) => {
+    if (turns(i) && turns(i + 1)) return false;
+    for (let c = col - 1; c <= col + 1; c++) {
+      for (let r = row - 1; r <= row + 1; r++) if ((order.get(c * 1000 + r) ?? i) > i + 2) return false;
+    }
+    return true;
+  });
 }
 
 /** Desde el final de un tramo horizontal: sube o baja hasta la fila de la meta y entra recto. */
@@ -191,6 +242,7 @@ export function checkAutoMap(map: JsonObject, cols: number | undefined, rows: nu
     if (map[key] !== undefined) check.error(`${where}.${key}`, 'sobra: con «auto» lo genera el motor.');
   }
   if (map.view !== undefined && map.view !== 'rectangular') check.error(`${where}.view`, 'los mapas automáticos son solo rectangulares.');
+  const before = check.problems.length;
   const { auto } = map;
   const here = `${where}.auto`;
   if (!check.object(auto, here)) return;
@@ -219,6 +271,12 @@ export function checkAutoMap(map: JsonObject, cols: number | undefined, rows: nu
   const fit = [fits('cols', cols, 5 + 2 * edge), fits('rows', rows, 3 + 2 * edge)];
   if (fit.includes(false)) return;
   const half = Math.floor((cols * rows) / 2);
-  atMost('length', length, half, ', la mitad del mapa');
   atMost('propCount', propCount, half, ', la mitad del mapa');
+  if (length === undefined || check.problems.length > before) return;
+  // Lo que cabe depende de la forma del mapa y de la semilla: se sabe haciéndolo.
+  const def = auto as AutoMapDef;
+  const found = findPath({ cols, rows, auto: def }, randomFrom(def.seed ?? 1)).length - 1;
+  if (Math.abs(found - length) > tolerance(length)) {
+    check.error(`${here}.length`, `no se consigue: con este tamaño y esta semilla sale de ${found} casillas.`);
+  }
 }

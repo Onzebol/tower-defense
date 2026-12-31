@@ -55,8 +55,14 @@ describe('autoMap', () => {
   });
 
   it('la longitud se acerca a la pedida', () => {
-    for (const length of [16, 22, 30]) {
-      for (const seed of seeds) expect(Math.abs(cellsOf(make({ seed, length })).length - 1 - length), `semilla ${seed}`).toBeLessThanOrEqual(3);
+    const missBy = (length: number, auto: AutoMapDef, cols: number, rows: number) => Math.abs(cellsOf(make(auto, cols, rows)).length - 1 - length);
+    for (const [cols, rows] of [...SIZES, [40, 40]] as const) {
+      for (const seed of seeds) {
+        const usual = Math.round(cols * rows * 0.25);
+        const short = Math.round(cols * rows * 0.2);
+        expect(missBy(usual, { seed, goalMargin: 1 }, cols, rows), `${cols}×${rows}, semilla ${seed}`).toBeLessThanOrEqual(Math.max(3, usual * 0.1));
+        expect(missBy(short, { seed, length: short }, cols, rows), `${cols}×${rows}, semilla ${seed}`).toBeLessThanOrEqual(Math.max(3, short * 0.1));
+      }
     }
   });
 
@@ -78,6 +84,19 @@ describe('autoMap', () => {
       expect(props).toBe(9);
     }
   });
+});
+
+it('por mucho que se pida, siempre queda sitio para torres', () => {
+  for (const [cols, rows, goalMargin] of [[7, 5, 0], [7, 5, 1], [9, 7, 2], [11, 9, 3], [12, 8, 0], [40, 40, 3]] as const) {
+    for (const seed of seeds.slice(0, 10)) {
+      const def = make({ seed, goalMargin, length: 1600, props: ['pino'], propCount: Math.floor((cols * rows) / 2) }, cols, rows);
+      expect(problems(def)).toEqual([]);
+      const map = new GameMap(def);
+      let free = 0;
+      for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) if (map.cell(col, row)!.buildable && !map.cell(col, row)!.path) free++;
+      expect(free / (cols * rows), `${cols}×${rows}, semilla ${seed}`).toBeGreaterThan(0.1);
+    }
+  }
 });
 
 describe('en un juego', () => {
@@ -108,10 +127,16 @@ describe('en un juego', () => {
       'error levels[0].map.legend: sobra: con «auto» lo genera el motor.',
       'error levels[0].map.view: los mapas automáticos son solo rectangulares.',
     ]);
-    expect(problems(map({ length: 49, propCount: 49 }))).toEqual([
-      'error levels[0].map.auto.length: es demasiado: como mucho, 48, la mitad del mapa.',
-      'error levels[0].map.auto.propCount: es demasiado: como mucho, 48, la mitad del mapa.',
-    ]);
+    expect(problems(map({ propCount: 49 }))).toEqual(['error levels[0].map.auto.propCount: es demasiado: como mucho, 48, la mitad del mapa.']);
+  });
+
+  it('si no cabe un camino tan largo o tan corto, dice cuánto mide el que cabe, y con ese vale', () => {
+    for (const length of [2, 90, 1e9]) {
+      const [problem, ...rest] = problems({ cols: 12, rows: 8, auto: { length } });
+      expect(rest).toEqual([]);
+      const [, fits] = /^error levels\[0\]\.map\.auto\.length: no se consigue: con este tamaño y esta semilla sale de (\d+) casillas\.$/.exec(problem!)!;
+      expect(problems({ cols: 12, rows: 8, auto: { length: Number(fits) } })).toEqual([]);
+    }
   });
 
   it('el mapa tiene que tener sitio y un tamaño razonable', () => {

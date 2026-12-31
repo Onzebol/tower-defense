@@ -141,13 +141,13 @@ El mapa también se puede escribir a mano (`paths`, `layout`, `legend`) o genera
 
 | Campo de `map.auto` | Qué es | Por defecto |
 |---|---|---|
-| `length` | Casillas de camino, aproximadas. Un camino más largo es más fácil | Un 28 % del mapa |
+| `length` | Casillas de camino, aproximadas. Un camino más largo es más fácil | La cuarta parte del mapa |
 | `props` | Adornos que se reparten, por su id en el paquete de arte | Ninguno |
-| `propCount` | Cuántos adornos | Uno por cada veinte casillas |
+| `propCount` | Cuántos adornos. Nunca ocupan más de la mitad de lo que deja libre el camino | Uno por cada veinte casillas |
 | `goalMargin` | Casillas sin construir alrededor de la meta, de 0 a 3, para un dibujo grande | 0 |
 | `seed` | Otro número da otro mapa | 1 |
 
-`cols` y `rows` se ponen siempre, hasta 40. Con `"auto": {}` ya hay mapa. Tiene un solo camino, llamado `camino`, que entra por la izquierda y no se cruza ni se toca. Solo es para mapas rectangulares.
+`cols` y `rows` se ponen siempre, hasta 40. Con `"auto": {}` ya hay mapa. Si no cabe un camino de la longitud pedida, el error dice cuántas casillas tiene el que sale. Tiene un solo camino, llamado `camino`, que entra por la izquierda y no se cruza ni se toca. Solo es para mapas rectangulares.
 
 `autoMap` (`src/engine/core/autoMap.ts`) lo convierte en un mapa normal, y `expandLevels` (`autoLevels.ts`) aplica las dos cosas al cargar.
 
