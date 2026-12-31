@@ -20,16 +20,28 @@ npm test             # pruebas, una vez
 npm run test:watch   # pruebas, al guardar
 npm run typecheck    # tipos
 npm run dev -- --port <puerto libre> --strictPort   # servidor de desarrollo
+npm run visor        # visor de animaciones e imágenes, en el navegador
 npm run build        # compila en dist/, con rutas relativas
 ```
 
 Cada worktree instala sus dependencias y usa su propio puerto.
+
+### Visor de arte
+
+`npm run visor` busca un puerto libre y abre una página para revisar el arte sin jugar. Pinta con el mismo código que el juego y no entra en la compilación.
+
+- **En movimiento**: un circuito con todos los enemigos y todas las torres disparando.
+- **De cerca**: cada enemigo en grande, andando en las cuatro direcciones.
+- **Sin dibujo todavía**, **Imágenes del aspecto** y **Hojas originales**: lo que falta y todos los ficheros, con sus medidas y dónde se usan.
+
+Se puede pausar, ir a cámara lenta o avanzar paso a paso. Al guardar una imagen o un `art.json`, la página se recarga. Con `npm run visor -- --sin-abrir` solo da la dirección.
 
 | Carpeta | Contenido |
 |---|---|
 | `src/engine/core/` | Reglas y simulación, sin DOM |
 | `src/engine/render/` | Dibujo |
 | `src/engine/ui/` | Interfaz |
+| `src/visor/`, `visor.html` | Visor local de animaciones e imágenes |
 | `tests/` | Pruebas |
 | `public/games/` | Datos y arte de cada juego |
 
