@@ -122,6 +122,23 @@ describe('SpritePainter', () => {
     expect(created[0]!.calls.find(([name]) => name === 'drawImage')?.slice(0, 6)).toEqual(['drawImage', image, 64, 0, 32, 160]);
   });
 
+  it('con `angles`, cada fila es un ángulo: elige la suya y voltea las de la izquierda, sin girar el lienzo', () => {
+    const { draw, created, only, image } = setup();
+    const sprite = { image: 'a.png', angles: 5, frames: 2, rotate: true };
+    const source = (i: number) => created[i]!.calls.find(([name]) => name === 'drawImage')?.slice(1, 6);
+    draw(sprite, 64, { angle: 0, step: 1 });
+    expect(source(0)).toEqual([image, 64, 64, 64, 32]);
+    expect(only('scale')).toHaveLength(0);
+    draw(sprite, 64, { angle: (3 * Math.PI) / 4 });
+    expect(source(1)).toEqual([image, 0, 96, 64, 32]);
+    expect(only('scale')).toEqual([['scale', -1, 1]]);
+    // Sin haber apuntado, en diagonal hacia quien mira.
+    draw(sprite);
+    expect(created).toHaveLength(2);
+    expect(only('rotate')).toHaveLength(0);
+    expect(only('drawImage')[0]!.slice(2)).toEqual([-32, -16, 64, 32]);
+  });
+
   it('`offset` mueve la pieza sin que el giro cambie su sitio', () => {
     const { draw, only } = setup();
     draw({ image: 'a.png', rotate: true, offset: [0.5, -0.25] }, 64, { angle: 1 });

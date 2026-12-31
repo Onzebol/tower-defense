@@ -1,4 +1,5 @@
 import type { Frame, LoadedArt, Shape, SpriteDef } from './art';
+import { angleView } from './motion';
 
 /** Dónde se pinta un dibujo, en píxeles del lienzo. */
 export interface Placement {
@@ -6,7 +7,7 @@ export interface Placement {
   y: number;
   /** Píxeles por casilla. */
   cell: number;
-  /** Dirección en pantalla, en radianes. Solo la usan los dibujos con `rotate`. */
+  /** Dirección en pantalla, en radianes. Solo la usan los dibujos con `rotate` o `angles`. */
   angle?: number;
   /** Va hacia la izquierda de la pantalla. Solo lo usan los dibujos con `flip`. */
   left?: boolean;
@@ -41,17 +42,21 @@ export function placeImage(sprite: SpriteDef, imageWidth: number, imageHeight: n
   return { x: -width * anchorX, y: -height * anchorY, width, height };
 }
 
-/** El trozo de la imagen que se pinta: el recorte, o el fotograma `step` si es una tira. */
-function frameOf({ frame, frames = 1 }: Pick<SpriteDef, 'frame' | 'frames'>, imageWidth: number, imageHeight: number, step = 0): Frame {
+type Source = Pick<SpriteDef, 'image' | 'frame' | 'frames' | 'angles'>;
+
+/** El trozo de la imagen que se pinta: el recorte, o el fotograma `step` del ángulo `row` si es una tira o una tabla. */
+function frameOf({ frame, frames = 1, angles = 1 }: Source, imageWidth: number, imageHeight: number, step = 0, row = 0): Frame {
   const [x, y, width, height] = frame ?? [0, 0, imageWidth, imageHeight];
-  return [x + (width / frames) * step, y, width / frames, height];
+  return [x + (width / frames) * step, y + (height / angles) * row, width / frames, height / angles];
 }
 
 /** Cuánto se gira, en radianes, y si se pinta en espejo. */
 export function orient(
-  { flip = false, rotate = false, facing = 0 }: SpriteDef,
+  { flip = false, rotate = false, facing = 0, angles }: SpriteDef,
   { angle, left = false }: Pick<Placement, 'angle' | 'left'>,
 ): { angle: number; mirror: boolean } {
+  // Ya hay un dibujo para cada ángulo.
+  if (angles !== undefined) return { angle: 0, mirror: angleView(angles, angle).mirror };
   const drawnLeft = Math.abs(facing) > 90;
   return {
     angle: rotate && angle !== undefined ? angle - (facing * Math.PI) / 180 : 0,
@@ -88,7 +93,7 @@ export class SpritePainter {
     if (angle !== 0) ctx.rotate(angle);
     const recoil = at.recoil ?? 0;
     if (mirror || recoil > 0) ctx.scale((mirror ? -1 : 1) * (1 + recoil * 0.05), 1 - recoil * 0.08);
-    if (own) this.paint(ctx, sprite, at.cell, at.step);
+    if (own) this.paint(ctx, sprite, at.cell, at.step, at.angle);
     else paintShape(ctx, fallback, at.cell);
     ctx.restore();
   }
@@ -143,25 +148,25 @@ export class SpritePainter {
     };
   }
 
-  private paint(ctx: CanvasRenderingContext2D, sprite: SpriteDef, cell: number, step = 0): void {
+  private paint(ctx: CanvasRenderingContext2D, sprite: SpriteDef, cell: number, step = 0, angle?: number): void {
     const image = this.imageOf(sprite);
     if (image) {
       const { x, y, width, height } = placeImage(sprite, image.naturalWidth, image.naturalHeight, cell);
-      ctx.drawImage(this.raster(sprite, width, height, step)!, x, y, width, height);
+      ctx.drawImage(this.raster(sprite, width, height, step, sprite.angles === undefined ? 0 : angleView(sprite.angles, angle).row)!, x, y, width, height);
     } else if (sprite.shape) {
       paintShape(ctx, { shape: sprite.shape, color: sprite.color ?? '#888888', size: sprite.size ?? 1 }, cell);
     }
     if (!sprite.over) return;
     const [offsetX, offsetY] = sprite.over.offset ?? [0, 0];
     if (offsetX !== 0 || offsetY !== 0) ctx.translate(offsetX * cell, offsetY * cell);
-    this.paint(ctx, sprite.over, cell, step % (sprite.over.frames ?? 1));
+    this.paint(ctx, sprite.over, cell, step % (sprite.over.frames ?? 1), angle);
   }
 
   /** La imagen, o su recorte, ya escalada a ese tamaño. `undefined` si no se ha cargado. */
-  raster(source: Pick<SpriteDef, 'image' | 'frame' | 'frames'>, width: number, height: number, step = 0): HTMLCanvasElement | undefined {
+  raster(source: Source, width: number, height: number, step = 0, row = 0): HTMLCanvasElement | undefined {
     const image = this.imageOf(source);
     if (!image) return undefined;
-    const frame = frameOf(source, image.naturalWidth, image.naturalHeight, step);
+    const frame = frameOf(source, image.naturalWidth, image.naturalHeight, step, row);
     const pixelWidth = Math.max(1, Math.round(width));
     const pixelHeight = Math.max(1, Math.round(height));
     const key = `${source.image}|${frame}|${pixelWidth}x${pixelHeight}`;

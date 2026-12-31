@@ -1,4 +1,4 @@
-import { Game } from '../engine/core/game';
+import { Game, type Enemy, type Tower } from '../engine/core/game';
 import type { Cell, GameDefinition, MapDef, TerrainDef } from '../engine/core/types';
 
 /** Las partidas que enseña el visor: con las torres y los enemigos del juego, en un nivel hecho para mirarlos. */
@@ -13,6 +13,17 @@ export const DIRECTIONS = {
   izquierda: [-1, 0],
   abajo: [0, 1],
   arriba: [0, -1],
+} as const;
+/** Las ocho direcciones a las que puede apuntar una torre. */
+export const AIMS = {
+  arriba: [0, -1],
+  'arriba y derecha': [1, -1],
+  derecha: [1, 0],
+  'abajo y derecha': [1, 1],
+  abajo: [0, 1],
+  'abajo e izquierda': [-1, 1],
+  izquierda: [-1, 0],
+  'arriba e izquierda': [-1, -1],
 } as const;
 export type Direction = readonly [dirX: number, dirY: number];
 
@@ -89,6 +100,35 @@ export class Closeup {
   step(dt: number): void {
     for (const enemy of this.game.enemies) enemy.traveled += enemy.def.speed * dt;
     this.game.time += dt;
+  }
+}
+
+/** Una torre que apunta siempre al mismo lado y dispara a su cadencia, sin proyectiles ni enemigos a la vista. */
+export class TowerCloseup {
+  readonly game: Game;
+  private readonly tower: Tower;
+  private readonly target: Enemy;
+
+  constructor(def: GameDefinition, towerId: string, [aimX, aimY]: Direction) {
+    const last = CLOSEUP_SIZE - 1;
+    const middle = last / 2;
+    // El camino es obligatorio: va por el borde, que no se ve.
+    const map = { cols: CLOSEUP_SIZE, rows: CLOSEUP_SIZE, paths: { borde: [[0, last], [last, last]] as Cell[] } };
+    this.game = new Game(singleLevel(def, map), LEVEL);
+    this.tower = this.game.build(towerId, middle, middle)!;
+    this.target = this.game.spawn(Object.keys(def.enemies)[0]!);
+    Object.assign(this.target, { x: this.tower.x + aimX, y: this.tower.y + aimY });
+    this.tower.target = this.target;
+    this.game.enemies.length = 0;
+  }
+
+  /** Solo cuenta la recarga: `Game.step` buscaría otro objetivo. */
+  step(dt: number): void {
+    this.game.time += dt;
+    this.tower.cooldownLeft -= dt;
+    if (this.tower.cooldownLeft > 0) return;
+    this.tower.cooldownLeft += this.tower.stats.cooldown;
+    this.game.hooks.emit('towerFired', this.tower, this.target);
   }
 }
 

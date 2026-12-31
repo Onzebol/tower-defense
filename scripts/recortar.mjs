@@ -10,6 +10,8 @@ const TOLERANCE = 60;
 const RIM = 3;
 /** Un dibujo con menos de esta parte de los píxeles del mayor es una mota. */
 const SPECK = 0.005;
+/** Parte de abajo de un dibujo que se toma por su peana. */
+const BASE = 0.12;
 
 export function removeBackground({ width, height, data }, { tolerance = TOLERANCE, interior = false } = {}) {
   const background = backgroundColor({ width, height, data }, tolerance);
@@ -119,6 +121,42 @@ export function joinFrames(frames) {
     }
   }
   return { width, height, data };
+}
+
+export function joinAngles(cuts, angles) {
+  if (cuts.length === 0 || cuts.length % angles !== 0) {
+    throw new Error(`Hay ${cuts.length} dibujos de la misma pieza: con ${angles} ángulos tiene que ser múltiplo de ${angles}.`);
+  }
+  const frames = cuts.length / angles;
+  const centers = cuts.map(baseCenter);
+  const half = Math.ceil(Math.max(...cuts.map(({ width }, i) => Math.max(centers[i], width - centers[i]))));
+  const column = half * 2;
+  const line = Math.max(...cuts.map(({ height }) => height));
+  const width = column * frames;
+  const height = line * angles;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (const [i, cut] of cuts.entries()) {
+    const left = Math.floor(i / angles) * column + Math.max(0, half - Math.round(centers[i]));
+    const top = (i % angles) * line + line - cut.height;
+    for (let row = 0; row < cut.height; row++) {
+      data.set(cut.data.subarray(row * cut.width * 4, (row + 1) * cut.width * 4), ((top + row) * width + left) * 4);
+    }
+  }
+  return { width, height, data };
+}
+
+/** El centro a lo ancho de lo que apoya en el suelo: lo que no se mueve al girar una pieza sobre su peana. */
+function baseCenter({ width, height, data }) {
+  let left = width;
+  let right = 0;
+  for (let y = Math.floor(height * (1 - BASE)); y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3] < 128) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x + 1);
+    }
+  }
+  return right === 0 ? width / 2 : (left + right) / 2;
 }
 
 /** Dónde cae a lo ancho el peso del dibujo: el centro de su caja se movería con cada zancada. */

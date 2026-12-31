@@ -10,6 +10,7 @@ export interface ImageUse {
   /** Ruta dentro de `art.json`: `enemies.peon.up`. */
   where: string;
   frames: number;
+  angles: number;
 }
 
 /** Cada sitio de `art.json` que nombra una imagen, a cualquier profundidad. */
@@ -19,7 +20,8 @@ export function imageUses(pack: ArtPack): ImageUse[] {
     if (Array.isArray(value)) value.forEach((item, i) => visit(item, [...path, String(i)]));
     if (!isObject(value)) return;
     if (typeof value.image === 'string') {
-      uses.push({ file: value.image, where: path.join('.'), frames: typeof value.frames === 'number' ? value.frames : 1 });
+      const count = (key: string): number => (typeof value[key] === 'number' ? value[key] : 1);
+      uses.push({ file: value.image, where: path.join('.'), frames: count('frames'), angles: count('angles') });
     }
     for (const [key, child] of Object.entries(value)) visit(child, [...path, key]);
   };

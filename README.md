@@ -31,7 +31,7 @@ Cada worktree instala sus dependencias y usa su propio puerto.
 `npm run visor` busca un puerto libre y abre una página para revisar el arte sin jugar. Pinta con el mismo código que el juego y no entra en la compilación.
 
 - **En movimiento**: un circuito con todos los enemigos y todas las torres disparando.
-- **De cerca**: cada enemigo en grande, andando en las cuatro direcciones.
+- **Enemigos de cerca** y **Torres de cerca**: en grande, andando en las cuatro direcciones y disparando hacia las ocho.
 - **Sin dibujo todavía**, **Imágenes del aspecto** y **Hojas originales**: lo que falta y todos los ficheros, con sus medidas y dónde se usan.
 
 Se puede pausar, ir a cámara lenta o avanzar paso a paso. Al guardar una imagen o un `art.json`, la página se recarga. Con `npm run visor -- --sin-abrir` solo da la dirección.

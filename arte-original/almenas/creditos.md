@@ -7,6 +7,7 @@
 | `enemigos-andar.png` | Gemini, en la web | 2026-12-30 | El de `enemigos-andar.png`, en el mismo encargo, sin el estilo común |
 | `enemigos-frente.png` | Gemini, en la web | 2026-12-31 | El de `enemigos-frente.png`, en el mismo encargo, con `enemigos-andar.png` de referencia |
 | `enemigos-espalda.png` | Gemini, en la web | 2026-12-31 | El de `enemigos-espalda.png`, en el mismo encargo, con `enemigos-andar.png` de referencia |
+| `ballesta-angulos.png` | Gemini, en la web | 2026-12-31 | El de `ballesta-angulos.png`, en el mismo encargo, con la fila de arriba de `piezas.png` de referencia |
 
 Los dibujos sueltos salen de estas hojas con [`scripts/preparar-imagenes.mjs`](../../scripts/README.md):
 
@@ -16,7 +17,10 @@ node scripts/preparar-imagenes.mjs arte-original/almenas/torres.png \
   --nombres arqueros,-,mago,-,-,castillo
 node scripts/preparar-imagenes.mjs arte-original/almenas/piezas.png \
   --salida public/games/almenas/art/dibujos --interior \
-  --nombres ballesta,ballesta-arma,-,-
+  --nombres ballesta,-,-,-
+node scripts/preparar-imagenes.mjs arte-original/almenas/ballesta-angulos.png \
+  --salida public/games/almenas/art/dibujos --interior --angulos 5 \
+  --nombres ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma
 node scripts/preparar-imagenes.mjs arte-original/almenas/enemigos-andar.png \
   --salida public/games/almenas/art/dibujos --interior \
   --nombres peon,peon,peon,peon,jinete,jinete,jinete,jinete,caballero,caballero,caballero,caballero

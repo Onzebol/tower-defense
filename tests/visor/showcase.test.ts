@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { STEP } from '../../src/engine/core/game';
 import type { GameDefinition } from '../../src/engine/core/types';
 import { validateGame } from '../../src/engine/core/validate';
-import { Closeup, CLOSEUP_SIZE, DIRECTIONS, showcase, startShowcase } from '../../src/visor/showcase';
+import { AIMS, Closeup, CLOSEUP_SIZE, DIRECTIONS, showcase, startShowcase, TowerCloseup } from '../../src/visor/showcase';
 
 const almenas: GameDefinition = JSON.parse(
   readFileSync(new URL('../../public/games/almenas/game.json', import.meta.url), 'utf8'),
@@ -72,5 +72,22 @@ describe('el primer plano', () => {
     const [enemy] = closeup.game.enemies;
     expect(enemy).toMatchObject({ x: CLOSEUP_SIZE / 2, y: CLOSEUP_SIZE / 2, dirX, dirY });
     expect(enemy!.traveled).toBeCloseTo(almenas.enemies.jinete!.speed * 2);
+  });
+});
+
+describe('el primer plano de una torre', () => {
+  it('hay ocho direcciones distintas', () => {
+    expect(new Set(Object.values(AIMS).map(([x, y]) => `${Math.sign(x)} ${Math.sign(y)}`)).size).toBe(8);
+  });
+
+  it.each(Object.entries(AIMS))('hacia %s, apunta y dispara a su cadencia, sin enemigos a la vista', (_, aim) => {
+    const closeup = new TowerCloseup(almenas, 'ballesta', aim);
+    let shots = 0;
+    closeup.game.hooks.on('towerFired', () => shots++);
+    run(closeup, almenas.towers.ballesta!.cooldown * 3 + 0.1);
+    const [tower] = closeup.game.towers;
+    expect(shots).toBe(4);
+    expect(closeup.game.enemies).toHaveLength(0);
+    expect(Math.atan2(tower!.target!.y - tower!.y, tower!.target!.x - tower!.x)).toBeCloseTo(Math.atan2(aim[1], aim[0]));
   });
 });

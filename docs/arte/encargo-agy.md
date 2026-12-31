@@ -6,7 +6,7 @@ Este fichero contiene todo lo necesario. Lo lee y lo ejecuta `agy`, abierto en l
 
 ## Tu tarea
 
-Genera **ocho hojas de dibujos** con tu herramienta de generación de imágenes y guárdalas como PNG en `arte-original/almenas/`, en la raíz del repo. Crea la carpeta si no existe.
+Genera **nueve hojas de dibujos** con tu herramienta de generación de imágenes y guárdalas como PNG en `arte-original/almenas/`, en la raíz del repo. Crea la carpeta si no existe.
 
 | Fichero | Contenido | Cuadrícula | Fondo |
 |---|---|---|---|
@@ -15,6 +15,7 @@ Genera **ocho hojas de dibujos** con tu herramienta de generación de imágenes 
 | `enemigos-andar.png` | 3 enemigos, con 4 fotogramas cada uno | 3 filas × 4 columnas | Verde `#00FF00` |
 | `enemigos-frente.png` | Los mismos 3 enemigos andando, de frente | 3 filas × 4 columnas | Verde `#00FF00` |
 | `enemigos-espalda.png` | Los mismos 3 enemigos andando, de espaldas | 3 filas × 4 columnas | Verde `#00FF00` |
+| `ballesta-angulos.png` | La ballesta en 5 ángulos, con 3 fotogramas de disparo | 3 filas × 5 columnas | Verde `#00FF00` |
 | `enemigos.png` | 6 enemigos quietos | 2 filas × 3 columnas | Verde `#00FF00` |
 | `adornos.png` | 4 adornos del terreno | 2 filas × 2 columnas | Magenta `#FF00FF` |
 | `proyectiles.png` | 5 proyectiles y 3 iconos | 2 filas × 4 columnas | Verde `#00FF00` |
@@ -31,7 +32,7 @@ Genera **ocho hojas de dibujos** con tu herramienta de generación de imágenes 
 
 ## Textos para el generador
 
-Cada petición es el texto de la hoja seguido del **estilo común**, con el color de fondo que indica la tabla en lugar de `BACKGROUND_COLOR`. Las hojas 7 y 8 ya lo llevan todo: van sin el estilo común.
+Cada petición es el texto de la hoja seguido del **estilo común**, con el color de fondo que indica la tabla en lugar de `BACKGROUND_COLOR`. Las hojas 7, 8 y 9 ya lo llevan todo: van sin el estilo común.
 
 ### Estilo común
 
@@ -151,6 +152,36 @@ Row 2: rider with a red plume on a brown horse, both seen from behind: the horse
 Row 3: armored knight, bulky, heavy dark steel plate, tower shield, sword, red plume. Heavy walk cycle in 4 frames: left leg forward, legs together, right leg forward, legs together.
 
 Background: one perfectly uniform flat pure green #00FF00 across the whole image. Every drawing is fully visible, with generous empty margin, and none of them touch. Aspect ratio 4:3.
+```
+
+### 9. `ballesta-angulos.png` — fondo `green #00FF00`
+
+Con la fila de arriba de `piezas.png` adjunta como referencia: la plataforma vacía y el arma. Sirve de modelo para las demás torres: una columna por ángulo y una fila por fotograma.
+
+```
+Game asset animation sprite sheet of ONE wooden ballista weapon, seen from 5 different angles, in a clean grid of 3 rows by 5 columns, evenly spaced, 15 drawings in total.
+
+The attached image is the reference. On the left is the tower platform where the ballista will stand; on the right, the ballista. Draw ONLY the ballista: no tower, no platform, no stone. Keep the same wood, iron fittings, colors and thick dark outlines as the reference ballista, mounted on a small, low, round iron swivel base.
+
+IMPORTANT, perspective: do not draw it flat from directly above as in the reference. Use the same three-quarter top-down camera as the platform on the left: seen from the front and from above, about 45 degrees. The camera never moves; only the ballista rotates on its swivel base. The swivel base stays the same size and in the same position within every cell.
+
+Columns, the direction the bolt points on screen:
+Column 1: straight up, away from the viewer; we see the ballista from behind.
+Column 2: diagonally up and to the right.
+Column 3: exactly to the right, side view.
+Column 4: diagonally down and to the right.
+Column 5: straight down, toward the viewer; we see the ballista from the front.
+
+Rows, the shooting animation, with the same 5 angles in every row:
+Row 1, loaded: string pulled back, bow arms bent, a heavy bolt with a big iron head in place.
+Row 2, just fired: NO bolt, string snapped forward and straight, bow arms relaxed and open.
+Row 3, reloading: NO bolt, string pulled halfway back, bow arms slightly bent.
+
+It is exactly the same ballista in all 15 drawings, at the same scale. Only the angle changes between columns, and only the string, bow arms and bolt change between rows.
+
+Art style: vibrant stylized cartoon art for a casual mobile strategy game, chunky proportions, bold clean shapes, smooth cel shading, consistent light from the top-left. It must read clearly at 64 pixels.
+
+Background: one perfectly uniform flat pure green #00FF00 across the whole image, also visible through the gaps between the string and the bow. No shadows, no ground, no glow, no motion lines, no text, no numbers, no grid lines. Every drawing is fully visible, with generous empty margin, and none of them touch. Aspect ratio 5:3 or the closest wide format.
 ```
 
 ## Revisa cada hoja antes de darla por buena
