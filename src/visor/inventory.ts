@@ -60,6 +60,7 @@ export function labelOf(where: string, def: GameDefinition): string {
   if (group === 'spawn') return 'Entrada';
   if (group === 'path') return 'Camino';
   if (group === 'props') return `Adorno «${id}»`;
+  if (group === 'projectiles' && part === 'blast') return `Explosión de «${id}»`;
   if (group === 'projectiles') return `Proyectil «${id}»`;
   const name = group === 'towers' ? def.towers[id]?.name : group === 'enemies' ? def.enemies[id]?.name : undefined;
   if (name === undefined) return where;

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { greedy, passive, playLevel } from '../../src/engine/core/bot';
+import { bestCell, greedy, passive, playLevel } from '../../src/engine/core/bot';
+import { Game, STEP } from '../../src/engine/core/game';
 import type { GameDefinition } from '../../src/engine/core/types';
 import { imageFiles, validateArt, type ArtPack, type SpriteDef } from '../../src/engine/render/art';
 import { mechanicsCheck } from '../../src/engine/core/mechanics';
@@ -87,6 +88,7 @@ it('en «Almenas», todos los proyectiles tienen dibujo y salen del arma', () =>
   for (const [id, { attack }] of Object.entries(load('almenas').towers)) {
     expect(projectiles[attack.projectile!]?.image, id).toBeDefined();
     expect(towers[id]?.muzzle, id).toBeDefined();
+    if (attack.splash) expect(projectiles[attack.projectile!]?.blast?.image, id).toBeDefined();
   }
 });
 
@@ -147,5 +149,28 @@ describe('Almenas: la dificultad sube poco a poco', () => {
       for (const { enemy } of groups) seen.add(enemy);
       expect(seen.size - before).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe('Almenas: la bombarda', () => {
+  /** A cuántos alcanza cada disparo en una oleada, con una sola bombarda y enemigos que no mueren. */
+  const victimsPerShot = (levelId: string, wave: number): number => {
+    const def = load('almenas');
+    for (const enemy of Object.values(def.enemies)) enemy.health = 1e9;
+    const level = def.levels.find(({ id }) => id === levelId)!;
+    level.waves = [level.waves[wave - 1]!];
+    const game = new Game({ ...def, rules: { ...def.rules, startingLives: 1e6 } }, levelId);
+    game.build('bombarda', ...bestCell(game, 'bombarda')!);
+    let [shots, hits] = [0, 0];
+    game.hooks.on('impact', () => void shots++);
+    game.hooks.on('hit', () => void hits++);
+    game.startNextWave();
+    while (!game.finished) game.step(STEP);
+    return hits / shots;
+  };
+
+  it('contra los primeros, que van sueltos, da a pocos; contra un pelotón, a muchos', () => {
+    expect(victimsPerShot('la-aldea', 1)).toBeLessThan(2);
+    expect(victimsPerShot('camino-real', 6)).toBeGreaterThan(4);
   });
 });

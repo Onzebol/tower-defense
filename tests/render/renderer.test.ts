@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/engine/core/game';
 import type { GameDefinition } from '../../src/engine/core/types';
 import type { EnemyArt, LoadedArt, TowerArt } from '../../src/engine/render/art';
+import { BLAST_TIME } from '../../src/engine/render/motion';
 import { Renderer } from '../../src/engine/render/renderer';
 
 const definition: GameDefinition = {
@@ -457,5 +458,63 @@ describe('Renderer', () => {
     const { canvas, renderer } = setup();
     renderer.render();
     expect(canvas.calls).toEqual([]);
+  });
+});
+
+describe('la explosión de un ataque con área', () => {
+  const SPLASH = 1.5;
+  const scene = (areaDamage: boolean, { splash = SPLASH, blast = false } = {}) => {
+    const def = { ...definition, mechanics: { areaDamage } };
+    const game = new Game(def, 'uno');
+    const canvas = new FakeCanvas();
+    const image = { name: 'explosion', naturalWidth: 400, naturalHeight: 100 } as unknown as HTMLImageElement;
+    const art: LoadedArt = {
+      pack: { id: 'p', name: 'P', projectiles: { bala: { shape: 'circle', ...(blast && { blast: { image: 'explosion.png', frames: 4 } }) } } },
+      images: new Map([['explosion.png', image]]),
+      problems: [],
+    };
+    const renderer = new Renderer(canvas as unknown as HTMLCanvasElement, game, art, () => new FakeCanvas() as unknown as HTMLCanvasElement);
+    renderer.resize(800, 400);
+    const tower = game.build('torre', 4, 0)!;
+    const attack = { damage: 1, projectile: 'bala', splash };
+    game.hooks.emit('impact', { tower, attack, x: 3, y: 2, target: null });
+    const draw = () => {
+      canvas.calls.length = 0;
+      renderer.render();
+      return canvas.calls;
+    };
+    return { game, draw };
+  };
+  const rings = (calls: FakeCanvas['calls']) => calls.filter(({ name }) => name === 'arc').map(({ args }) => args.slice(0, 3));
+
+  it('sin dibujo es un anillo que crece hasta el radio del área y desaparece', () => {
+    const { game, draw } = scene(true);
+    game.time += BLAST_TIME * 0.5;
+    const [[x, y, half]] = rings(draw()) as [[number, number, number]];
+    expect([x, y]).toEqual([300, 200]);
+    game.time += BLAST_TIME * 0.499;
+    const [[, , full]] = rings(draw()) as [[number, number, number]];
+    expect(half).toBeLessThan(full);
+    expect(full).toBeCloseTo(SPLASH * 100, 0);
+    game.time += BLAST_TIME;
+    expect(rings(draw())).toEqual([]);
+  });
+
+  it('con dibujo mide el doble del radio, y en pausa no avanza', () => {
+    const { game, draw } = scene(true, { blast: true });
+    const image = () => {
+      const { args } = draw().filter(({ name }) => name === 'drawImage').at(-1)!;
+      const cut = (args[0] as FakeCanvas).calls.find(({ name }) => name === 'drawImage')!.args;
+      return { box: args.slice(1), frame: (cut[1] as number) / 100 };
+    };
+    expect(image()).toEqual({ box: [-150, -150, 300, 300], frame: 0 });
+    expect(image().frame).toBe(0);
+    game.time += BLAST_TIME * 0.6;
+    expect(image().frame).toBe(2);
+  });
+
+  it('no sale con la mecánica apagada ni en un ataque sin área', () => {
+    expect(rings(scene(false).draw())).toEqual([]);
+    expect(rings(scene(true, { splash: 0 }).draw())).toEqual([]);
   });
 });

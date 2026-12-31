@@ -56,6 +56,7 @@ it('labelOf lo dice con los nombres del juego', () => {
   expect(labelOf('towers.ballesta.turret', almenas)).toBe('Ballesta, pieza que apunta');
   expect(labelOf('towers.mago', almenas)).toBe('Mago');
   expect(labelOf('projectiles.flecha', almenas)).toBe('Proyectil «flecha»');
+  expect(labelOf('projectiles.bala.blast', almenas)).toBe('Explosión de «bala»');
   expect(labelOf('props.arbol', almenas)).toBe('Adorno «arbol»');
   expect(labelOf('goal', almenas)).toBe('Meta');
   expect(labelOf('towers.mago.levels.1', almenas)).toBe('Mago, mejora 1');

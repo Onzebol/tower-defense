@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { angleView, flightOffset, recoilAt, shotFrame, turnToward, walkFrame } from '../../src/engine/render/motion';
+import { angleView, BLAST_TIME, blastFrame, flightOffset, recoilAt, shotFrame, turnToward, walkFrame } from '../../src/engine/render/motion';
 
 it('el fotograma sale de lo andado y vuelve a empezar en cada zancada', () => {
   const at = (traveled: number) => walkFrame({ frames: 4, stride: 0.8 }, traveled);
@@ -62,4 +62,11 @@ it('un proyectil sale de la boca del arma y acaba en el cuerpo del objetivo', ()
   // Hacia arriba o hacia abajo, la boca se aleja menos: el arma se ve en tres cuartos.
   expect(flightOffset(muzzle, { x: 0, y: -1 }, 0).y).toBeGreaterThan(-1.4);
   expect(flightOffset(muzzle, { x: 0, y: -1 }, 0).y).toBeLessThan(-1.1);
+});
+
+it('una explosión recorre sus fotogramas y desaparece', () => {
+  const at = (part: number) => blastFrame({ frames: 4 }, BLAST_TIME * part);
+  expect([0, 0.24, 0.26, 0.51, 0.99].map(at)).toEqual([0, 0, 1, 2, 3]);
+  expect(at(1)).toBeNull();
+  expect(blastFrame({}, 0)).toBe(0);
 });

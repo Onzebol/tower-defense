@@ -20,7 +20,7 @@ export interface ArtPack {
   towers?: Record<string, TowerArt>;
   enemies?: Record<string, EnemyArt>;
   /** Por la clave `attack.projectile`. `*` vale para los no listados. */
-  projectiles?: Record<string, SpriteDef>;
+  projectiles?: Record<string, ProjectileArt>;
   /** Por la clave `prop` de la leyenda. */
   props?: Record<string, SpriteDef>;
   /** Lo que se defiende, al final de cada camino. */
@@ -89,6 +89,14 @@ export interface TowerArt extends SpriteDef {
   turret?: SpriteDef;
   /** Aspecto en cada nivel de mejora; el primero es sin mejoras. */
   levels?: SpriteDef[];
+}
+
+export interface ProjectileArt extends SpriteDef {
+  /**
+   * La explosión, si el ataque daña en área. Su `size` es respecto al diámetro
+   * del área, no en casillas. Sin ella se pinta un anillo.
+   */
+  blast?: SpriteDef;
 }
 
 /** De perfil. Las otras vistas son dibujos completos; la que falte se pinta de perfil. */
@@ -225,7 +233,7 @@ export function validateArt(input: unknown, game: GameDefinition): Problem[] {
   if (input.path !== undefined) checkPath(input.path, check);
   checkGroup(input, 'towers', known.towers, check, checkTower);
   checkGroup(input, 'enemies', known.enemies, check, checkEnemy);
-  checkGroup(input, 'projectiles', known.projectiles, check, checkSprite);
+  checkGroup(input, 'projectiles', known.projectiles, check, checkProjectile);
   checkGroup(input, 'props', known.props, check, checkSprite);
   for (const key of ['goal', 'spawn']) {
     if (input[key] !== undefined) checkSprite(input[key], key, check);
@@ -300,6 +308,11 @@ function checkTower(value: unknown, where: string, check: Checker): void {
   check
     .list(value.levels, `${where}.levels`, 'un dibujo')
     .forEach((level, i) => checkSprite(level, `${where}.levels[${i}]`, check));
+}
+
+function checkProjectile(value: unknown, where: string, check: Checker): void {
+  checkSprite(value, where, check);
+  if (isObject(value) && value.blast !== undefined) checkSprite(value.blast, `${where}.blast`, check);
 }
 
 function checkEnemy(value: unknown, where: string, check: Checker): void {

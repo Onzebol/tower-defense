@@ -1,9 +1,9 @@
-import type { Enemy, Game, Projectile, Tower } from '../core/game';
+import type { Enemy, Game, Hit, Projectile, Tower } from '../core/game';
 import type { Point } from '../core/map';
 import type { Cell } from '../core/types';
 import { SHAPES_PACK, type LoadedArt, type SpriteDef } from './art';
 import { enemyView, facesLeft, projectileSprite, terrainArt, towerSprite } from './look';
-import { flightOffset, recoilAt, shotFrame, turnToward, TURN_SPEED, walkFrame } from './motion';
+import { BLAST_TIME, blastFrame, flightOffset, recoilAt, shotFrame, turnToward, TURN_SPEED, walkFrame } from './motion';
 import { colorFor, drawOrder, healthBar, initial } from './shapes';
 import { bobOffset, SpritePainter, type Fallback, type Placement } from './sprites';
 import { fitView, screenDirection, toScreen, type View } from './view';
@@ -34,6 +34,13 @@ interface Standing extends Point {
   paint(at: Point): void;
 }
 
+/** Una explosión en marcha. Medidas en casillas. */
+interface Blast extends Point {
+  radius: number;
+  start: number;
+  projectile: string | undefined;
+}
+
 /** Vuelo más corto que se pinta desde la boca de un arma, en casillas. */
 const MIN_FLIGHT = 0.2;
 
@@ -57,6 +64,7 @@ export class Renderer {
   private readonly aim = new WeakMap<Tower, { angle: number; time: number }>();
   /** Cuándo disparó cada torre por última vez. */
   private readonly firedAt = new WeakMap<Tower, number>();
+  private blasts: Blast[] = [];
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -68,6 +76,7 @@ export class Renderer {
     this.painter = new SpritePainter(art, createCanvas);
     this.scenery = [...this.props(), ...this.spawns(), ...this.goals()];
     game.hooks.on('towerFired', (tower) => this.firedAt.set(tower, game.time));
+    if (game.has('areaDamage')) game.hooks.on('impact', (hit) => this.addBlast(hit));
   }
 
   /** Miniatura de una torre para su botón, o `null` si el paquete no la dibuja. */
@@ -120,6 +129,7 @@ export class Renderer {
     for (const item of drawOrder(standing, view)) item.paint(toScreen(view, item.x, item.y));
 
     for (const projectile of game.projectiles) this.paintProjectile(projectile, view);
+    for (const blast of this.blasts) this.paintBlast(blast, view);
     // Encima de todo, para que ningún vecino las tape.
     for (const enemy of game.enemies) this.paintHealth(enemy, view);
     if (range) this.paintRange(range, view);
@@ -311,6 +321,30 @@ export class Renderer {
       angle: Math.atan2(direction.y, direction.x),
       left: direction.x < 0,
     });
+  }
+
+  private addBlast({ x, y, attack }: Hit): void {
+    const { time } = this.game;
+    this.blasts = this.blasts.filter(({ start }) => time - start < BLAST_TIME);
+    if (attack.splash) this.blasts.push({ x, y, radius: attack.splash, start: time, projectile: attack.projectile });
+  }
+
+  /** Ocupa justo el área a la que daña. */
+  private paintBlast({ x, y, radius, start, projectile }: Blast, view: View): void {
+    const since = this.game.time - start;
+    const sprite = projectileSprite(this.art.pack, projectile)?.blast;
+    const step = blastFrame(sprite ?? {}, since);
+    if (step === null) return;
+    const at = toScreen(view, x, y);
+    if (this.painter.usable(sprite)) {
+      this.painter.draw(this.ctx, sprite, PROJECTILE, { ...at, cell: radius * 2 * view.cell, step });
+      return;
+    }
+    const progress = since / BLAST_TIME;
+    this.circle(at, radius * view.cell * (0.3 + 0.7 * progress));
+    this.ctx.lineWidth = view.cell * 0.12 * (1 - progress);
+    this.ctx.strokeStyle = 'rgba(255, 170, 60, 0.9)';
+    this.ctx.stroke();
   }
 
   /** Dónde se ve un proyectil que está en `x`, `y`: baja desde la boca del arma, si el paquete dice dónde está. */

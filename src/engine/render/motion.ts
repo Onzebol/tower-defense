@@ -62,6 +62,14 @@ export function flightOffset({ height, reach }: Muzzle, direction: { x: number; 
   };
 }
 
+/** Segundos que se ve una explosión. */
+export const BLAST_TIME = 0.45;
+
+/** El fotograma de una explosión a los `since` segundos, o `null` si ya ha acabado. */
+export function blastFrame({ frames = 1 }: Pick<SpriteDef, 'frames'>, since: number): number | null {
+  return since >= BLAST_TIME ? null : Math.floor((since / BLAST_TIME) * frames);
+}
+
 /** Fuerza del retroceso, de 1 a 0, a los `since` segundos del disparo. */
 export function recoilAt(since: number | undefined): number {
   return since === undefined ? 0 : Math.max(0, 1 - since / RECOIL_TIME);
