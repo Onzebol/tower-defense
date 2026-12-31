@@ -45,6 +45,15 @@ function almenas(): void {
     expect(pack.goal?.image).toBeDefined();
   });
 
+  it('en «Almenas», cada torre tiene un dibujo por nivel', () => {
+    const { towers = {} } = loadPack('almenas', 'dibujos');
+    for (const [id, { upgrades = [] }] of Object.entries(load('almenas').towers)) {
+      const drawings = towers[id]?.levels?.map(({ image }) => image) ?? [];
+      expect(drawings, id).toHaveLength(upgrades.length + 1);
+      expect(new Set(drawings).size, id).toBe(drawings.length);
+    }
+  });
+
   it('en «Almenas», el paquete «dibujos» tiene a todos los enemigos andando', () => {
     const { enemies = {} } = loadPack('almenas', 'dibujos');
     expect(Object.keys(enemies).sort()).toEqual(Object.keys(load('almenas').enemies).sort());
