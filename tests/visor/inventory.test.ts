@@ -51,8 +51,8 @@ describe('missingArt', () => {
 });
 
 it('labelOf lo dice con los nombres del juego', () => {
-  expect(labelOf('enemies.peon', almenas)).toBe('Peón, de perfil');
-  expect(labelOf('enemies.peon.up', almenas)).toBe('Peón, de espaldas');
+  expect(labelOf('enemies.peon', almenas)).toBe('Lancero, de perfil');
+  expect(labelOf('enemies.peon.up', almenas)).toBe('Lancero, de espaldas');
   expect(labelOf('towers.ballesta.turret', almenas)).toBe('Ballesta, pieza que apunta');
   expect(labelOf('towers.mago', almenas)).toBe('Mago');
   expect(labelOf('projectiles.flecha', almenas)).toBe('Proyectil «flecha»');

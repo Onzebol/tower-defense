@@ -61,8 +61,8 @@ it('en «Almenas», los enemigos andan también de frente y de espaldas, al mism
   }
 });
 
-it('en «Almenas», la ballesta tiene 8 direcciones y animación de disparo', () => {
-  const turret = loadPack('almenas', 'dibujos').towers?.ballesta?.turret;
+it.each(['ballesta', 'arqueros'])('en «Almenas», la torre «%s» tiene 8 direcciones y animación de disparo', (id) => {
+  const turret = loadPack('almenas', 'dibujos').towers?.[id]?.turret;
   expect(turret).toMatchObject({ angles: 5, frames: 3 });
   expect(turret?.shot).toHaveLength(2);
 });
