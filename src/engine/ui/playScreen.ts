@@ -1,16 +1,17 @@
 import { formatNumber } from '../core/format';
-import type { Game } from '../core/game';
+import type { Game, StatLine, Tower } from '../core/game';
 import type { Cell } from '../core/types';
 import type { IconDef, LoadedArt } from '../render/art';
-import { Renderer } from '../render/renderer';
+import { Renderer, type RenderOptions } from '../render/renderer';
 import { colorFor, initial } from '../render/shapes';
 import { cellAt, toScreen } from '../render/view';
 import type { Say } from '../strings';
 import { ScreenAwake } from './awake';
-import { button, element } from './dom';
-import { buildBar, endScreen, refusalText, waveButton, type WaveButton } from './hud';
+import { button, element, setText } from './dom';
+import { buildBar, buildInfo, endScreen, refusalText, towerPanel, waveButton, type WaveButton } from './hud';
 import { IDLE, interact, type Interaction, type UserInput } from './interaction';
 import { layoutFor, SIDES, type Layout } from './layout';
+import { statSpans, TowerCard } from './towerCard';
 import './playScreen.css';
 
 export interface PlayScreenOptions {
@@ -23,6 +24,8 @@ export interface PlayScreenOptions {
   onMenu(): void;
 }
 
+/** Atajos para los botones de la ficha, en orden. */
+const ACTION_KEYS = ['q', 'w', 'e', 'r'];
 const SPEEDS = [1, 2, 3] as const;
 const MESSAGE_MS = 2500;
 /** Vibración al perder una vida, en milisegundos. */
@@ -60,6 +63,7 @@ export class PlayScreen {
   private readonly towerButtons = new Map<string, HTMLButtonElement>();
   private readonly confirmBox = element('div', 'play-confirm');
   private readonly confirmButton: HTMLButtonElement;
+  private readonly card: TowerCard;
   private readonly message = element('p', 'play-message');
 
   private readonly renderer: Renderer;
@@ -89,7 +93,16 @@ export class PlayScreen {
     this.message.role = 'status';
 
     this.renderer = new Renderer(this.canvas, game, options.art);
-    this.map.append(this.canvas, this.confirmBox, this.message);
+    this.card = new TowerCard({
+      close: options.say('close'),
+      coin: () => this.coin(),
+      onAction: (id) => {
+        const tower = this.selected();
+        if (tower) game.towerActions(tower).find((action) => action.id === id)?.run();
+      },
+      onClose: () => this.send({ type: 'cancel' }),
+    });
+    this.map.append(this.canvas, this.card.root, this.confirmBox, this.message);
     this.root.style.setProperty('--paused', JSON.stringify(options.say('paused')));
     this.root.append(this.topBar(), this.map, this.bottomBar());
     container.append(this.root);
@@ -115,7 +128,9 @@ export class PlayScreen {
 
   /** Pone al día los marcadores y pinta la partida. */
   update(): void {
-    const { game, interaction } = this;
+    const { game } = this;
+    // Se ha vendido, o la partida ha acabado.
+    if (this.interaction.mode === 'selected' && (game.finished || !this.selected())) this.interaction = IDLE;
     const { say } = this.options;
     setText(this.lives, String(game.lives));
     setText(this.money, formatNumber(game.money));
@@ -126,18 +141,21 @@ export class PlayScreen {
     setText(this.speedButton, `×${this.speed}`);
     this.speedButton.ariaLabel = say('speed', { speed: this.speed });
 
+    const chosen = this.chosen();
     const wave = waveButton(game, say);
     setText(this.launchButton, wave.label);
-    setText(this.waveTitle, wave.title);
-    setText(this.waveCountdown, wave.countdown);
-    this.showWave(wave);
+    // Mientras se elige sitio, el hueco de la oleada dice cómo es la torre: así no se tapa el mapa.
+    const info = chosen === null ? null : buildInfo(game, chosen);
+    setText(this.waveTitle, info ? info.title : wave.title);
+    setText(this.waveCountdown, info ? '' : wave.countdown);
+    this.showWave(wave, info?.lines);
     this.launchButton.disabled = !wave.enabled;
 
-    const chosen = interaction.mode === 'idle' ? null : interaction.towerId;
     for (const { id, affordable } of buildBar(game)) {
       const towerButton = this.towerButtons.get(id)!;
-      // La elegida sigue activa aunque ya no se pueda pagar: tocarla cancela.
-      towerButton.disabled = game.finished || (!affordable && id !== chosen);
+      // Una que no se puede pagar se puede elegir, para ver cómo es.
+      towerButton.disabled = game.finished;
+      towerButton.ariaDisabled = String(!affordable);
       towerButton.ariaPressed = String(id === chosen);
     }
 
@@ -146,8 +164,9 @@ export class PlayScreen {
     this.awake.set(running && !game.finished && !this.paused && !document.hidden);
 
     this.placeConfirm();
+    this.placeCard();
     this.showEnd();
-    this.renderer.render(this.placing());
+    this.renderer.render(this.marks());
   }
 
   destroy(): void {
@@ -178,6 +197,11 @@ export class PlayScreen {
     return bar;
   }
 
+  private coin(): HTMLCanvasElement | null {
+    const money = this.options.art.pack.ui?.icons?.money;
+    return money ? this.drawIcon(money, PRICE_ICON_SIZE) : null;
+  }
+
   /** Un icono del estilo, entero y centrado, o nada si no se ha podido cargar. */
   private drawIcon({ image: file, frame }: IconDef, size: number): HTMLCanvasElement | null {
     const image = this.options.art.images.get(file);
@@ -193,11 +217,17 @@ export class PlayScreen {
     return canvas;
   }
 
-  /** Los enemigos de la oleada: dibujo y número. Solo se rehace cuando cambian. */
-  private showWave({ content, enemies }: WaveButton): void {
-    const key = JSON.stringify([content, enemies]);
+  /** Los enemigos de la oleada, con dibujo y número, o las cifras de la torre elegida. Solo se rehace cuando cambia. */
+  private showWave({ content, enemies }: WaveButton, lines?: readonly StatLine[]): void {
+    const key = JSON.stringify(lines ?? [content, enemies]);
     if (key === this.shownWave) return;
     this.shownWave = key;
+    this.waveContent.classList.toggle('play-wave-stats', lines !== undefined);
+    if (lines) {
+      setText(this.waveLead, '');
+      this.waveContent.replaceChildren(...statSpans(lines));
+      return;
+    }
     const items = enemies.map(({ id, name, count }) => {
       const drawing = this.renderer.enemyIcon(id, Math.round(ENEMY_ICON_SIZE * window.devicePixelRatio));
       const item = element('span', 'play-wave-enemy');
@@ -222,7 +252,6 @@ export class PlayScreen {
     next.append(title, ' ', this.waveContent);
 
     const towers = element('div', 'play-towers');
-    const money = this.options.art.pack.ui?.icons?.money;
     for (const { id, name, cost } of buildBar(this.game)) {
       const towerButton = button('play-tower', () => this.send({ type: 'choose', towerId: id }));
       const drawing = this.renderer.towerIcon(id, Math.round(ICON_SIZE * window.devicePixelRatio));
@@ -232,8 +261,8 @@ export class PlayScreen {
         icon.append(drawing);
       } else icon.style.background = colorFor(id);
       icon.ariaHidden = 'true';
-      const price = element('strong', 'play-tower-cost', formatNumber(cost));
-      const coin = money && this.drawIcon(money, PRICE_ICON_SIZE);
+      const price = element('strong', 'play-money play-tower-cost', formatNumber(cost));
+      const coin = this.coin();
       if (coin) price.prepend(coin);
       towerButton.append(icon, element('span', 'play-tower-name', name), price);
       towerButton.ariaLabel = this.options.say('towerCost', { name, cost: formatNumber(cost) });
@@ -260,7 +289,7 @@ export class PlayScreen {
       if (!event.isPrimary || event.button !== 0) return;
       // El lápiz va como el dedo: tampoco se ve lo que hay debajo.
       const pointer = event.pointerType === 'mouse' ? 'mouse' : 'touch';
-      this.send({ type: 'press', cell: this.cellOf(event), pointer });
+      this.send({ type: 'press', cell: this.cellOf(event), pointer, tower: this.towerUnder(event)?.id });
     }, { signal });
     canvas.addEventListener('contextmenu', (event) => {
       event.preventDefault();
@@ -272,6 +301,7 @@ export class PlayScreen {
       if (event.key === 'Escape') this.send({ type: 'cancel' });
       if (event.key.toLowerCase() === 'p') this.togglePause();
       [...this.towerButtons.values()][Number(event.key) - 1]?.click();
+      this.card.press(ACTION_KEYS.indexOf(event.key.toLowerCase()));
     }, { signal });
   }
 
@@ -282,7 +312,10 @@ export class PlayScreen {
     this.interaction = outcome.state;
     if (outcome.build) game.build(outcome.build.towerId, ...outcome.build.cell);
     if (outcome.refused !== undefined) this.say(refusalText(outcome.refused, this.options.say));
-    else if (input.type === 'choose' && outcome.state.mode === 'placing') this.say(this.options.say('chooseCell'));
+    else if (input.type === 'choose' && outcome.state.mode === 'placing') {
+      const payable = game.def.towers[outcome.state.towerId]!.cost <= game.money;
+      this.say(this.options.say(payable ? 'chooseCell' : 'refusedMoney'));
+    }
     else if (input.type !== 'point') this.say('');
   }
 
@@ -310,21 +343,61 @@ export class PlayScreen {
   private resize(): void {
     this.renderer.resize(this.map.clientWidth, this.map.clientHeight, window.devicePixelRatio, this.renderer.headroom);
     // Cambiar el tamaño borra el lienzo: se repinta ya, sin esperar al siguiente fotograma.
-    this.renderer.render(this.placing());
+    this.renderer.render(this.marks());
   }
 
-  private placing(): Parameters<Renderer['render']>[0] {
+  /** La torre de la barra que se está colocando. */
+  private chosen(): string | null {
+    const { interaction } = this;
+    return interaction.mode === 'placing' || interaction.mode === 'confirming' ? interaction.towerId : null;
+  }
+
+  /** La torre construida de la que se ve la ficha. */
+  private selected(): Tower | undefined {
+    const { interaction } = this;
+    return interaction.mode === 'selected' ? this.game.towers.find(({ id }) => id === interaction.tower) : undefined;
+  }
+
+  /** Lo que se señala sobre el mapa. */
+  private marks(): RenderOptions {
     const { game, interaction } = this;
     if (interaction.mode === 'idle' || game.finished) return {};
+    if (interaction.mode === 'selected') {
+      const tower = this.selected();
+      return tower ? { range: { x: tower.x, y: tower.y, range: tower.stats.range } } : {};
+    }
     const { towerId, cell } = interaction;
     return { placing: { towerId, cell, valid: cell !== null && game.canBuild(towerId, ...cell).ok } };
   }
 
-  private cellOf(event: PointerEvent): Cell | null {
+  /** La torre que se ha tocado. Los dibujos son más altos que su casilla: vale también la parte de arriba. */
+  private towerUnder(event: PointerEvent): Tower | undefined {
+    for (const lower of [0, 0.5]) {
+      const cell = this.cellOf(event, lower);
+      const tower = cell && this.game.towerAt(...cell);
+      if (tower) return tower;
+    }
+    return undefined;
+  }
+
+  /** La casilla de un toque, o la que hay `lower` casillas más abajo en la pantalla. */
+  private cellOf(event: PointerEvent, lower = 0): Cell | null {
     const { view } = this.renderer;
     if (!view) return null;
     const box = this.canvas.getBoundingClientRect();
-    return cellAt(view, (event.clientX - box.left) * view.density, (event.clientY - box.top) * view.density);
+    return cellAt(view, (event.clientX - box.left) * view.density, (event.clientY - box.top) * view.density + lower * view.cell);
+  }
+
+  /** La ficha va al lado contrario de su torre: de pie, arriba o abajo; en el resto, a un lado. */
+  private placeCard(): void {
+    const { game, card } = this;
+    const { view } = this.renderer;
+    const tower = this.selected();
+    card.show(tower && view ? towerPanel(game, tower, this.options.say) : null);
+    if (!tower || !view) return;
+    const { x, y } = toScreen(view, tower.x, tower.y);
+    const after = this.layout === 'portrait' ? y > view.height / 2 : x > view.width / 2;
+    card.root.classList.toggle('play-card-before', after);
   }
 
   /** «Construir» va debajo de la casilla elegida, o encima si no cabe, sin salirse del mapa. */
@@ -367,9 +440,4 @@ export class PlayScreen {
     this.root.append(overlay);
     retry.focus();
   }
-}
-
-/** Solo toca la página si cambia: se llama en cada fotograma. */
-function setText(target: HTMLElement, text: string): void {
-  if (target.textContent !== text) target.textContent = text;
 }

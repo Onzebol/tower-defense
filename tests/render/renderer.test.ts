@@ -64,6 +64,17 @@ function setup(art?: LoadedArt) {
 }
 
 describe('Renderer', () => {
+  it('una torre mejorada lleva una marca por mejora', () => {
+    const { game, canvas, renderer } = setup();
+    renderer.resize(800, 400);
+    const tower = game.build('torre', 2, 0)!;
+    renderer.render();
+    expect(canvas.count('arc')).toBe(0);
+    tower.level = 2;
+    renderer.render();
+    expect(canvas.count('arc')).toBe(2);
+  });
+
   it('ajusta el lienzo al tamaño y a la densidad', () => {
     const { canvas, renderer } = setup();
     renderer.resize(800, 400, 2);

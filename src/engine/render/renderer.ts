@@ -16,6 +16,8 @@ const PATH = { color: '#d9bd84', edge: '#8f7443', width: 0.72, edgeWidth: 0.07 }
 const OUTSIDE = '#22301f';
 /** Lo que retrocede al disparar una torreta sin fotogramas de disparo, en casillas. */
 const RECOIL = 0.13;
+/** Las marcas de una torre mejorada, en su base. Medidas en casillas. */
+const LEVEL_MARK = { color: '#ffd84a', radius: 0.08, gap: 0.21, down: 0.38 } as const;
 
 /** Las formas de lo que no tiene nombre propio. */
 const PROP: Fallback = { shape: 'triangle', color: '#3d7a3a', size: 0.78 };
@@ -137,7 +139,7 @@ export class Renderer {
     for (const tower of game.towers) {
       const fired = this.firedAt.get(tower);
       const shot = { since: fired === undefined ? undefined : game.time - fired, cooldown: tower.stats.cooldown };
-      standing.push({ x: tower.x, y: tower.y, paint: (at) => this.paintTower(at, tower.defId, this.aimOf(tower, view), shot) });
+      standing.push({ x: tower.x, y: tower.y, paint: (at) => this.paintTower(at, tower.defId, this.aimOf(tower, view), shot, tower.level) });
     }
     for (const enemy of game.enemies) {
       standing.push({ x: enemy.x, y: enemy.y, paint: (at) => this.paintInside(at, view, () => this.paintEnemy(at, enemy, view)) });
@@ -347,16 +349,30 @@ export class Renderer {
     this.painter.draw(ctx, sprite, fallback, { x: at.x, y: at.y, cell, ...turn });
   }
 
-  private paintTower(at: Point, id: string, angle?: number, shot: { since?: number | undefined; cooldown: number } = { cooldown: 0 }): void {
+  private paintTower(at: Point, id: string, angle?: number, shot: { since?: number | undefined; cooldown: number } = { cooldown: 0 }, level = 0): void {
+    this.paintTowerBody(at, id, level, angle, shot);
+    const { color, radius, gap, down } = LEVEL_MARK;
+    for (let i = 0; i < level; i++) {
+      const x = at.x + (i - (level - 1) / 2) * gap * this.cell;
+      this.circle({ x, y: at.y + down * this.cell }, radius * this.cell);
+      this.ctx.fillStyle = this.art.pack.ui?.colors?.highlight ?? color;
+      this.ctx.fill();
+      this.ctx.lineWidth = Math.max(1, this.cell * 0.03);
+      this.ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
+      this.ctx.stroke();
+    }
+  }
+
+  private paintTowerBody(at: Point, id: string, level: number, angle: number | undefined, shot: { since?: number | undefined; cooldown: number }): void {
     const recoil = recoilAt(shot.since);
     const { pack } = this.art;
     const turn = angle === undefined ? {} : { angle };
     const turret = pack.towers?.[id]?.turret;
     if (!this.painter.usable(turret)) {
-      this.paintSprite(towerSprite(pack, id), this.towerFallback(id), at, { ...turn, recoil });
+      this.paintSprite(towerSprite(pack, id, level), this.towerFallback(id), at, { ...turn, recoil });
       return;
     }
-    this.paintSprite(towerSprite(pack, id), this.towerFallback(id), at, turn);
+    this.paintSprite(towerSprite(pack, id, level), this.towerFallback(id), at, turn);
     if (turret.shot) {
       this.paintSprite(turret, this.towerFallback(id), at, { ...turn, step: shotFrame(turret, shot.since, shot.cooldown) });
       return;

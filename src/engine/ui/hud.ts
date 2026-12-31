@@ -1,5 +1,5 @@
 import { formatNumber } from '../core/format';
-import type { BuildReason, Game } from '../core/game';
+import type { BuildReason, Game, StatLine, Tower } from '../core/game';
 import type { WaveDef } from '../core/types';
 import type { Say, StringKey } from '../strings';
 
@@ -66,6 +66,44 @@ export function buildBar(game: Game): BuildButton[] {
     cost,
     affordable: cost <= game.money,
   }));
+}
+
+/** Lo que se enseña de una torre antes de comprarla. */
+export function buildInfo(game: Game, towerId: string): { title: string; lines: readonly StatLine[] } {
+  const def = game.def.towers[towerId]!;
+  return { title: def.name, lines: game.describeStats(def) };
+}
+
+export interface PanelAction {
+  id: string;
+  label: string;
+  detail: string;
+  /** Lo que cuesta, o lo que da con su signo. */
+  money: string;
+  enabled: boolean;
+}
+
+export interface TowerPanel {
+  title: string;
+  /** Vacío si no se puede mejorar. */
+  level: string;
+  lines: readonly StatLine[];
+  actions: PanelAction[];
+}
+
+/** La ficha de una torre construida. Los botones son los que ofrezcan las mecánicas. */
+export function towerPanel(game: Game, tower: Tower, say: Say): TowerPanel {
+  // Las que dan dinero, al final: vender no debe quedar donde se espera mejorar.
+  const actions = game.towerActions(tower).sort((a, b) => Number(a.gain !== undefined) - Number(b.gain !== undefined));
+  return {
+    title: tower.def.name,
+    level: tower.maxLevel > 0 ? say('towerLevel', { level: tower.level + 1, total: tower.maxLevel + 1 }) : '',
+    lines: game.describeStats(tower.stats),
+    actions: actions.map(({ id, label, detail = '', cost, gain, enabled }) => {
+      const money = gain !== undefined ? say('gain', { money: formatNumber(gain) }) : cost !== undefined ? formatNumber(cost) : '';
+      return { id, label, detail, money, enabled };
+    }),
+  };
 }
 
 /** Cómo ha acabado la partida, o `null` si sigue. */

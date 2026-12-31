@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game, STEP } from '../../src/engine/core/game';
 import type { GameDefinition } from '../../src/engine/core/types';
-import { buildBar, endScreen, refusalText, waveButton } from '../../src/engine/ui/hud';
+import { buildBar, buildInfo, endScreen, refusalText, towerPanel, waveButton } from '../../src/engine/ui/hud';
 import { createSay } from '../../src/engine/strings';
 
 const say = createSay();
@@ -123,4 +123,43 @@ it('refusalText explica los motivos del núcleo y deja pasar los de las mecánic
   expect(refusalText('money', say)).toBe('No tienes dinero suficiente.');
   expect(refusalText('path', say)).toBe('No se puede construir en el camino.');
   expect(refusalText('Solo en los solares.', say)).toBe('Solo en los solares.');
+});
+
+describe('la ficha de una torre', () => {
+  const lines = (game: Game) => game.describeStats(game.def.towers.arco!);
+
+  it('sin mecánicas, sus cifras y ningún botón ni nivel', () => {
+    const game = create();
+    const tower = game.build('arco', 0, 1)!;
+    expect(towerPanel(game, tower, say)).toEqual({ title: 'Arco', level: '', lines: lines(game), actions: [] });
+  });
+
+  it('un botón por acción, con lo que cuesta o lo que da, y al final las que dan dinero', () => {
+    const game = create();
+    const tower = game.build('arco', 0, 1)!;
+    tower.maxLevel = 2;
+    game.addTowerAction(() => ({ id: 'vender', label: 'Vender', gain: 42, enabled: true, run: () => {} }));
+    game.addTowerAction(() => ({ id: 'pulir', label: 'Pulir', detail: 'Brilla', cost: 1500, enabled: false, run: () => {} }));
+    game.addTowerAction(() => null);
+    expect(towerPanel(game, tower, say)).toMatchObject({
+      level: 'Nivel 1 de 3',
+      actions: [
+        { id: 'pulir', label: 'Pulir', detail: 'Brilla', money: '1500', enabled: false },
+        { id: 'vender', label: 'Vender', detail: '', money: '+42', enabled: true },
+      ],
+    });
+  });
+
+  it('cambia cuando la torre cambia', () => {
+    const game = create();
+    const tower = game.build('arco', 0, 1)!;
+    game.hooks.filter('towerStats', (stats) => ({ ...stats, range: 9 }));
+    game.refreshTower(tower);
+    expect(towerPanel(game, tower, say).lines).toContainEqual({ label: 'Alcance', value: '9' });
+  });
+
+  it('antes de comprarla se ven las mismas cifras', () => {
+    const game = create();
+    expect(buildInfo(game, 'arco')).toEqual({ title: 'Arco', lines: lines(game) });
+  });
 });

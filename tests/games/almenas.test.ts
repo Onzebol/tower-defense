@@ -24,6 +24,21 @@ function almenas(): void {
     expect(validateArt(loadPack('almenas', 'dibujos'), load('almenas'))).toEqual([]);
   });
 
+  it('cada torre tiene dos mejoras, que dan algo menos de daño por moneda que otra torre igual, y más alcance o área al final', () => {
+    for (const [id, { cost, cooldown, attack, upgrades = [] }] of Object.entries(load('almenas').towers)) {
+      expect(upgrades, id).toHaveLength(2);
+      let damage = attack.damage;
+      for (const upgrade of upgrades) {
+        const gained = ((upgrade.attack?.damage ?? damage) - damage) / cooldown / upgrade.cost;
+        const bought = attack.damage / cooldown / cost;
+        expect(gained / bought, id).toBeGreaterThan(0.6);
+        expect(gained / bought, id).toBeLessThan(1);
+        damage = upgrade.attack?.damage ?? damage;
+      }
+      expect(upgrades[1]!.range, id).toBeDefined();
+    }
+  });
+
   it('en «Almenas», el paquete «dibujos» tiene todas las torres y la meta', () => {
     const pack = loadPack('almenas', 'dibujos');
     expect(Object.keys(pack.towers ?? {}).sort()).toEqual(Object.keys(load('almenas').towers).sort());
