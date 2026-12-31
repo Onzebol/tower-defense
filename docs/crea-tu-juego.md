@@ -4,7 +4,7 @@ Con una copia de este repo se hace otro juego cambiando solo ficheros JSON e im�
 
 ## 1. Copia el repo y pon la plantilla
 
-`plantilla/` es un juego mínimo que ya funciona: dos torres, dos enemigos y dos niveles. Casi todo son formas de colores.
+`plantilla/` es un juego mínimo que ya funciona: dos torres, dos enemigos y tres niveles. Casi todo son formas de colores.
 
 ```bash
 rm -rf public/games arte-original   # fuera «Almenas»
@@ -76,6 +76,21 @@ Lo que no tiene dibujo se pinta con una forma y su inicial, así que se puede ju
   "selling": false                // no se puede vender
 }
 ```
+
+**Oleadas automáticas:** en vez de escribir cada oleada, `waves` puede ser un objeto. Es la forma rápida de tener un nivel; `nivel-3` de la plantilla va así.
+
+```jsonc
+"waves": {
+  "count": 8,                       // cuántas oleadas
+  "budget": 240,                    // vida total de los enemigos de la primera
+  "growth": 1.3,                    // cada una, 1,3 veces la anterior
+  "enemies": ["dron", "tanque"],    // cuáles, en el orden en que se estrenan
+  "reward": 25,                     // dinero al superar cada una
+  "seed": 1                         // otro número, otra combinación
+}
+```
+
+Se combina con las reglas del nivel. Para ajustarlo: `budget` si el principio es fácil o difícil, y `growth` si lo es el final.
 
 ## 5. Publícalo
 

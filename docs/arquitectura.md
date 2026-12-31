@@ -118,6 +118,23 @@ Los enemigos los dicen las oleadas. Las mecánicas se deciden en este orden: jue
 
 `gameInLevel` (`src/engine/core/levelRules.ts`) da el juego tal como es en un nivel, y eso es `game.def`: la interfaz, el dibujo y el bot no saben que hay reglas por nivel.
 
+### Oleadas automáticas
+
+En `waves` va una lista, escrita a mano, o un objeto con unos pocos números. Con el objeto, el motor genera las oleadas:
+
+| Campo | Qué es | Por defecto |
+|---|---|---|
+| `count` | Cuántas oleadas, hasta 200 | Obligatorio |
+| `budget` | Vida total de los enemigos de la primera | Obligatorio |
+| `growth` | Por cuánto se multiplica en cada oleada | 1,25 |
+| `reward` | Dinero al superar cada una | Nada |
+| `enemies` | Qué enemigos salen, en el orden en que se estrenan | Todos los del juego |
+| `seed` | Otro número da otra combinación | 1 |
+
+Los mismos números dan siempre las mismas oleadas. Los enemigos se estrenan de uno en uno, y uno muy duro espera a una oleada en la que quepa. Si el mapa tiene varios caminos, los grupos se reparten entre ellos.
+
+`autoWaves` (`src/engine/core/autoWaves.ts`) las convierte en una lista normal al cargar, así que el resto del motor no las distingue. El mapa se escribe siempre a mano.
+
 ### Validación
 
 Los datos los escribe una persona, así que se comprueban al cargar. Cada problema dice dónde está y qué se esperaba:

@@ -72,6 +72,7 @@ export interface LevelDef {
   name: string;
   description?: string;
   map: MapDef;
+  /** En los datos puede ir también un generador (`AutoWavesDef`): al cargar se convierte en la lista. */
   waves: WaveDef[];
   /** Si se indican, sustituyen a los de `rules` en este nivel. */
   startingMoney?: number;

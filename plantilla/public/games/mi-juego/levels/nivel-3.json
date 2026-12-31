@@ -1,0 +1,30 @@
+{
+  "id": "nivel-3",
+  "name": "La invasión",
+  "description": "Oleadas automáticas, cada vez más duras.",
+  "startingMoney": 200,
+  "map": {
+    "cols": 12,
+    "rows": 8,
+    "layout": [
+      ".......C....",
+      "............",
+      "............",
+      "....C.......",
+      "..........C.",
+      "............",
+      ".C..........",
+      "............"
+    ],
+    "legend": { "C": { "terrain": "ground", "prop": "crater" } },
+    "paths": { "camino": [[-1, 1], [5, 1], [5, 5], [2, 5], [2, 7], [8, 7], [8, 2], [11, 2]] }
+  },
+  "waves": {
+    "count": 8,
+    "enemies": ["dron", "tanque"],
+    "budget": 240,
+    "growth": 1.3,
+    "reward": 25,
+    "seed": 1
+  }
+}

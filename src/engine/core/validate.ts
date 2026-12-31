@@ -1,3 +1,4 @@
+import { checkAutoWaves } from './autoWaves';
 import { rowLength, toGrid } from './isometric';
 import { MAP_VIEWS, type GameDefinition } from './types';
 
@@ -115,7 +116,7 @@ export function validateGame(input: unknown, extensions: readonly GameValidator[
   for (const [id, tower] of towers) checkTower(tower, `towers.${id}`, check);
   const enemies = check.entries(input.enemies, 'enemies', 'un enemigo');
   for (const [id, enemy] of enemies) checkEnemy(enemy, `enemies.${id}`, check);
-  checkLevels(input.levels, namesOf(towers), namesOf(enemies), check);
+  checkLevels(input.levels, namesOf(towers), namesOf(enemies), input.enemies, check);
 
   for (const extension of extensions) extension(input, check);
   return check.problems;
@@ -191,6 +192,7 @@ function checkLevels(
   levels: unknown,
   towers: Set<string> | undefined,
   enemies: Set<string> | undefined,
+  enemyData: unknown,
   check: Checker,
 ): void {
   const seen = new Set<string>();
@@ -210,7 +212,8 @@ function checkLevels(
     checkMechanics(level.mechanics, `${where}.mechanics`, check);
     if (level.towers !== undefined) checkLevelTowers(level.towers, `${where}.towers`, towers, check);
     const paths = checkMap(level.map, `${where}.map`, check);
-    checkWaves(level.waves, `${where}.waves`, enemies, paths, check);
+    if (isObject(level.waves)) checkAutoWaves(level.waves, `${where}.waves`, enemyData, check);
+    else checkWaves(level.waves, `${where}.waves`, enemies, paths, check);
   });
 }
 

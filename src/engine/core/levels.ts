@@ -1,3 +1,4 @@
+import { expandWaves } from './autoWaves';
 import type { GameDefinition } from './types';
 import { isObject, validateGame, type GameValidator, type Problem } from './validate';
 
@@ -39,7 +40,8 @@ export async function readGame(read: ReadJson, id: string, extensions: readonly 
   // Con un nivel sin leer, lo demás que se dijera de él solo taparía la causa.
   if (missing.length > 0) return { game, problems: missing };
   const problems = validateGame(game, extensions).map((problem) => ({ ...problem, where: inFile(problem.where, written) }));
-  return { game, problems };
+  const valid = problems.every(({ level }) => level !== 'error');
+  return { game: valid ? expandWaves(game) : game, problems };
 }
 
 async function readLevel(read: ReadJson, gameId: string, id: string, where: string): Promise<{ level: unknown; problems: Problem[] }> {
