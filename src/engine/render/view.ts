@@ -11,6 +11,8 @@ export interface Viewport {
   rows: number;
   /** `devicePixelRatio`: píxeles del lienzo por cada píxel CSS. Por defecto, 1. */
   density?: number;
+  /** Sitio que se deja libre encima del mapa, en casillas, para lo que sobresale de la primera fila. */
+  headroom?: number;
 }
 
 /**
@@ -35,12 +37,12 @@ export interface View {
 }
 
 /** Encaja el mapa centrado, y lo traspone solo si así las casillas son más grandes. */
-export function fitView({ width, height, cols, rows, density = 1 }: Viewport): View {
+export function fitView({ width, height, cols, rows, density = 1, headroom = 0 }: Viewport): View {
   const scale = Math.min(density, MAX_DENSITY);
   const canvasWidth = Math.floor(width * scale);
   const canvasHeight = Math.floor(height * scale);
   const cellFor = (across: number, down: number) =>
-    Math.max(1, Math.floor(Math.min(canvasWidth / across, canvasHeight / down)));
+    Math.max(1, Math.floor(Math.min(canvasWidth / across, canvasHeight / (down + headroom))));
 
   const straight = cellFor(cols, rows);
   const swapped = cellFor(rows, cols);
@@ -55,7 +57,7 @@ export function fitView({ width, height, cols, rows, density = 1 }: Viewport): V
     density: scale,
     cell,
     originX: Math.floor((canvasWidth - cell * across) / 2),
-    originY: Math.floor((canvasHeight - cell * down) / 2),
+    originY: Math.max(Math.floor((canvasHeight - cell * down) / 2), Math.ceil(headroom * cell)),
     transposed,
   };
 }
