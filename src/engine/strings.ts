@@ -34,6 +34,7 @@ export const STRINGS = {
   statArea: 'Área',
   upgrade: 'Mejorar',
   maxLevel: 'Nivel máximo',
+  sell: 'Vender',
   retry: 'Reintentar',
   backToMenu: 'Volver al menú',
   menu: 'Menú',
