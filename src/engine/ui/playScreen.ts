@@ -213,7 +213,7 @@ export class PlayScreen {
   }
 
   private resize(): void {
-    this.renderer.resize(this.map.clientWidth, this.map.clientHeight, window.devicePixelRatio);
+    this.renderer.resize(this.map.clientWidth, this.map.clientHeight, window.devicePixelRatio, this.renderer.headroom);
     // Cambiar el tamaño borra el lienzo: se repinta ya, sin esperar al siguiente fotograma.
     this.renderer.render(this.placing());
   }
