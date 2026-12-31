@@ -203,6 +203,24 @@ describe('Renderer', () => {
       expect(turn()).toEqual([Math.PI / 2]);
     });
 
+    it('sin nadie a tiro, la torreta mira al enemigo que viene, si puede dispararle', () => {
+      const { game, canvas, renderer } = setup(art);
+      renderer.resize(800, 400);
+      const tower = game.build('torre', 6, 0)!;
+      const turn = () => {
+        canvas.calls.length = 0;
+        renderer.render();
+        return canvas.calls.filter(({ name }) => name === 'rotate').map(({ args }) => args[0]);
+      };
+      const enemy = game.spawn('peon');
+      let allowed = false;
+      game.hooks.filter('canTarget', () => allowed);
+      expect(turn()).toEqual([]);
+      allowed = true;
+      expect(turn()).toEqual([Math.atan2(enemy.y - tower.y, enemy.x - tower.x)]);
+      expect(tower.target).toBeNull();
+    });
+
     it('cambia de objetivo girando poco a poco, y en pausa se queda quieta', () => {
       const { game, canvas, renderer } = setup(art);
       renderer.resize(800, 400);

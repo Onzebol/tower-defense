@@ -7,6 +7,7 @@ import { flightOffset, recoilAt, shotFrame, turnToward, TURN_SPEED, walkFrame } 
 import { colorFor, drawOrder, healthBar, initial } from './shapes';
 import { bobOffset, SpritePainter, type Fallback, type Placement } from './sprites';
 import { fitView, screenDirection, toScreen, type View } from './view';
+import { nextToArrive } from './watch';
 
 /** Camino y alrededores cuando el paquete no los define. Medidas en casillas. */
 const PATH = { color: '#d9bd84', edge: '#8f7443', width: 0.72, edgeWidth: 0.07 } as const;
@@ -320,9 +321,9 @@ export class Renderer {
     return { x: ground.x + offset.x * view.cell, y: ground.y + offset.y * view.cell };
   }
 
-  /** Hacia dónde apunta una torre en pantalla. Sin objetivo, donde lo tuvo por última vez. */
+  /** Hacia dónde apunta una torre en pantalla: a su objetivo, al enemigo que viene o, si no hay, donde miraba. */
   private aimOf(tower: Tower, view: View): number | undefined {
-    const { target } = tower;
+    const target = tower.target ?? this.incoming(tower);
     const { time } = this.game;
     const last = this.aim.get(tower);
     if (target) {
@@ -335,6 +336,13 @@ export class Renderer {
       last.time = time;
     }
     return this.aim.get(tower)?.angle;
+  }
+
+  /** El próximo enemigo que le va a llegar a tiro. */
+  private incoming(tower: Tower): Enemy | null {
+    const { enemies, hooks } = this.game;
+    const targets = enemies.filter((enemy) => enemy.alive && hooks.apply('canTarget', true, tower, enemy));
+    return nextToArrive(targets, { x: tower.x, y: tower.y, range: tower.stats.range });
   }
 
   private towerFallback(id: string): Fallback {
