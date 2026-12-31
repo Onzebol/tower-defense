@@ -1,0 +1,208 @@
+{
+  "id": "futurista",
+  "name": "Futurista (muestra)",
+  "background": "#0a0f1a",
+  "credits": "Texturas dibujadas para el proyecto.",
+  "terrain": {
+    "ground": {
+      "image": "metal.svg",
+      "span": 4
+    },
+    "agua": {
+      "image": "plasma.svg",
+      "span": 4,
+      "shore": "#121a2a",
+      "edge": "#ff5cf4",
+      "shoreWidth": 0.12,
+      "edgeWidth": 0.05,
+      "corners": "bevel"
+    },
+    "empedrado": {
+      "image": "rejilla.svg",
+      "span": 3,
+      "edge": "#f0b429",
+      "edgeWidth": 0.05,
+      "corners": "square"
+    }
+  },
+  "path": {
+    "image": "via.svg",
+    "span": 4,
+    "edge": "#39d5ff",
+    "edgeWidth": 0.05,
+    "width": 0.74,
+    "corners": "bevel"
+  },
+  "towers": {
+    "arqueros": {
+      "shape": "hexagon",
+      "color": "#51617f",
+      "size": 0.92,
+      "over": {
+        "shape": "circle",
+        "color": "#39d5ff",
+        "size": 0.5
+      }
+    },
+    "ballesta": {
+      "shape": "hexagon",
+      "color": "#51617f",
+      "size": 0.92,
+      "over": {
+        "shape": "diamond",
+        "color": "#f0b429",
+        "size": 0.5
+      }
+    },
+    "mago": {
+      "shape": "hexagon",
+      "color": "#51617f",
+      "size": 0.92,
+      "over": {
+        "shape": "hexagon",
+        "color": "#c86bff",
+        "size": 0.5
+      }
+    },
+    "bombarda": {
+      "shape": "hexagon",
+      "color": "#51617f",
+      "size": 0.92,
+      "over": {
+        "shape": "square",
+        "color": "#ff6b4a",
+        "size": 0.5
+      }
+    }
+  },
+  "enemies": {
+    "peon": {
+      "shape": "circle",
+      "color": "#ff3d5e",
+      "size": 0.55,
+      "over": {
+        "shape": "circle",
+        "color": "#ffd3da",
+        "size": 0.2
+      },
+      "shadow": true
+    },
+    "jinete": {
+      "shape": "diamond",
+      "color": "#ff3d5e",
+      "size": 0.6,
+      "over": {
+        "shape": "circle",
+        "color": "#ffd3da",
+        "size": 0.2
+      },
+      "shadow": true
+    },
+    "caballero": {
+      "shape": "square",
+      "color": "#ff3d5e",
+      "size": 0.72,
+      "over": {
+        "shape": "circle",
+        "color": "#ffd3da",
+        "size": 0.2
+      },
+      "shadow": true
+    }
+  },
+  "props": {
+    "arbol": {
+      "shape": "hexagon",
+      "color": "#24344f",
+      "size": 0.7,
+      "over": {
+        "shape": "circle",
+        "color": "#39ffb0",
+        "size": 0.3
+      }
+    },
+    "pino": {
+      "shape": "diamond",
+      "color": "#24344f",
+      "size": 0.8,
+      "over": {
+        "shape": "diamond",
+        "color": "#39d5ff",
+        "size": 0.35
+      }
+    },
+    "roca": {
+      "shape": "square",
+      "color": "#3b465c",
+      "size": 0.6,
+      "over": {
+        "shape": "square",
+        "color": "#5a6884",
+        "size": 0.36
+      }
+    },
+    "arbusto": {
+      "shape": "circle",
+      "color": "#24344f",
+      "size": 0.55,
+      "over": {
+        "shape": "circle",
+        "color": "#ff5cf4",
+        "size": 0.2
+      }
+    }
+  },
+  "projectiles": {
+    "*": {
+      "shape": "circle",
+      "color": "#9df6ff",
+      "size": 0.2
+    }
+  },
+  "goal": {
+    "shape": "hexagon",
+    "color": "#1c6fff",
+    "size": 1.5,
+    "over": {
+      "shape": "hexagon",
+      "color": "#bfe6ff",
+      "size": 0.8
+    }
+  },
+  "ui": {
+    "colors": {
+      "panel": "#0f1828",
+      "text": "#d8f3ff",
+      "accent": "#0b6e8f",
+      "border": "#2b4a6b"
+    }
+  },
+  "texts": {
+    "name": "Estación Almenas",
+    "towers": {
+      "arqueros": {
+        "name": "Láser"
+      },
+      "ballesta": {
+        "name": "Riel"
+      },
+      "mago": {
+        "name": "Tesla"
+      },
+      "bombarda": {
+        "name": "Plasma"
+      }
+    },
+    "enemies": {
+      "peon": {
+        "name": "Dron"
+      },
+      "jinete": {
+        "name": "Deslizador"
+      },
+      "caballero": {
+        "name": "Coloso"
+      }
+    }
+  }
+}

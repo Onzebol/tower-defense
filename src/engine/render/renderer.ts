@@ -7,7 +7,7 @@ import { BLAST_TIME, blastFrame, flightOffset, recoilAt, shotFrame, turnToward, 
 import { colorFor, drawOrder, healthBar, initial } from './shapes';
 import { bobOffset, SpritePainter, type Fallback, type Placement } from './sprites';
 import { fitView, screenDirection, slantedFloor, toScreen, type View } from './view';
-import { outline, terrainLayers, wavy } from './terrain';
+import { contour, outline, terrainLayers } from './terrain';
 import { nextToArrive } from './watch';
 
 /** Camino y alrededores cuando el paquete no los define. Medidas en casillas. */
@@ -249,9 +249,7 @@ export class Renderer {
 
     // Un camino o una mancha pueden seguir por fuera: se recortan al borde del mapa.
     if (!tilted) clipToMap(ctx, view);
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    for (const { terrain, cells } of layers) this.paintPatch(ctx, view, terrain, outline(cells).map(wavy));
+    for (const { terrain, cells } of layers) this.paintPatch(ctx, view, terrain, outline(cells));
 
     ctx.beginPath();
     for (const { points } of map.paths.values()) {
@@ -264,7 +262,10 @@ export class Renderer {
     // Todos los bordes antes que los rellenos: donde dos caminos se juntan no
     // queda una raya por medio.
     const width = pack.path?.width ?? PATH.width;
-    ctx.lineWidth = (width + PATH.edgeWidth * 2) * view.cell;
+    const corners = pack.path?.corners ?? 'round';
+    ctx.lineJoin = corners === 'square' ? 'miter' : corners;
+    ctx.lineCap = corners === 'round' ? 'round' : 'square';
+    ctx.lineWidth = (width + (pack.path?.edgeWidth ?? PATH.edgeWidth) * 2) * view.cell;
     ctx.strokeStyle = pack.path?.edge ?? PATH.edge;
     ctx.stroke();
     ctx.lineWidth = width * view.cell;
@@ -275,26 +276,28 @@ export class Renderer {
   /** Una mancha de terreno sobre el de debajo, con su orilla. */
   private paintPatch(ctx: CanvasRenderingContext2D, view: View, terrain: string, loops: Point[][]): void {
     const art = terrainArt(this.art.pack, terrain);
+    const { corners = 'square', shoreWidth = SHORE.width, edgeWidth = SHORE.edgeWidth } = art;
+    const shore = art.shore === undefined ? 0 : shoreWidth;
     ctx.beginPath();
     for (const loop of loops) {
-      // Una curva que pasa por la mitad entre cada dos puntos.
-      const points = loop.map(({ x, y }) => toScreen(view, x, y));
-      points.forEach((point, i) => {
-        const next = points[(i + 1) % points.length]!;
-        const [x, y] = [(point.x + next.x) / 2, (point.y + next.y) / 2];
-        if (i === 0) ctx.moveTo((points.at(-1)!.x + point.x) / 2, (points.at(-1)!.y + point.y) / 2);
-        ctx.quadraticCurveTo(point.x, point.y, x, y);
-      });
+      const steps = contour(loop, corners).map(({ to, control }) => ({ to: toScreen(view, to.x, to.y), control: control && toScreen(view, control.x, control.y) }));
+      const start = steps.at(-1)!.to;
+      ctx.moveTo(start.x, start.y);
+      for (const { to, control } of steps) {
+        if (control) ctx.quadraticCurveTo(control.x, control.y, to.x, to.y);
+        else ctx.lineTo(to.x, to.y);
+      }
       ctx.closePath();
     }
+    ctx.lineJoin = corners === 'square' || corners === 'bevel' ? 'miter' : 'round';
     // Las líneas van centradas en el contorno; el relleno tapa su mitad de dentro.
     if (art.edge !== undefined) {
-      ctx.lineWidth = (SHORE.width + SHORE.edgeWidth) * 2 * view.cell;
+      ctx.lineWidth = (shore + edgeWidth) * 2 * view.cell;
       ctx.strokeStyle = art.edge;
       ctx.stroke();
     }
     if (art.shore !== undefined) {
-      ctx.lineWidth = SHORE.width * 2 * view.cell;
+      ctx.lineWidth = shore * 2 * view.cell;
       ctx.strokeStyle = art.shore;
       ctx.stroke();
     }

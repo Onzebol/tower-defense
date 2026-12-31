@@ -108,6 +108,10 @@ export interface EnemyArt extends SpriteDef {
 }
 
 /** Lleva al menos uno de los tres: color, damero de dos colores o imagen. */
+/** Cómo son las esquinas del suelo: rectas, cortadas, redondas o, solo en los terrenos, un borde irregular. */
+export const CORNERS = ['square', 'bevel', 'round', 'wavy'] as const;
+export type Corners = (typeof CORNERS)[number];
+
 export interface TerrainArt {
   color?: string;
   colors?: [string, string];
@@ -119,11 +123,20 @@ export interface TerrainArt {
   shore?: string;
   /** Color de la línea que remata la orilla por fuera. */
   edge?: string;
+  /** Anchos de la orilla y de esa línea, en casillas. Por defecto, 0.1 y 0.04. */
+  shoreWidth?: number;
+  edgeWidth?: number;
+  /** La forma del borde. Por defecto, `square`. */
+  corners?: Corners;
 }
 
 export interface PathArt {
   color?: string;
   edge?: string;
+  /** Ancho del borde, en casillas. Por defecto, 0.07. */
+  edgeWidth?: number;
+  /** Las esquinas. Por defecto, `round`. */
+  corners?: Exclude<Corners, 'wavy'>;
   /** Ancho en casillas, hasta 1. */
   width?: number;
   /** Imagen que se repite como textura. */
@@ -343,6 +356,14 @@ function checkTerrain(value: unknown, where: string, check: Checker): void {
   }
   checkFrame(value, where, check);
   check.number(value, 'span', where, { above: 0, integer: true, optional: true });
+  for (const key of ['shoreWidth', 'edgeWidth']) check.number(value, key, where, { min: 0, optional: true });
+  checkCorners(value, where, CORNERS, check);
+}
+
+function checkCorners(value: JsonObject, where: string, allowed: readonly string[], check: Checker): void {
+  if (value.corners !== undefined && !allowed.includes(value.corners as string)) {
+    check.expected(`${where}.corners`, value.corners, allowed.map((name) => `\`${name}\``).join(', '));
+  }
 }
 
 function checkPath(value: unknown, check: Checker): void {
@@ -352,6 +373,8 @@ function checkPath(value: unknown, check: Checker): void {
   if (width !== undefined && width > 1) check.error('path.width', 'debe ser 1 como mucho: es el ancho en casillas.');
   checkFrame(value, 'path', check);
   check.number(value, 'span', 'path', { above: 0, integer: true, optional: true });
+  check.number(value, 'edgeWidth', 'path', { min: 0, optional: true });
+  checkCorners(value, 'path', CORNERS.filter((name) => name !== 'wavy'), check);
 }
 
 function checkUi(ui: unknown, check: Checker): void {

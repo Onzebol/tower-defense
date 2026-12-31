@@ -1,10 +1,11 @@
 import type { GameMap, Point } from '../core/map';
 import type { Cell } from '../core/types';
+import type { Corners } from './art';
 
 /**
  * Las superficies del suelo. El terreno más común va debajo de todo y los demás
- * son manchas encima, cada una con un contorno redondeado e irregular: así dos
- * terrenos cualesquiera se juntan sin dibujar piezas de unión para cada pareja.
+ * son manchas encima, con el contorno que pida el estilo: así dos terrenos
+ * cualesquiera se juntan sin dibujar piezas de unión para cada pareja.
  */
 export interface TerrainLayer {
   terrain: string;
@@ -14,6 +15,8 @@ export interface TerrainLayer {
 
 /** Casillas de más alrededor del mapa, para que el contorno acabe fuera de la vista. */
 const MARGIN = 2;
+/** Dónde empieza a cortarse una esquina, en casillas. */
+const CUT = 0.28;
 /** Lo que se aparta el contorno de la línea recta, en casillas. */
 const WOBBLE = 0.07;
 
@@ -86,6 +89,28 @@ export function outline(cells: readonly Cell[]): Point[][] {
   }
   return loops;
 }
+
+/** Un paso del contorno: hasta dónde llega y, si es curvo, hacia dónde se curva. Empieza donde acaba el último. */
+export interface Step {
+  to: Point;
+  control?: Point;
+}
+
+export function contour(loop: readonly Point[], corners: Corners): Step[] {
+  if (corners === 'square') return loop.map((to) => ({ to }));
+  if (corners === 'wavy') {
+    const points = wavy(loop);
+    return points.map((control, i) => ({ to: between(control, points[(i + 1) % points.length]!, 0.5), control }));
+  }
+  return loop.flatMap((point, i): Step[] => {
+    const [before, after] = [loop.at(i - 1)!, loop[(i + 1) % loop.length]!];
+    if (before.x === after.x || before.y === after.y) return [{ to: point }];
+    const end = between(point, after, CUT);
+    return [{ to: between(point, before, CUT) }, corners === 'round' ? { to: end, control: point } : { to: end }];
+  });
+}
+
+const between = (a: Point, b: Point, part: number): Point => ({ x: a.x + (b.x - a.x) * part, y: a.y + (b.y - a.y) * part });
 
 /** Puntos de control de la curva de un contorno: vértices y mitades de lado, algo movidos. Siempre los mismos. */
 export function wavy(loop: readonly Point[]): Point[] {
