@@ -2,6 +2,7 @@ import { formatNumber } from './format';
 import { Hooks } from './hooks';
 import { GameMap, positionOn, type PathData } from './map';
 import { activeMechanics, CATALOG, mechanicsCheck, type Mechanic, type MechanicSettings } from './mechanics';
+import { createSay, type Say } from '../strings';
 import type { AttackDef, EnemyDef, GameDefinition, LevelDef, TowerDef, WaveDef } from './types';
 import { assertValidGame } from './validate';
 import { scheduleWave, type Spawn } from './waves';
@@ -45,6 +46,12 @@ export interface Tower {
   /** Centro de su casilla. */
   readonly x: number;
   readonly y: number;
+  /** Mejoras compradas: 0 es sin ninguna. */
+  level: number;
+  /** Las que se le pueden comprar. */
+  maxLevel: number;
+  /** Dinero gastado en ella. */
+  invested: number;
   stats: TowerStats;
   /** Segundos hasta que pueda volver a disparar. */
   cooldownLeft: number;
@@ -141,6 +148,8 @@ export interface TowerAction {
   detail?: string;
   /** Dinero que cuesta. */
   cost?: number;
+  /** Dinero que da. */
+  gain?: number;
   enabled: boolean;
   run(): void;
 }
@@ -150,6 +159,8 @@ export interface GameOptions {
   mechanics?: MechanicSettings;
   /** Mecánicas disponibles. Por defecto, todas. */
   catalog?: readonly Mechanic[];
+  /** Los textos de la ficha y de las acciones. */
+  say?: Say;
 }
 
 /** Diferencia (en casillas o segundos) que solo se debe al redondeo de sumar pasos. */
@@ -163,6 +174,7 @@ const DEFAULT_PROJECTILE_SPEED = 8;
  */
 export class Game {
   readonly hooks = new Hooks<GameEvents, GameFilters>();
+  readonly say: Say;
   readonly level: LevelDef;
   readonly map: GameMap;
   readonly enemies: Enemy[] = [];
@@ -190,11 +202,12 @@ export class Game {
   constructor(
     readonly def: GameDefinition,
     levelId: string,
-    { mechanics, catalog = CATALOG }: GameOptions = {},
+    { mechanics, catalog = CATALOG, say = createSay() }: GameOptions = {},
   ) {
     assertValidGame(def, [mechanicsCheck(catalog, mechanics)]);
     const level = def.levels.find(({ id }) => id === levelId);
     if (!level) throw new Error(`El juego «${def.id}» no tiene el nivel «${levelId}».`);
+    this.say = say;
     this.level = level;
     this.map = new GameMap(level.map);
     this.money = level.startingMoney ?? def.rules.startingMoney;
@@ -220,10 +233,11 @@ export class Game {
 
   /** La ficha de una torre con esas estadísticas. */
   describeStats(stats: TowerStats): readonly StatLine[] {
+    const { say } = this;
     const lines = [
-      { label: 'Daño', value: formatNumber(stats.attack.damage) },
-      { label: 'Alcance', value: formatNumber(stats.range) },
-      { label: 'Recarga', value: `${formatNumber(stats.cooldown)} s` },
+      { label: say('statDamage'), value: formatNumber(stats.attack.damage) },
+      { label: say('statRange'), value: formatNumber(stats.range) },
+      { label: say('statCooldown'), value: say('statSeconds', { seconds: formatNumber(stats.cooldown) }) },
     ];
     return this.hooks.apply('statsInfo', lines, stats);
   }
@@ -303,6 +317,9 @@ export class Game {
       row,
       x: col + 0.5,
       y: row + 0.5,
+      level: 0,
+      maxLevel: 0,
+      invested: def.cost,
       stats: baseStats(def),
       cooldownLeft: 0,
       target: null,
