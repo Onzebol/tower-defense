@@ -44,6 +44,28 @@ describe('fitView', () => {
     }
   });
 
+  it('deja encima del mapa el margen que se le pide', () => {
+    // 720 px para 9 filas y una más de margen.
+    expect(fit(1280, 720, { headroom: 1 })).toMatchObject({ cell: 72, originX: 64, originY: 72 });
+    expect(fit(390, 688, { headroom: 1 })).toMatchObject({ cell: 40, originY: 40, transposed: true });
+  });
+
+  it('si ya sobra alto, el margen no encoge ni descentra el mapa', () => {
+    expect(fit(1280, 920, { headroom: 1 })).toEqual(fit(1280, 920));
+  });
+
+  it('con margen, el mapa y lo que sobresale caben siempre', () => {
+    for (let height = 300; height < 1000; height += 41.7) {
+      for (const width of [390, 844, 1280]) {
+        const view = fit(width, height, { headroom: 1.26, density: 1.5 });
+        const [across, down] = view.transposed ? [9, 16] : [16, 9];
+        expect(view.originY).toBeGreaterThanOrEqual(1.26 * view.cell);
+        expect(view.originY + down * view.cell).toBeLessThanOrEqual(view.height);
+        expect(view.originX + across * view.cell).toBeLessThanOrEqual(view.width);
+      }
+    }
+  });
+
   it('mide en píxeles del lienzo, con la densidad limitada a 2', () => {
     const double = fit(1280, 720, { density: 2 });
     expect(double).toMatchObject({ cell: 160, density: 2, width: 2560, height: 1440 });

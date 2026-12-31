@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/engine/core/game';
 import type { GameDefinition } from '../../src/engine/core/types';
-import type { EnemyArt, LoadedArt } from '../../src/engine/render/art';
+import type { EnemyArt, LoadedArt, TowerArt } from '../../src/engine/render/art';
 import { Renderer } from '../../src/engine/render/renderer';
 
 const definition: GameDefinition = {
@@ -312,6 +312,22 @@ describe('Renderer', () => {
       expect(sources()).toEqual([[2, 4]]);
       game.time += 0.4;
       expect(sources()).toEqual([[0, 4]]);
+    });
+
+    it('sabe cuánto sobresale de su casilla la torre más alta, con su pieza', () => {
+      const headroom = (torre: TowerArt) => setup({ ...art, pack: { ...art.pack, towers: { torre } } }).renderer.headroom;
+      // Las imágenes de prueba son el doble de altas que de anchas.
+      expect(headroom({ image: 'torre.png' })).toBeCloseTo(0.5);
+      expect(headroom({ image: 'torre.png', anchor: [0.5, 1] })).toBeCloseTo(1.5);
+      expect(headroom({ image: 'torre.png', turret: { image: 'torreta.png', offset: [0, -1] } })).toBeCloseTo(1.5);
+      expect(headroom({ image: 'torre.png', size: 0.3 })).toBe(0);
+      expect(setup().renderer.headroom).toBe(0);
+    });
+
+    it('con ese margen, el mapa baja lo que haga falta', () => {
+      const { renderer } = setup(art);
+      renderer.resize(800, 450, 1, renderer.headroom);
+      expect(renderer.view).toMatchObject({ cell: 100, originY: 50 });
     });
 
     describe('un proyectil', () => {

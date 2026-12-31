@@ -78,10 +78,19 @@ export class Renderer {
     return this.painter.icon(over ? { ...sprite, over } : sprite, this.towerFallback(id), size);
   }
 
-  /** Adapta el lienzo a su hueco, en píxeles CSS. */
-  resize(width: number, height: number, density = 1): void {
+  /** Lo que sobresale por arriba de su casilla la torre más alta del paquete, en casillas. */
+  get headroom(): number {
+    const above = Object.keys(this.game.def.towers).flatMap((id) => {
+      const art = this.art.pack.towers?.[id];
+      return [art, ...(art?.levels ?? []), art?.turret].map((sprite) => this.painter.heightAbove(sprite, this.towerFallback(id), 1));
+    });
+    return Math.max(0, ...above.map((height) => height - 0.5));
+  }
+
+  /** Adapta el lienzo a su hueco, en píxeles CSS, con `headroom` casillas libres encima del mapa. */
+  resize(width: number, height: number, density = 1, headroom = 0): void {
     const { cols, rows } = this.game.map;
-    const view = fitView({ width, height, cols, rows, density });
+    const view = fitView({ width, height, cols, rows, density, headroom });
     const same = this.view?.width === view.width && this.view.height === view.height;
     this.view = view;
     // Cambiar el tamaño de un lienzo lo borra: si es el mismo, no se toca.
