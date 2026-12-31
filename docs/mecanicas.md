@@ -46,7 +46,7 @@ Las nueve mecánicas del hito 2. Son las que aparecen en casi cualquier tower de
 | `statusEffects` | Ralentizar, daño en el tiempo, aturdir (`attack.effects`: `type`, `duration` y `speedFactor` o `dps`); inmunidades (`enemies.<id>.immune`) | — | Encendida | #21 |
 | `resistances` | Tipos de daño (`attack.damageType`, un nombre libre) y resistencias (`enemies.<id>.resist`, un número por tipo: 0,5 quita la mitad, 1 es inmune y por debajo de 0 es débil) | — | Encendida | #22 |
 | `flying` | Enemigos que vuelan (`enemies.<id>.flying`) y torres que solo atacan a unos: `towers.<id>.targets`, una lista con `ground`, `air` o los dos, que es lo que vale sin ella | — | Apagada | #23 |
-| `earlyCall` | Bonus por adelantar la oleada | `bonusPerSecond` | Encendida | #24 |
+| `earlyCall` | Dinero por lanzar la oleada antes de que acabe la cuenta atrás, por cada segundo adelantado | `bonusPerSecond` | Encendida | #24 |
 | `interest` | Interés sobre el dinero ahorrado | `rate`, `max` | Apagada | #25 |
 
 «Almenas» lleva datos preparados para las apagadas, de modo que se pueden encender desde el menú para probarlas.
