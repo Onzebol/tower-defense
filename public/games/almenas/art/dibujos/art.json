@@ -14,8 +14,8 @@
       "image": "ballesta.png",
       "size": 1.1,
       "anchor": [0.5, 0.78],
-      "muzzle": { "height": 0.8, "reach": 0.3 },
-      "turret": { "image": "ballesta-arma.png", "angles": 5, "frames": 3, "shot": [0.25, 1.1], "size": 0.95, "anchor": [0.5, 0.88], "offset": [0, -0.5] }
+      "muzzle": { "height": 0.77, "reach": 0.3 },
+      "turret": { "image": "ballesta-arma.png", "angles": 5, "frames": 3, "shot": [0.25, 1.1], "size": 0.95, "anchor": [0.5, 0.88], "offset": [0, -0.47] }
     },
     "mago": {
       "image": "mago.png",
@@ -28,8 +28,8 @@
       "image": "bombarda.png",
       "size": 1.1,
       "anchor": [0.5, 0.806],
-      "muzzle": { "height": 0.97, "reach": 0.38 },
-      "turret": { "image": "bombarda-canon.png", "angles": 5, "frames": 3, "shot": [0.2, 0.7], "size": 1.1, "anchor": [0.5, 0.87], "offset": [0, -0.66] }
+      "muzzle": { "height": 0.94, "reach": 0.38 },
+      "turret": { "image": "bombarda-canon.png", "angles": 5, "frames": 3, "shot": [0.2, 0.7], "size": 1.1, "anchor": [0.5, 0.87], "offset": [0, -0.63] }
     }
   },
   "enemies": {
