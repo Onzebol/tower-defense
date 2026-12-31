@@ -57,6 +57,23 @@
   background: var(--accent-fill);
 }
 
+/* Con el bono mide lo mismo que sin él: las torres no se mueven. */
+.play-wide .play-launch,
+.play-portrait .play-launch {
+  min-width: 83px;
+}
+
+.play-launch-bonus {
+  justify-content: center;
+  font-size: 0.95em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.play-launch-bonus[hidden] {
+  display: none;
+}
+
 .play .play-build {
   border-color: var(--good);
   background: var(--good-fill);
@@ -228,7 +245,39 @@
   height: 34px;
 }
 
-/* Las cifras de la torre que se va a comprar, en el mismo hueco. */
+/*
+ * Las cifras de la torre que se va a comprar, en el mismo hueco. A lo ancho van
+ * seguidas del nombre y el alto es fijo: elegir una no cambia el tamaño del mapa.
+ */
+.play-wide .play-wave {
+  height: 72px;
+  overflow: hidden;
+}
+
+.play-wide .play-wave-choice,
+.play-wide .play-wave-choice .play-stat {
+  font-size: 12.5px;
+  line-height: 15px;
+}
+
+.play-wide .play-wave-choice .play-wave-title,
+.play-wide .play-wave-choice .play-wave-content {
+  display: inline;
+  margin-right: 8px;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.play-wide .play-wave-choice .play-stat {
+  display: inline-block;
+  margin-right: 8px;
+  vertical-align: top;
+}
+
+.play-portrait .play-wave-choice .play-wave-content {
+  gap: 0 8px;
+}
+
 .play-wave-stats {
   flex-wrap: wrap;
   gap: 0 12px;

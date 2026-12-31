@@ -8,7 +8,7 @@
     "startingLives": 20,
     "timeBetweenWaves": 20
   },
-  "mechanics": { "areaDamage": true, "flying": true, "resistances": true, "selling": true, "statusEffects": true, "upgrades": true },
+  "mechanics": { "areaDamage": true, "earlyCall": { "bonusPerSecond": 1 }, "flying": true, "resistances": true, "selling": true, "statusEffects": true, "upgrades": true },
   "towers": {
     "arqueros": {
       "name": "Arqueros",
