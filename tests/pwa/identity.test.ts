@@ -10,7 +10,7 @@ const app: AppConfig = { name: 'Base <Lunar>', description: 'Defiende "la base".
 describe('la identidad de la aplicación', () => {
   it('la de este repo es válida y su dibujo existe', () => {
     const own = JSON.parse(readFileSync(new URL('../../app.json', import.meta.url), 'utf8')) as AppConfig;
-    expect(validateApp(own)).toEqual([]);
+    expect(validateApp(own).filter(({ level }) => level === 'error')).toEqual([]);
     if (own.icon?.image) expect(existsSync(publicFolder + own.icon.image)).toBe(true);
   });
 

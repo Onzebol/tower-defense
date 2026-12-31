@@ -4,15 +4,18 @@ import type { GameDefinition } from '../../src/engine/core/types';
 import { packFiles, validateArt, type ArtPack } from '../../src/engine/render/art';
 import { contrast, DEFAULT_COLORS, uiVariables } from '../../src/engine/ui/skin';
 import { mechanicsCheck } from '../../src/engine/core/mechanics';
-import { validateGame } from '../../src/engine/core/validate';
+import { validateGame, type Problem } from '../../src/engine/core/validate';
 
 const folder = new URL('../../public/games/', import.meta.url);
 const load = (id: string): GameDefinition => JSON.parse(readFileSync(new URL(`${id}/game.json`, folder), 'utf8'));
 const ids = readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name);
 
+/** Las notas no impiden publicar: son datos que sobran. */
+const errors = (problems: Problem[]) => problems.filter(({ level }) => level === 'error');
+
 it.each(ids)('el game.json de «%s» pasa la validación y su id es el de la carpeta', (id) => {
   const def = load(id);
-  expect(validateGame(def, [mechanicsCheck()])).toEqual([]);
+  expect(errors(validateGame(def, [mechanicsCheck()]))).toEqual([]);
   expect(def.id).toBe(id);
 });
 
@@ -28,7 +31,7 @@ const loadPack = (game: string, pack: string): ArtPack =>
 
 it.each(packs)('el paquete de arte de «%s» «%s» es válido y tiene todas sus imágenes', (game, id) => {
   const pack = loadPack(game, id);
-  expect(validateArt(pack, load(game))).toEqual([]);
+  expect(errors(validateArt(pack, load(game)))).toEqual([]);
   expect(pack.id).toBe(id);
   const missing = [...packFiles(pack)].filter((file) => !existsSync(new URL(`${game}/art/${id}/${file}`, folder)));
   expect(missing).toEqual([]);

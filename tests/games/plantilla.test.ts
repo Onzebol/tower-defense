@@ -8,12 +8,12 @@ import { validateGame } from '../../src/engine/core/validate';
 import { packFiles, validateArt, type ArtPack } from '../../src/engine/render/art';
 import { validateApp, type AppConfig } from '../../src/pwa/identity';
 
-/** El juego de partida de `docs/crea-tu-juego.md`. No se publica, así que nada más avisaría si se queda viejo. */
+/** El juego de partida de `docs/crea-tu-juego.md`. No se publica, así que nada más avisaría si se queda viejo. En una copia se puede borrar. */
 
 const folder = new URL('../../plantilla/', import.meta.url);
 const read = <T>(file: string): T => JSON.parse(readFileSync(new URL(file, folder), 'utf8')) as T;
 
-it('la plantilla es válida, tiene sus imágenes y se puede ganar y perder', () => {
+it.skipIf(!existsSync(folder))('la plantilla es válida, tiene sus imágenes y se puede ganar y perder', () => {
   const app = read<AppConfig>('app.json');
   expect(validateApp(app)).toEqual([]);
   expect(existsSync(new URL(`public/${app.icon!.image}`, folder))).toBe(true);

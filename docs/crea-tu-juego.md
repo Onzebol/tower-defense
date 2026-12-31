@@ -9,6 +9,7 @@ Con una copia de este repo se hace otro juego cambiando solo ficheros JSON e im�
 ```bash
 rm -rf public/games arte-original   # fuera «Almenas»
 cp -r plantilla/. .                 # app.json y public/games/mi-juego
+rm -rf plantilla
 npm install
 npm test
 npm run dev -- --port <puerto libre> --strictPort

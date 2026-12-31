@@ -4,7 +4,9 @@ import { bestCell, greedy, passive, playLevel } from '../../src/engine/core/bot'
 import { Game, STEP } from '../../src/engine/core/game';
 import { GameMap } from '../../src/engine/core/map';
 import type { GameDefinition } from '../../src/engine/core/types';
-import type { ArtPack, SpriteDef } from '../../src/engine/render/art';
+import { mechanicsCheck } from '../../src/engine/core/mechanics';
+import { validateGame } from '../../src/engine/core/validate';
+import { validateArt, type ArtPack, type SpriteDef } from '../../src/engine/render/art';
 
 /** Lo que se le exige a «Almenas» y no a cualquier juego. En una copia del repo sin él, no hay nada que probar. */
 
@@ -17,6 +19,11 @@ if (existsSync(new URL('almenas/', folder))) almenas();
 else it.skip('«Almenas» no está en este repo', () => {});
 
 function almenas(): void {
+  it('no le sobra ningún dato ni ningún dibujo', () => {
+    expect(validateGame(load('almenas'), [mechanicsCheck()])).toEqual([]);
+    expect(validateArt(loadPack('almenas', 'dibujos'), load('almenas'))).toEqual([]);
+  });
+
   it('en «Almenas», el paquete «dibujos» tiene todas las torres y la meta', () => {
     const pack = loadPack('almenas', 'dibujos');
     expect(Object.keys(pack.towers ?? {}).sort()).toEqual(Object.keys(load('almenas').towers).sort());
