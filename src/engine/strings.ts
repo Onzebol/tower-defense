@@ -41,6 +41,11 @@ export const STRINGS = {
   statStop: 'Para',
   statBurn: 'Daño por segundo',
   statLasts: 'Dura',
+  statTargets: 'Ataca a',
+  targetGround: 'tierra',
+  targetAir: 'aire',
+  targetBoth: 'tierra y aire',
+  flies: 'Vuela',
   statHealth: 'Vida',
   statSpeed: 'Velocidad',
   /** Lo que cuesta que un enemigo llegue a la meta: «Quita 2 vidas». */
