@@ -768,6 +768,13 @@
   font-size: 14px;
 }
 
+/* Ocho líneas y los botones tienen que caber en 390 px de alto. */
+.play-compact .play-card-lines {
+  gap: 1px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
 /* La barra de la oleada está a la derecha. */
 .play-compact .play-wave-card {
   top: auto;

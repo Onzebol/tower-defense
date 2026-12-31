@@ -44,7 +44,7 @@ export const STRINGS = {
   statTargets: 'Ataca a',
   targetGround: 'tierra',
   targetAir: 'aire',
-  targetBoth: 'tierra y aire',
+  targetBoth: 'todos',
   flies: 'Vuela',
   statHealth: 'Vida',
   statSpeed: 'Velocidad',
