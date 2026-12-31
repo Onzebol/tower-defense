@@ -32,6 +32,10 @@ export const STRINGS = {
   statCooldown: 'Recarga',
   statSeconds: '{seconds} s',
   statArea: 'Área',
+  statHealth: 'Vida',
+  statSpeed: 'Velocidad',
+  /** Lo que cuesta que un enemigo llegue a la meta: «Quita 2 vidas». */
+  statLeak: 'Quita',
   upgrade: 'Mejorar',
   maxLevel: 'Nivel máximo',
   sell: 'Vender',

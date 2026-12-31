@@ -132,6 +132,8 @@ export interface GameFilters {
   earlyBonus: [bonus: number, secondsEarly: number];
   /** Líneas de la ficha de una torre con esas estadísticas. */
   statsInfo: [lines: readonly StatLine[], stats: TowerStats];
+  /** Líneas de la ficha de un enemigo. */
+  enemyInfo: [lines: readonly StatLine[], def: EnemyDef];
 }
 
 /** Una línea de la ficha: «Daño · 5». */
@@ -240,6 +242,20 @@ export class Game {
       { label: say('statCooldown'), value: say('statSeconds', { seconds: formatNumber(stats.cooldown) }) },
     ];
     return this.hooks.apply('statsInfo', lines, stats);
+  }
+
+  /** La ficha de un enemigo. */
+  describeEnemy(enemyId: string): readonly StatLine[] {
+    const def = this.def.enemies[enemyId];
+    if (!def) throw new Error(`No existe el enemigo «${enemyId}».`);
+    const { say } = this;
+    const lives = def.damage ?? 1;
+    const lines = [
+      { label: say('statHealth'), value: formatNumber(def.health) },
+      { label: say('statSpeed'), value: formatNumber(def.speed) },
+      { label: say('statLeak'), value: lives === 1 ? say('oneLife') : say('manyLives', { lives: formatNumber(lives) }) },
+    ];
+    return this.hooks.apply('enemyInfo', lines, def);
   }
 
   get finished(): boolean {
