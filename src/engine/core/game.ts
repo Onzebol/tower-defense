@@ -154,6 +154,8 @@ export interface TowerAction {
   cost?: number;
   /** Dinero que da. */
   gain?: number;
+  /** No compra nada: cambia un ajuste, que está en `detail`. */
+  choice?: boolean;
   enabled: boolean;
   run(): void;
 }

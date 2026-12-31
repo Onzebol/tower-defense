@@ -55,6 +55,7 @@ export const targeting: Mechanic<{ modes: string[]; default?: string }> = {
         id: 'targeting',
         label: game.say('targetMode'),
         detail: game.say(MODES[mode].text),
+        choice: true,
         enabled: allowed(),
         run: () => {
           if (allowed()) tower.targetMode = modes[(modes.indexOf(tower.targetMode ?? initial) + 1) % modes.length]!;

@@ -70,8 +70,8 @@ describe('targeting encendida', () => {
   it('la acción rota por los modos que se ofrecen, en su orden, y vuelve al primero', () => {
     const { action, shoot } = scene({ modes: ['strong', 'close', 'first'] });
     const seen = Array.from({ length: 4 }, () => {
-      const { label, detail, enabled, run } = action()!;
-      expect([label, enabled]).toEqual(['Dispara al', true]);
+      const { label, detail, enabled, choice, run } = action()!;
+      expect([label, enabled, choice]).toEqual(['Dispara al', true, true]);
       const target = shoot();
       run();
       return [detail, target];

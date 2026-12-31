@@ -1,5 +1,5 @@
 import { formatNumber } from '../core/format';
-import type { BuildReason, Game, StatLine, Tower } from '../core/game';
+import type { BuildReason, Game, StatLine, Tower, TowerAction } from '../core/game';
 import type { WaveDef } from '../core/types';
 import type { Say, StringKey } from '../strings';
 
@@ -110,21 +110,25 @@ export interface TowerPanel {
   /** Vacío si no se puede mejorar. */
   level: string;
   lines: readonly StatLine[];
+  /** Ajustes: se cambian al pulsarlos y no cuestan nada. */
+  choices: PanelAction[];
   actions: PanelAction[];
 }
 
 /** La ficha de una torre construida. Los botones son los que ofrezcan las mecánicas. */
 export function towerPanel(game: Game, tower: Tower, say: Say): TowerPanel {
   // Las que dan dinero, al final: vender no debe quedar donde se espera mejorar.
-  const actions = game.towerActions(tower).sort((a, b) => Number(a.gain !== undefined) - Number(b.gain !== undefined));
+  const all = game.towerActions(tower).sort((a, b) => Number(a.gain !== undefined) - Number(b.gain !== undefined));
+  const show = ({ id, label, detail = '', cost, gain, enabled }: TowerAction): PanelAction => {
+    const money = gain !== undefined ? say('gain', { money: formatNumber(gain) }) : cost !== undefined ? formatNumber(cost) : '';
+    return { id, label, detail, money, enabled };
+  };
   return {
     title: tower.def.name,
     level: tower.maxLevel > 0 ? say('towerLevel', { level: tower.level + 1, total: tower.maxLevel + 1 }) : '',
     lines: game.describeStats(tower.def, tower.stats),
-    actions: actions.map(({ id, label, detail = '', cost, gain, enabled }) => {
-      const money = gain !== undefined ? say('gain', { money: formatNumber(gain) }) : cost !== undefined ? formatNumber(cost) : '';
-      return { id, label, detail, money, enabled };
-    }),
+    choices: all.filter(({ choice }) => choice).map(show),
+    actions: all.filter(({ choice }) => !choice).map(show),
   };
 }
 
