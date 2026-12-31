@@ -7,7 +7,7 @@
     "startingLives": 20,
     "timeBetweenWaves": 20
   },
-  "mechanics": { "areaDamage": true, "resistances": true, "selling": true, "statusEffects": true, "upgrades": true },
+  "mechanics": { "areaDamage": true, "flying": true, "resistances": true, "selling": true, "statusEffects": true, "upgrades": true },
   "towers": {
     "arqueros": {
       "name": "Arqueros",
@@ -47,7 +47,8 @@
     },
     "bombarda": {
       "name": "Bombarda",
-      "description": "Su bala explota y daña a todo el grupo. Floja contra uno solo.",
+      "description": "Su bala explota y daña a todo el grupo. No alcanza a los que vuelan.",
+      "targets": ["ground"],
       "cost": 130,
       "range": 2.4,
       "cooldown": 1.8,
@@ -76,7 +77,8 @@
   "enemies": {
     "peon": { "name": "Lancero", "health": 35, "speed": 1.05, "reward": 5 },
     "jinete": { "name": "Jinete", "health": 45, "speed": 1.9, "reward": 5, "resist": { "flechas": -0.25, "magia": 0.5, "explosión": 0.5 } },
-    "caballero": { "name": "Caballero", "health": 260, "speed": 0.75, "reward": 11, "damage": 2, "resist": { "flechas": 0.5, "magia": -0.5 } }
+    "caballero": { "name": "Caballero", "health": 260, "speed": 0.75, "reward": 11, "damage": 2, "resist": { "flechas": 0.5, "magia": -0.5 } },
+    "murcielago": { "name": "Murciélago", "health": 45, "speed": 1.4, "reward": 6, "flying": true }
   },
   "levels": ["la-aldea", "la-colina", "el-bosque", "camino-real", "tierra-de-nadie"]
 }

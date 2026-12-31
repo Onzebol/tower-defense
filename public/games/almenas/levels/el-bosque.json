@@ -32,9 +32,9 @@
     { "reward": 20, "groups": [{ "enemy": "peon", "count": 10, "interval": 0.9 }, { "enemy": "jinete", "count": 5, "interval": 0.8, "delay": 4 }] },
     { "reward": 25, "groups": [{ "enemy": "caballero", "count": 2, "interval": 3 }, { "enemy": "peon", "count": 8, "interval": 0.9, "delay": 3 }] },
     { "reward": 25, "groups": [{ "enemy": "jinete", "count": 16, "interval": 0.6 }, { "enemy": "peon", "count": 8, "interval": 0.8, "delay": 3 }] },
-    { "reward": 30, "groups": [{ "enemy": "caballero", "count": 4, "interval": 2 }, { "enemy": "peon", "count": 14, "interval": 0.7, "delay": 4 }] },
+    { "reward": 30, "groups": [{ "enemy": "caballero", "count": 4, "interval": 2 }, { "enemy": "peon", "count": 14, "interval": 0.7, "delay": 4 }, { "enemy": "murcielago", "count": 5, "interval": 0.9, "delay": 7 }] },
     { "reward": 30, "groups": [{ "enemy": "peon", "count": 28, "interval": 0.45 }, { "enemy": "jinete", "count": 14, "interval": 0.6, "delay": 5 }] },
-    { "reward": 35, "groups": [{ "enemy": "caballero", "count": 7, "interval": 1.5 }, { "enemy": "jinete", "count": 12, "interval": 0.6, "delay": 6 }] },
-    { "groups": [{ "enemy": "caballero", "count": 10, "interval": 1.3 }, { "enemy": "peon", "count": 22, "interval": 0.5, "delay": 4 }, { "enemy": "jinete", "count": 12, "interval": 0.6, "delay": 10 }] }
+    { "reward": 35, "groups": [{ "enemy": "caballero", "count": 7, "interval": 1.5 }, { "enemy": "jinete", "count": 12, "interval": 0.6, "delay": 6 }, { "enemy": "murcielago", "count": 8, "interval": 0.7, "delay": 9 }] },
+    { "groups": [{ "enemy": "caballero", "count": 10, "interval": 1.3 }, { "enemy": "peon", "count": 22, "interval": 0.5, "delay": 4 }, { "enemy": "murcielago", "count": 12, "interval": 0.6, "delay": 9 }] }
   ]
 }

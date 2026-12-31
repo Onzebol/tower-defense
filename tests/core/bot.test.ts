@@ -123,6 +123,20 @@ it('greedy tiene en cuenta lo que resisten los enemigos de la oleada que viene',
   expect(first(true)).toBe('mago');
 });
 
+it('greedy no compra una torre que no puede disparar a los de la oleada que viene', () => {
+  const def = toy(10);
+  const arco = def.towers.arco!;
+  def.towers = { canon: { ...arco, attack: { damage: 9 }, targets: ['ground'] }, arco: { ...arco, attack: { damage: 5 } } };
+  def.enemies.peon!.flying = true;
+  const first = (flying: boolean) => {
+    const game = new Game({ ...def, mechanics: { flying } }, 'uno');
+    greedy()(game);
+    return game.towers[0]?.defId;
+  };
+  expect(first(false)).toBe('canon');
+  expect(first(true)).toBe('arco');
+});
+
 it('greedy ahorra para la torre que más rinde, pero no antes de la primera oleada', () => {
   const def = toy(10);
   const barata = { ...def.towers.arco!, attack: { damage: 2 } };

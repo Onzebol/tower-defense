@@ -80,7 +80,7 @@ function expectedDamage(game: Game, defId: string, def: TowerDef): number {
   return health > 0 ? dealt / health : damage;
 }
 
-/** Pasa por el filtro `damage`: así cuentan las mecánicas sin que el bot las conozca. */
+/** Pasa por los filtros `canTarget` y `damage`: así cuentan las mecánicas sin que el bot las conozca. */
 function damageTo(game: Game, defId: string, def: TowerDef, enemyId: string): number {
   const path = game.map.defaultPath;
   const place = { x: 0, y: 0 };
@@ -88,6 +88,7 @@ function damageTo(game: Game, defId: string, def: TowerDef, enemyId: string): nu
   const tower: Tower = { ...place, id: 0, defId, def, col: 0, row: 0, level: 0, maxLevel: 0, invested: def.cost, stats, cooldownLeft: 0, target: null };
   const enemyDef = game.def.enemies[enemyId]!;
   const enemy: Enemy = { ...place, id: 0, defId: enemyId, def: enemyDef, path, dirX: 1, dirY: 0, health: enemyDef.health, traveled: 0, remaining: path.length, segment: 0, alive: true };
+  if (!game.hooks.apply('canTarget', true, tower, enemy)) return 0;
   return Math.max(0, game.hooks.apply('damage', def.attack.damage, { ...place, tower, attack: stats.attack, target: enemy }, enemy));
 }
 

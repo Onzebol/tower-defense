@@ -1,3 +1,4 @@
+import type { EnemyDef } from '../types';
 import { isObject } from '../validate';
 import type { Mechanic } from './index';
 
@@ -31,10 +32,12 @@ export const flying: Mechanic = {
 
   install(game) {
     const { hooks, say } = game;
+    const layerOf = (def: EnemyDef): Layer => (def.flying ? 'air' : 'ground');
     hooks.on('enemySpawned', (enemy) => {
-      enemy.layer = enemy.def.flying ? 'air' : 'ground';
+      enemy.layer = layerOf(enemy.def);
     });
-    hooks.filter('canTarget', (allowed, { def: { targets = LAYERS } }, { layer = 'ground' }) => allowed && targets.includes(layer));
+    // El bot pregunta por enemigos que aún no han salido, y que no llevan capa.
+    hooks.filter('canTarget', (allowed, { def: { targets = LAYERS } }, { def, layer = layerOf(def) }) => allowed && targets.includes(layer));
     hooks.filter('statsInfo', (lines, _stats, { targets = LAYERS }) => {
       const both = LAYERS.every((layer) => targets.includes(layer));
       const value = say(both ? 'targetBoth' : targets.includes('air') ? 'targetAir' : 'targetGround');

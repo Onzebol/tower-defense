@@ -46,9 +46,18 @@ interface Standing extends Point {
 /** Una explosión en marcha. Medidas en casillas. */
 interface Blast extends Point {
   radius: number;
+  /** Lo que se eleva del suelo. */
+  altitude: number;
   start: number;
   projectile: string | undefined;
 }
+
+/** Lo que se eleva un enemigo que vuela si su dibujo no dice cuánto, en casillas. */
+const ALTITUDE = 0.6;
+/** Radio de su sombra respecto al tamaño del dibujo: menor que la de quien pisa el suelo. */
+const AIR_SHADOW = 0.25;
+/** Lo que recorre un volador mientras aparece, en casillas: por arriba no hay borde que lo vaya descubriendo. */
+const FADE_IN = 0.8;
 
 /** Alto de una explosión respecto a su ancho en isométrica: el área es la mitad de alta, pero el fuego sube. */
 const BLAST_TILT = 0.7;
@@ -77,6 +86,8 @@ export class Renderer {
   /** Cuándo disparó cada torre por última vez. */
   private readonly firedAt = new WeakMap<Tower, number>();
   private blasts: Blast[] = [];
+  /** A qué altura va cada proyectil. Se guarda porque su objetivo puede morir antes. */
+  private readonly heading = new WeakMap<Projectile, number>();
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -141,10 +152,18 @@ export class Renderer {
       const shot = { since: fired === undefined ? undefined : game.time - fired, cooldown: tower.stats.cooldown };
       standing.push({ x: tower.x, y: tower.y, paint: (at) => this.paintTower(at, tower.defId, this.aimOf(tower, view), shot, tower.level) });
     }
+    const airborne: Standing[] = [];
     for (const enemy of game.enemies) {
-      standing.push({ x: enemy.x, y: enemy.y, paint: (at) => this.paintInside(at, view, () => this.paintEnemy(at, enemy, view)) });
+      const { x, y } = enemy;
+      const flies = enemy.layer === 'air';
+      const paint = flies ? (at: Point) => this.paintAirShadow(at, enemy) : (at: Point) => this.paintEnemy(at, enemy, view);
+      standing.push({ x, y, paint: (at) => this.paintInside(at, view, () => paint(at)) });
+      if (flies) airborne.push({ x, y, paint: (at) => this.paintAirborne(at, enemy, view) });
     }
-    for (const item of drawOrder(standing, view)) item.paint(toScreen(view, item.x, item.y));
+    // Los que vuelan, por encima de todo lo que está en el suelo.
+    for (const layer of [standing, airborne]) {
+      for (const item of drawOrder(layer, view)) item.paint(toScreen(view, item.x, item.y));
+    }
 
     for (const projectile of game.projectiles) this.paintProjectile(projectile, view);
     for (const blast of this.blasts) this.paintBlast(blast, view);
@@ -409,6 +428,24 @@ export class Renderer {
     this.paintSprite(sprite, enemyFallback(enemy), { x, y: y + lift }, { left, angle, step: walkFrame(sprite ?? {}, enemy.traveled), tint: this.tintOf(enemy) });
   }
 
+  /** Lo que se eleva del suelo, en casillas. */
+  private altitudeOf({ layer, defId }: Enemy): number {
+    return layer === 'air' ? (this.art.pack.enemies?.[defId]?.altitude ?? ALTITUDE) : 0;
+  }
+
+  private paintAirShadow({ x, y }: Point, enemy: Enemy): void {
+    const sprite = this.art.pack.enemies?.[enemy.defId];
+    const size = (this.painter.usable(sprite) ? sprite.size : enemyFallback(enemy).size) ?? 1;
+    this.painter.drawShadow(this.ctx, x, y, size * AIR_SHADOW * this.cell);
+  }
+
+  private paintAirborne({ x, y }: Point, enemy: Enemy, view: View): void {
+    this.ctx.save();
+    this.ctx.globalAlpha = Math.min(1, enemy.traveled / FADE_IN);
+    this.paintEnemy({ x, y: y - this.altitudeOf(enemy) * view.cell }, enemy, view);
+    this.ctx.restore();
+  }
+
   /** El color de su último efecto, si lleva alguno. */
   private tintOf({ statuses }: Enemy): string | undefined {
     const type = statuses?.at(-1)?.effect.type;
@@ -443,14 +480,14 @@ export class Renderer {
     });
   }
 
-  private addBlast({ x, y, attack }: Hit): void {
+  private addBlast({ x, y, attack, target }: Hit): void {
     const { time } = this.game;
     this.blasts = this.blasts.filter(({ start }) => time - start < BLAST_TIME);
-    if (attack.splash) this.blasts.push({ x, y, radius: attack.splash, start: time, projectile: attack.projectile });
+    if (attack.splash) this.blasts.push({ x, y, altitude: target ? this.altitudeOf(target) : 0, radius: attack.splash, start: time, projectile: attack.projectile });
   }
 
   /** Ocupa justo el área a la que daña. */
-  private paintBlast({ x, y, radius, start, projectile }: Blast, view: View): void {
+  private paintBlast({ x, y, altitude, radius, start, projectile }: Blast, view: View): void {
     const since = this.game.time - start;
     const sprite = projectileSprite(this.art.pack, projectile)?.blast;
     const step = blastFrame(sprite ?? {}, since);
@@ -458,7 +495,7 @@ export class Renderer {
     if (this.painter.usable(sprite)) {
       const at = toScreen(view, x, y);
       this.ctx.save();
-      this.ctx.translate(at.x, at.y);
+      this.ctx.translate(at.x, at.y - altitude * view.cell);
       if (view.frame) this.ctx.scale(1, BLAST_TILT);
       this.painter.draw(this.ctx, sprite, PROJECTILE, { x: 0, y: 0, cell: radius * 2 * view.cell, step });
       this.ctx.restore();
@@ -466,7 +503,8 @@ export class Renderer {
     }
     const progress = since / BLAST_TIME;
     onFloor(this.ctx, view, (floor) => {
-      this.circle(toScreen(floor, x, y), radius * floor.cell * (0.3 + 0.7 * progress));
+      const at = toScreen(floor, x, y);
+      this.circle({ x: at.x, y: at.y - altitude * floor.cell }, radius * floor.cell * (0.3 + 0.7 * progress));
       this.ctx.lineWidth = floor.cell * 0.12 * (1 - progress);
       this.ctx.strokeStyle = 'rgba(255, 170, 60, 0.9)';
       this.ctx.stroke();
@@ -474,12 +512,15 @@ export class Renderer {
   }
 
   /** Dónde se ve un proyectil que está en `x`, `y`: baja desde la boca del arma, si el paquete dice dónde está. */
-  private flightPoint({ tower, targetX, targetY }: Projectile, x: number, y: number, view: View): Point {
-    const ground = toScreen(view, x, y);
-    const muzzle = this.art.pack.towers?.[tower.defId]?.muzzle;
-    if (!muzzle) return ground;
+  private flightPoint(projectile: Projectile, x: number, y: number, view: View): Point {
+    const { tower, target, targetX, targetY } = projectile;
+    if (target) this.heading.set(projectile, this.altitudeOf(target));
     const total = Math.hypot(targetX - tower.x, targetY - tower.y);
     const progress = total === 0 ? 1 : 1 - Math.hypot(targetX - x, targetY - y) / total;
+    const ground = toScreen(view, x, y);
+    ground.y -= (this.heading.get(projectile) ?? 0) * progress * view.cell;
+    const muzzle = this.art.pack.towers?.[tower.defId]?.muzzle;
+    if (!muzzle) return ground;
     const aim = screenDirection(view, targetX - tower.x, targetY - tower.y);
     const length = Math.hypot(aim.x, aim.y) || 1;
     const direction = { x: aim.x / length, y: aim.y / length };
@@ -524,7 +565,7 @@ export class Renderer {
     const left = x - width / 2;
     // Siempre la altura de perfil: la barra no salta al doblar una esquina.
     const sprite = this.art.pack.enemies?.[enemy.defId];
-    const top = y - this.painter.heightAbove(sprite, enemyFallback(enemy), view.cell) - height * 2;
+    const top = y - this.altitudeOf(enemy) * view.cell - this.painter.heightAbove(sprite, enemyFallback(enemy), view.cell) - height * 2;
     this.ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
     this.ctx.fillRect(left - 1, top - 1, width + 2, height + 2);
     this.ctx.fillStyle = bar.color;
