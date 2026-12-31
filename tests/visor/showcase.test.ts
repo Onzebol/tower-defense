@@ -6,12 +6,12 @@ import { mechanicsCheck } from '../../src/engine/core/mechanics';
 import { validateGame } from '../../src/engine/core/validate';
 import { AIMS, Closeup, CLOSEUP_SIZE, DIRECTIONS, showcase, startShowcase, TowerCloseup } from '../../src/visor/showcase';
 
-const almenas: GameDefinition = JSON.parse(
-  readFileSync(new URL('../../public/games/almenas/game.json', import.meta.url), 'utf8'),
+const sample: GameDefinition = JSON.parse(
+  readFileSync(new URL('../fixtures/game.json', import.meta.url), 'utf8'),
 );
-const tower = almenas.towers.arqueros!;
+const tower = sample.towers.arqueros!;
 const crowded: GameDefinition = {
-  ...almenas,
+  ...sample,
   towers: Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`torre-${i}`, tower])),
 };
 const run = (game: { step(dt: number): void }, seconds: number, each = () => {}) => {
@@ -22,7 +22,7 @@ const run = (game: { step(dt: number): void }, seconds: number, each = () => {})
 };
 
 describe('el nivel de muestra', () => {
-  it.each([['almenas', almenas], ['un juego con once torres', crowded]])('de %s es válido, y cuadrado para que no se traspone', (_, def) => {
+  it.each([['el de prueba', sample], ['un juego con once torres', crowded]])('de %s es válido, y cuadrado para que no se traspone', (_, def) => {
     const shown = showcase(def);
     expect(validateGame(shown, [mechanicsCheck()])).toEqual([]);
     const { map } = shown.levels[0]!;
@@ -32,32 +32,32 @@ describe('el nivel de muestra', () => {
   it('tiene todos los adornos de los niveles del juego', () => {
     const props = ({ levels }: GameDefinition) =>
       new Set(levels.flatMap(({ map }) => Object.values(map.legend ?? {}).flatMap(({ prop }) => prop ?? [])));
-    const { map } = showcase(almenas).levels[0]!;
+    const { map } = showcase(sample).levels[0]!;
     const used = new Set(map.layout!.join('').replaceAll('.', ''));
-    expect(props(showcase(almenas))).toEqual(props(almenas));
+    expect(props(showcase(sample))).toEqual(props(sample));
     expect([...used].sort()).toEqual(Object.keys(map.legend!).sort());
   });
 });
 
 describe('la muestra en marcha', () => {
-  it.each([['almenas', almenas], ['un juego con once torres', crowded]])('en %s están todas las torres y todos los enemigos', (_, def) => {
+  it.each([['el de prueba', sample], ['un juego con once torres', crowded]])('en %s están todas las torres y todos los enemigos', (_, def) => {
     const game = startShowcase(def);
     expect(new Set(game.towers.map(({ defId }) => defId))).toEqual(new Set(Object.keys(def.towers)));
     expect(new Set(game.enemies.map(({ defId }) => defId))).toEqual(new Set(Object.keys(def.enemies)));
   });
 
   it('cada enemigo pasa por las cuatro direcciones, y cada torre dispara', () => {
-    const game = startShowcase(almenas);
+    const game = startShowcase(sample);
     const seen = new Set<string>();
     const fired = new Set<string>();
     game.hooks.on('towerFired', ({ defId }) => fired.add(defId));
     run(game, 30, () => game.enemies.forEach(({ defId, dirX, dirY }) => seen.add(`${defId} ${dirX} ${dirY}`)));
-    expect(seen.size).toBe(Object.keys(almenas.enemies).length * 4);
-    expect(fired.size).toBe(Object.keys(almenas.towers).length);
+    expect(seen.size).toBe(Object.keys(sample.enemies).length * 4);
+    expect(fired.size).toBe(Object.keys(sample.towers).length);
   });
 
   it('no se acaba: nadie muere y quien completa la vuelta empieza otra', () => {
-    const game = startShowcase(almenas);
+    const game = startShowcase(sample);
     const count = game.enemies.length;
     run(game, 120);
     expect(game.finished).toBe(false);
@@ -68,11 +68,11 @@ describe('la muestra en marcha', () => {
 
 describe('el primer plano', () => {
   it.each(Object.entries(DIRECTIONS))('hacia %s, anda sin moverse del centro', (_, [dirX, dirY]) => {
-    const closeup = new Closeup(almenas, 'jinete', [dirX, dirY]);
+    const closeup = new Closeup(sample, 'jinete', [dirX, dirY]);
     run(closeup, 2);
     const [enemy] = closeup.game.enemies;
     expect(enemy).toMatchObject({ x: CLOSEUP_SIZE / 2, y: CLOSEUP_SIZE / 2, dirX, dirY });
-    expect(enemy!.traveled).toBeCloseTo(almenas.enemies.jinete!.speed * 2);
+    expect(enemy!.traveled).toBeCloseTo(sample.enemies.jinete!.speed * 2);
   });
 });
 
@@ -82,10 +82,10 @@ describe('el primer plano de una torre', () => {
   });
 
   it.each(Object.entries(AIMS))('hacia %s, apunta y dispara a su cadencia, sin enemigos a la vista', (_, aim) => {
-    const closeup = new TowerCloseup(almenas, 'ballesta', aim);
+    const closeup = new TowerCloseup(sample, 'ballesta', aim);
     let shots = 0;
     closeup.game.hooks.on('towerFired', () => shots++);
-    run(closeup, almenas.towers.ballesta!.cooldown * 3 + 0.1);
+    run(closeup, sample.towers.ballesta!.cooldown * 3 + 0.1);
     const [tower] = closeup.game.towers;
     expect(shots).toBe(4);
     expect(closeup.game.enemies).toHaveLength(0);

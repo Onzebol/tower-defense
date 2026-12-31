@@ -30,7 +30,7 @@ export async function loadGames(read: ReadJson): Promise<LoadedGames> {
   if ('problem' in index) return { games: [], art: {}, failures: [{ id: 'index.json', problems: [index.problem] }] };
   const entries = isObject(index.value) ? index.value.games : undefined;
   if (!Array.isArray(entries) || !entries.every(isEntry)) {
-    const problem = 'games: debe ser una lista de juegos como { "id": "almenas", "art": ["dibujos"] }.';
+    const problem = 'games: debe ser una lista de juegos como { "id": "mi-juego", "art": ["mi-estilo"] }.';
     return { games: [], art: {}, failures: [{ id: 'index.json', problems: [problem] }] };
   }
 

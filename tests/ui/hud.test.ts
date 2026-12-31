@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Game, STEP } from '../../src/engine/core/game';
 import type { GameDefinition } from '../../src/engine/core/types';
 import { buildBar, endScreen, refusalText, waveButton } from '../../src/engine/ui/hud';
+import { createSay } from '../../src/engine/strings';
+
+const say = createSay();
 
 const definition = (): GameDefinition => ({
   id: 'prueba',
@@ -38,7 +41,7 @@ function clearWave(game: Game) {
 
 describe('waveButton', () => {
   it('antes de la primera: lanzar, con lo que trae sumado por enemigo', () => {
-    expect(waveButton(create())).toEqual({
+    expect(waveButton(create(), say)).toEqual({
       label: 'Lanzar',
       title: 'Oleada 1 de 2',
       countdown: '',
@@ -51,7 +54,7 @@ describe('waveButton', () => {
   it('en curso: deshabilitado, con lo que viene después', () => {
     const game = create();
     game.startNextWave();
-    expect(waveButton(game)).toEqual({
+    expect(waveButton(game, say)).toEqual({
       label: 'En curso',
       title: 'Oleada 1 de 2',
       countdown: '',
@@ -65,23 +68,23 @@ describe('waveButton', () => {
     const game = create();
     clearWave(game);
     game.step(STEP);
-    expect(waveButton(game)).toMatchObject({ label: 'Lanzar', title: 'Oleada 2 de 2', countdown: 'sale en 10 s', enabled: true });
+    expect(waveButton(game, say)).toMatchObject({ label: 'Lanzar', title: 'Oleada 2 de 2', countdown: 'sale en 10 s', enabled: true });
     game.hooks.filter('earlyBonus', () => 12);
-    expect(waveButton(game).label).toBe('Lanzar · +12');
+    expect(waveButton(game, say).label).toBe('Lanzar · +12');
   });
 
   it('en la última lo dice, y al acabar enseña el resultado', () => {
     const won = create();
     clearWave(won);
     won.startNextWave();
-    expect(waveButton(won)).toMatchObject({ content: 'Es la última', enemies: [] });
+    expect(waveButton(won, say)).toMatchObject({ content: 'Es la última', enemies: [] });
     clearWave(won);
-    expect(waveButton(won)).toEqual({ label: 'Victoria', title: 'Oleada 2 de 2', countdown: '', content: '', enemies: [], enabled: false });
+    expect(waveButton(won, say)).toEqual({ label: 'Victoria', title: 'Oleada 2 de 2', countdown: '', content: '', enemies: [], enabled: false });
 
     const lost = create();
     lost.spawn('jefe');
     lost.step(10);
-    expect(waveButton(lost)).toMatchObject({ label: 'Derrota', enabled: false });
+    expect(waveButton(lost, say)).toMatchObject({ label: 'Derrota', enabled: false });
   });
 });
 
@@ -97,27 +100,27 @@ it('buildBar marca las torres que no se pueden pagar', () => {
 
 describe('endScreen', () => {
   it('no hay pantalla final mientras se juega', () => {
-    expect(endScreen(create())).toBeNull();
+    expect(endScreen(create(), say)).toBeNull();
   });
 
   it('dice cómo ha acabado', () => {
     const won = create();
     clearWave(won);
     clearWave(won);
-    expect(endScreen(won)).toEqual({ title: '¡Victoria!', detail: 'Has superado las 2 oleadas con 5 vidas.' });
+    expect(endScreen(won, say)).toEqual({ title: '¡Victoria!', detail: 'Has superado las 2 oleadas con 5 vidas.' });
     won.lives = 1;
-    expect(endScreen(won)?.detail).toBe('Has superado las 2 oleadas con 1 vida.');
+    expect(endScreen(won, say)?.detail).toBe('Has superado las 2 oleadas con 1 vida.');
 
     const lost = create();
     lost.startNextWave();
     lost.spawn('jefe');
     lost.step(10);
-    expect(endScreen(lost)).toEqual({ title: 'Derrota', detail: 'Han pasado en la oleada 1 de 2.' });
+    expect(endScreen(lost, say)).toEqual({ title: 'Derrota', detail: 'Han pasado en la oleada 1 de 2.' });
   });
 });
 
 it('refusalText explica los motivos del núcleo y deja pasar los de las mecánicas', () => {
-  expect(refusalText('money')).toBe('No tienes dinero suficiente.');
-  expect(refusalText('path')).toBe('No se puede construir en el camino.');
-  expect(refusalText('Solo en los solares.')).toBe('Solo en los solares.');
+  expect(refusalText('money', say)).toBe('No tienes dinero suficiente.');
+  expect(refusalText('path', say)).toBe('No se puede construir en el camino.');
+  expect(refusalText('Solo en los solares.', say)).toBe('Solo en los solares.');
 });

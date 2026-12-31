@@ -126,7 +126,7 @@
 }
 
 .play-paused .play-map::after {
-  content: 'En pausa';
+  content: var(--paused);
   position: absolute;
   right: 0;
   bottom: 12px;

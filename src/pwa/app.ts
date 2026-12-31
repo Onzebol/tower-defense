@@ -1,3 +1,4 @@
+import type { Say } from '../engine/strings';
 import { button, element } from '../engine/ui/dom';
 import './app.css';
 
@@ -35,7 +36,7 @@ interface InstallPrompt extends Event {
 }
 
 /** El bloque del menú para instalar y actualizar. Está vacío y oculto cuando no hay nada que ofrecer. */
-export function createAppPanel(): HTMLElement {
+export function createAppPanel(say: Say): HTMLElement {
   const panel = element('section', 'app-panel');
   let prompt: InstallPrompt | null = null;
   let update: (() => void) | null = null;
@@ -43,12 +44,12 @@ export function createAppPanel(): HTMLElement {
   const apple = isApple(navigator.userAgent, navigator.maxTouchPoints);
 
   const items: Record<AppAction, () => HTMLElement[]> = {
-    update: () => [element('p', '', 'Hay una versión nueva del juego.'), button('app-button app-update', () => update?.(), 'Actualizar')],
+    update: () => [element('p', '', say('updateReady')), button('app-button app-update', () => update?.(), say('update'))],
     install: () => [
-      element('p', '', 'Instala el juego para abrirlo como una aplicación. También funciona sin conexión.'),
-      button('app-button', () => void install(), 'Instalar'),
+      element('p', '', say('installReason')),
+      button('app-button', () => void install(), say('install')),
     ],
-    'install-help': () => [element('p', '', 'Para instalar el juego, ábrelo en Safari, toca Compartir y elige «Añadir a pantalla de inicio».')],
+    'install-help': () => [element('p', '', say('installApple'))],
   };
   const refresh = (): void => {
     const actions = appActions({ update: update !== null, prompt: prompt !== null, apple, installed });

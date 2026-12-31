@@ -147,11 +147,12 @@ describe('validateArt', () => {
   });
 
   it('comprueba los iconos de los marcadores y los nombres de los niveles', () => {
-    const pack = { ...full, ui: { icons: { lives: {}, vidas: { image: 'a.png' }, wave: { image: 'b.png', frame: [1] } } }, texts: { levels: { n: { name: 3 }, otro: {} } } };
+    const pack = { ...full, ui: { icons: { lives: {}, vidas: { image: 'a.png' }, wave: { image: 'b.png', frame: [1] } } }, texts: { levels: { n: { name: 3 }, otro: {} }, ui: { nada: 'x' } } };
     expect(validateArt(pack, game).map(({ level, where }) => [level, where])).toEqual([
       ['error', 'ui.icons.lives'],
       ['note', 'ui.icons.vidas'],
       ['error', 'ui.icons.wave.frame'],
+      ['note', 'texts.ui.nada'],
       ['error', 'texts.levels.n.name'],
       ['note', 'texts.levels.otro'],
     ]);

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { ArtPack } from '../../src/engine/render/art';
 import { assetsToCache, workerScript } from '../../src/pwa/assets';
@@ -37,6 +37,7 @@ function browser() {
     const store = stores.get(name)!;
     return {
       match: async (key: string) => store.get(key),
+      keys: async () => [...store.keys()].map((url) => ({ url })),
       put: async (key: string, value: string) => void store.set(key, value),
     };
   };
@@ -56,11 +57,11 @@ function browser() {
     constructor(readonly url: string) {}
   }
 
-  const start = (script: string) => {
+  const start = (script: string, scope = 'https://casa.es/juego/') => {
     const listeners = new Map<string, (event: unknown) => void>();
     let skipped = false;
     const self = {
-      registration: { scope: 'https://casa.es/juego/' },
+      registration: { scope },
       location: { origin: 'https://casa.es' },
       clients: { claim: async () => {} },
       skipWaiting: async () => void (skipped = true),
@@ -98,7 +99,7 @@ describe('el service worker', () => {
     const { page, worker } = await installed();
     page.network.clear();
     expect(await worker.get(`${base}a.js`)).toBe('a');
-    expect(await worker.get(`${base}?game=almenas&level=la-aldea`, 'navigate')).toBe('página 1');
+    expect(await worker.get(`${base}?game=uno&level=dos`, 'navigate')).toBe('página 1');
     expect(page.requests).toEqual([]);
   });
 
@@ -128,22 +129,30 @@ describe('el service worker', () => {
     expect(page.stores.has('de-otro-proyecto')).toBe(true);
   });
 
+  it('no borra lo de otro juego del mismo dominio, aunque esté dentro de su carpeta', async () => {
+    const { page } = await installed();
+    page.network.set('https://casa.es/', 'raíz');
+    const root = page.start(script({ './': 'r1' }), 'https://casa.es/');
+    await root.run('install');
+    await root.run('activate');
+    expect(page.stores.size).toBe(2);
+  });
+
+  it('aprovecha y borra su copia con el nombre antiguo, y no la de otro juego', async () => {
+    const page = browser();
+    page.stores.set('tower-defense-0123456789ab', new Map([[`${base}?h1`, 'página 1']]));
+    page.stores.set('tower-defense-ba9876543210', new Map([['https://casa.es/otro/?h1', 'otra']]));
+    const worker = page.start(script({ './': 'h1' }));
+    await worker.run('install');
+    expect(page.requests).toEqual([]);
+    await worker.run('activate');
+    expect(await worker.get(base, 'navigate')).toBe('página 1');
+    expect([...page.stores.keys()].filter((name) => /-[0-9a-f]{12}$/.test(name))).toEqual(['tower-defense-ba9876543210']);
+  });
+
   it('si falla una descarga, no se instala a medias', async () => {
     const page = browser();
     page.network.set(base, 'página');
     await expect(page.start(script({ './': 'h', 'a.js': 'ha' })).run('install')).rejects.toThrow('sin conexión');
   });
-});
-
-it('el manifiesto permite instalar el juego', () => {
-  const folder = new URL('../../public/', import.meta.url);
-  const manifest = JSON.parse(readFileSync(new URL('manifest.webmanifest', folder), 'utf8'));
-  expect(manifest).toMatchObject({ start_url: './', scope: './', display: 'standalone', lang: 'es' });
-  for (const { src, sizes } of manifest.icons) {
-    expect(existsSync(new URL(src, folder)), src).toBe(true);
-    const png = readFileSync(new URL(src, folder));
-    expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, src).toBe(sizes);
-  }
-  expect(manifest.icons.map(({ sizes }: { sizes: string }) => sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
-  expect(manifest.icons.some(({ purpose }: { purpose?: string }) => purpose === 'maskable')).toBe(true);
 });

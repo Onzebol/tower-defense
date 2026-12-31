@@ -1,0 +1,78 @@
+{
+  "id": "dibujos",
+  "name": "Dibujos",
+  "credits": "Generados con Gemini. Detalle en arte-original/almenas/creditos.md.",
+  "terrain": {
+    "ground": { "image": "suelo-hierba.webp", "span": 6 },
+    "empedrado": { "image": "suelo-empedrado.webp", "span": 3, "border": { "image": "borde-empedrado.webp" } },
+    "agua": { "image": "suelo-agua.webp", "span": 6, "border": { "image": "borde-agua.webp" } }
+  },
+  "path": { "image": "suelo-camino.webp", "span": 5, "border": { "image": "borde-camino.webp" } },
+  "towers": {
+    "arqueros": {
+      "image": "arqueros.png",
+      "size": 1,
+      "anchor": [0.5, 0.81],
+      "muzzle": { "height": 1.17, "reach": 0.3 },
+      "turret": { "image": "arquero.png", "angles": 5, "frames": 3, "shot": [0.12, 0.34], "size": 0.72, "anchor": [0.5, 0.91], "offset": [0, -0.82] }
+    },
+    "ballesta": {
+      "image": "ballesta.png",
+      "size": 1.1,
+      "anchor": [0.5, 0.78],
+      "muzzle": { "height": 0.77, "reach": 0.3 },
+      "turret": { "image": "ballesta-arma.png", "angles": 5, "frames": 3, "shot": [0.25, 1.1], "size": 0.95, "anchor": [0.5, 0.88], "offset": [0, -0.47] }
+    },
+    "mago": {
+      "image": "mago.png",
+      "size": 0.86,
+      "anchor": [0.5, 0.86],
+      "muzzle": { "height": 1.38, "reach": 0.4 },
+      "turret": { "image": "mago-personaje.png", "angles": 5, "frames": 3, "shot": [0.2, 0.7], "size": 0.9, "anchor": [0.5, 0.92], "offset": [0, -1.09] }
+    },
+    "bombarda": {
+      "image": "bombarda.png",
+      "size": 1.1,
+      "anchor": [0.5, 0.806],
+      "muzzle": { "height": 0.94, "reach": 0.38 },
+      "turret": { "image": "bombarda-canon.png", "angles": 5, "frames": 3, "shot": [0.2, 0.7], "size": 1.1, "anchor": [0.5, 0.87], "offset": [0, -0.63] }
+    }
+  },
+  "enemies": {
+    "peon": {
+      "image": "peon.png", "frames": 4, "stride": 0.8, "size": 0.95, "anchor": [0.5, 0.88], "flip": true, "shadow": true,
+      "up": { "image": "peon-espalda.png", "frames": 4, "stride": 0.8, "size": 0.61, "anchor": [0.5, 0.87], "shadow": true },
+      "down": { "image": "peon-frente.png", "frames": 4, "stride": 0.8, "size": 0.62, "anchor": [0.5, 0.878], "shadow": true }
+    },
+    "jinete": {
+      "image": "jinete.png", "frames": 4, "stride": 1.5, "size": 1.05, "anchor": [0.5, 0.88], "flip": true, "shadow": true,
+      "up": { "image": "jinete-espalda.png", "frames": 4, "stride": 1.5, "size": 0.425, "anchor": [0.5, 0.871], "shadow": true },
+      "down": { "image": "jinete-frente.png", "frames": 4, "stride": 1.5, "size": 0.425, "anchor": [0.5, 0.875], "shadow": true }
+    },
+    "caballero": {
+      "image": "caballero.png", "frames": 4, "stride": 0.8, "size": 1.1, "anchor": [0.5, 0.88], "flip": true, "shadow": true,
+      "up": { "image": "caballero-espalda.png", "frames": 4, "stride": 0.8, "size": 0.87, "anchor": [0.5, 0.877], "shadow": true },
+      "down": { "image": "caballero-frente.png", "frames": 4, "stride": 0.8, "size": 0.88, "anchor": [0.5, 0.877], "shadow": true }
+    }
+  },
+  "projectiles": {
+    "flecha": { "image": "flecha.png", "size": 0.42, "rotate": true },
+    "virote": { "image": "virote.png", "size": 0.52, "rotate": true },
+    "hechizo": { "image": "hechizo.png", "size": 0.5, "anchor": [0.72, 0.5], "rotate": true },
+    "bala": { "image": "bala.png", "size": 0.24, "blast": { "image": "explosion.png", "frames": 4, "size": 1.32 } }
+  },
+  "props": {
+    "arbol": { "image": "arbol.png", "size": 0.82, "anchor": [0.5, 0.54] },
+    "pino": { "image": "pino.png", "size": 0.7, "anchor": [0.5, 0.54] },
+    "roca": { "image": "roca.png", "size": 0.75, "anchor": [0.5, 0.65] },
+    "arbusto": { "image": "arbusto.png", "size": 0.7, "anchor": [0.5, 0.65] }
+  },
+  "goal": { "image": "castillo.png", "size": 2.4, "anchor": [0.5, 0.74] },
+  "ui": {
+    "icons": {
+      "lives": { "image": "corazon.png" },
+      "money": { "image": "moneda.png" },
+      "wave": { "image": "estandarte.png" }
+    }
+  }
+}

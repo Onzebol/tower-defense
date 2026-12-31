@@ -2,7 +2,7 @@
 
 **▶ Jugar: <https://onzebol.github.io/tower-defense/>**
 
-Motor de juegos tower defense configurable por datos. Un juego nuevo se crea con una carpeta: sus reglas (`game.json`), las mecánicas que activa y uno o varios paquetes de arte. El primer juego es **Almenas**, de castillos y caballeros.
+Motor de juegos tower defense configurable por datos. Un juego nuevo se crea con una carpeta: sus reglas (`game.json`), las mecánicas que activa y uno o varios paquetes de arte. El primer juego es **Almenas**, de castillos y caballeros. Para hacer el tuyo sin programar: [Crea tu juego](docs/crea-tu-juego.md).
 
 [![Partida de «Almenas»](docs/img/torres-margen-escritorio.png)](https://onzebol.github.io/tower-defense/)
 
@@ -57,6 +57,8 @@ Se puede pausar, ir a cámara lenta o avanzar paso a paso. Al guardar una imagen
 | `src/visor/`, `visor.html` | Visor local de animaciones e imágenes |
 | `tests/` | Pruebas |
 | `public/games/` | Datos y arte de cada juego |
+| `app.json` | Nombre, icono y textos de la aplicación |
+| `plantilla/` | Juego mínimo para empezar otro |
 
 ## Plan
 
@@ -68,6 +70,7 @@ Cada issue lleva sus primeras pruebas, su criterio de «hecho» y sus dependenci
 
 | Documento | Qué cuenta |
 |---|---|
+| [Crea tu juego](docs/crea-tu-juego.md) | Otro juego con una copia del repo, solo con JSON e imágenes |
 | [Cómo funciona un tower defense](docs/analisis-del-genero.md) | Las piezas del género y qué debe ser configurable |
 | [Estudio de mercado](docs/estudio-de-mercado.md) | Qué mecánicas usan los juegos de referencia y qué tendencias hay |
 | [Catálogo de mecánicas](docs/mecanicas.md) | Mecánicas del motor: las básicas y las candidatas a añadir |

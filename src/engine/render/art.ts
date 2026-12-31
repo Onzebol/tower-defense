@@ -1,4 +1,5 @@
 import type { GameDefinition } from '../core/types';
+import { checkStrings, type Strings } from '../strings';
 import { isHex } from './colors';
 import { Checker, isObject, type JsonObject, type Problem } from '../core/validate';
 
@@ -175,6 +176,8 @@ export interface UiArt {
 }
 
 export interface ArtTexts {
+  /** Los de la interfaz: ver `STRINGS`. */
+  ui?: Strings;
   name?: string;
   description?: string;
   towers?: Record<string, { name?: string; description?: string }>;
@@ -443,6 +446,7 @@ function checkUi(ui: unknown, check: Checker): void {
 function checkArtTexts(texts: unknown, known: { towers: string[]; enemies: string[]; levels: string[] }, check: Checker): void {
   if (texts === undefined || !check.object(texts, 'texts')) return;
   const keys = ['name', 'description'];
+  if (texts.ui !== undefined) checkStrings(texts.ui, 'texts.ui', check);
   checkTexts(texts, keys, 'texts', check);
   const part: CheckPart = (value, where) => {
     if (check.object(value, where)) checkTexts(value, keys, where, check);
