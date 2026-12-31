@@ -1,10 +1,12 @@
-import type { Enemy, Game, Hit, Projectile, Tower } from '../core/game';
+import { formatNumber } from '../core/format';
+import type { Enemy, Game, Projectile, Tower } from '../core/game';
 import type { Point } from '../core/map';
 import type { Cell } from '../core/types';
 import { borderPieces, inset, pathCells } from './border';
 import { SHAPES_PACK, type LoadedArt, type PathArt, type SpriteDef, type TerrainArt } from './art';
 import { enemyView, facesLeft, projectileSprite, terrainArt, towerSprite } from './look';
-import { BLAST_TIME, blastFrame, flightOffset, recoilAt, shotFrame, turnToward, TURN_SPEED, walkFrame } from './motion';
+import { addEffect, effectsFor, progressOf, type Effect, type Moment } from './effects';
+import { blastFrame, BODY, flightOffset, recoilAt, shotFrame, turnToward, TURN_SPEED, walkFrame } from './motion';
 import { colorFor, drawOrder, healthBar, initial } from './shapes';
 import { bobOffset, SpritePainter, type Fallback, type Placement } from './sprites';
 import { fitView, screenDirection, slantedFloor, toScreen, type View } from './view';
@@ -43,14 +45,25 @@ interface Standing extends Point {
   paint(at: Point): void;
 }
 
-/** Una explosión en marcha. Medidas en casillas. */
-interface Blast extends Point {
-  radius: number;
+/** Un efecto en marcha. Las alturas, en casillas, se guardan porque el enemigo ya puede no estar. */
+type Running = Effect & {
+  start: number;
   /** Lo que se eleva del suelo. */
   altitude: number;
-  start: number;
-  projectile: string | undefined;
-}
+  /** De dónde sale un texto, sobre esa altura. */
+  above: number;
+};
+type RunningOf<Kind extends Effect['kind']> = Extract<Running, { kind: Kind }>;
+
+/** Los textos que suben. `size` y `rise`, en casillas; `least`, en píxeles CSS, para que se lean en un móvil. */
+const LABEL = {
+  kill: { size: 0.34, least: 13, rise: 0.75 },
+  leak: { size: 0.6, least: 20, rise: 0.7 },
+} as const;
+const EFFECT_COLORS = { hit: '#fff2b8', beam: '#bff1ff', kill: '#ffd84a', leak: '#ff5a4d' } as const;
+/** Medidas de un destello y de un rayo, en casillas. */
+const FLASH = { radius: 0.26, rays: 6 } as const;
+const BEAM_WIDTH = 0.09;
 
 /** Lo que se eleva un enemigo que vuela si su dibujo no dice cuánto, en casillas. */
 const ALTITUDE = 0.6;
@@ -85,7 +98,9 @@ export class Renderer {
   private readonly aim = new WeakMap<Tower, { angle: number; time: number }>();
   /** Cuándo disparó cada torre por última vez. */
   private readonly firedAt = new WeakMap<Tower, number>();
-  private blasts: Blast[] = [];
+  private effects: Running[] = [];
+  /** Los textos ya pintados: repasar letras con borde en cada fotograma es caro. */
+  private readonly labels = new Map<string, HTMLCanvasElement>();
   /** A qué altura va cada proyectil. Se guarda porque su objetivo puede morir antes. */
   private readonly heading = new WeakMap<Projectile, number>();
 
@@ -99,7 +114,10 @@ export class Renderer {
     this.painter = new SpritePainter(art, createCanvas);
     this.scenery = [...this.props(), ...this.spawns(), ...this.goals()];
     game.hooks.on('towerFired', (tower) => this.firedAt.set(tower, game.time));
-    if (game.has('areaDamage')) game.hooks.on('impact', (hit) => this.addBlast(hit));
+    const area = game.has('areaDamage');
+    game.hooks.on('impact', (hit) => this.addEffects({ type: 'impact', hit, area }, hit.target));
+    game.hooks.on('enemyKilled', (enemy, _, reward) => this.addEffects({ type: 'kill', enemy, reward }, enemy));
+    game.hooks.on('enemyLeaked', (enemy) => this.addEffects({ type: 'leak', enemy }, enemy));
   }
 
   /** Miniatura de una torre para su botón, o `null` si el paquete no la dibuja. */
@@ -137,6 +155,7 @@ export class Renderer {
     this.canvas.height = view.height;
     this.background = null;
     this.painter.clear();
+    this.labels.clear();
   }
 
   render({ range, placing }: RenderOptions = {}): void {
@@ -166,9 +185,16 @@ export class Renderer {
     }
 
     for (const projectile of game.projectiles) this.paintProjectile(projectile, view);
-    for (const blast of this.blasts) this.paintBlast(blast, view);
+    // Al acabar, el tiempo se para: se quedarían a medias.
+    this.effects = game.finished ? [] : this.effects.filter(({ kind, start }) => progressOf(kind, start, game.time) !== null);
+    for (const effect of this.effects) {
+      if (effect.kind === 'blast') this.paintBlast(effect, view);
+      else if (effect.kind === 'beam') this.paintBeam(effect, view);
+      else if (effect.kind === 'hit') this.paintHit(effect, view);
+    }
     // Encima de todo, para que ningún vecino las tape.
     for (const enemy of game.enemies) this.paintHealth(enemy, view);
+    for (const effect of this.effects) if (effect.kind === 'kill' || effect.kind === 'leak') this.paintLabel(effect, view);
     if (range) this.paintRange(range, view);
     if (placing?.cell && placing.valid) this.paintPreview(placing.towerId, placing.cell, view);
   }
@@ -480,14 +506,127 @@ export class Renderer {
     });
   }
 
-  private addBlast({ x, y, attack, target }: Hit): void {
-    const { time } = this.game;
-    this.blasts = this.blasts.filter(({ start }) => time - start < BLAST_TIME);
-    if (attack.splash) this.blasts.push({ x, y, altitude: target ? this.altitudeOf(target) : 0, radius: attack.splash, start: time, projectile: attack.projectile });
+  private addEffects(moment: Moment, enemy: Enemy | null): void {
+    const { pack } = this.art;
+    const altitude = enemy ? this.altitudeOf(enemy) : 0;
+    for (const effect of effectsFor(moment)) {
+      if (effect.kind !== 'blast' && pack.effects?.[effect.kind] === false) continue;
+      const above =
+        effect.kind === 'leak'
+          ? this.painter.heightAbove(pack.goal, GOAL, 1) / 2
+          : enemy
+            ? this.painter.heightAbove(pack.enemies?.[enemy.defId], enemyFallback(enemy), 1)
+            : 0;
+      addEffect<Running>(this.effects, { ...effect, start: this.game.time, altitude: effect.kind === 'leak' ? 0 : altitude, above });
+    }
+  }
+
+  private effectColor(kind: keyof typeof EFFECT_COLORS): string {
+    const { effects, ui } = this.art.pack;
+    const theme = kind === 'kill' ? ui?.colors?.highlight : kind === 'leak' ? ui?.colors?.danger : undefined;
+    return effects?.[kind] || (theme ?? EFFECT_COLORS[kind]);
+  }
+
+  /** Un destello en el cuerpo del enemigo, donde llega el proyectil. */
+  private paintHit({ x, y, altitude, projectile, start, kind }: RunningOf<'hit'>, view: View): void {
+    const { ctx, cell } = this;
+    const progress = progressOf(kind, start, this.game.time) ?? 1;
+    const own = projectileSprite(this.art.pack, projectile)?.hit;
+    const at = toScreen(view, x, y);
+    ctx.save();
+    ctx.translate(at.x, at.y - (altitude + BODY) * cell);
+    ctx.globalAlpha = 1 - progress ** 2;
+    if (typeof own === 'object' && this.painter.usable(own)) {
+      this.painter.draw(ctx, own, PROJECTILE, { x: 0, y: 0, cell, step: Math.floor(progress * (own.frames ?? 1)) });
+    } else {
+      const reach = FLASH.radius * cell * (0.5 + 0.5 * progress);
+      ctx.beginPath();
+      for (let i = 0; i < FLASH.rays; i++) {
+        const angle = (i / FLASH.rays) * Math.PI * 2 + 0.4;
+        ctx.moveTo(Math.cos(angle) * reach * (0.35 + 0.4 * progress), Math.sin(angle) * reach * (0.35 + 0.4 * progress));
+        ctx.lineTo(Math.cos(angle) * reach, Math.sin(angle) * reach);
+      }
+      ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(1.5 * view.density, cell * 0.06);
+      ctx.strokeStyle = typeof own === 'string' ? own : this.effectColor('hit');
+      ctx.stroke();
+      this.circle({ x: 0, y: 0 }, reach * 0.45 * (1 - progress));
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  private paintBeam({ x, y, altitude, tower, start, kind }: RunningOf<'beam'>, view: View): void {
+    const { ctx, cell } = this;
+    const aim = screenDirection(view, x - tower.x, y - tower.y);
+    const length = Math.hypot(aim.x, aim.y) || 1;
+    const muzzle = this.art.pack.towers?.[tower.defId]?.muzzle;
+    const offset = muzzle ? flightOffset(muzzle, { x: aim.x / length, y: aim.y / length }, 0) : { x: 0, y: 0 };
+    const from = toScreen(view, tower.x, tower.y);
+    const to = toScreen(view, x, y);
+    ctx.save();
+    ctx.globalAlpha = 1 - (progressOf(kind, start, this.game.time) ?? 1);
+    ctx.beginPath();
+    ctx.moveTo(from.x + offset.x * cell, from.y + offset.y * cell);
+    ctx.lineTo(to.x, to.y - (altitude + BODY) * cell);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = BEAM_WIDTH * cell;
+    ctx.strokeStyle = this.effectColor('beam');
+    ctx.stroke();
+    ctx.lineWidth = (BEAM_WIDTH / 3) * cell;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** Lo que se cobra o las vidas que se pierden: sube y al final se desvanece, sin salirse del lienzo. */
+  private paintLabel({ x, y, kind, amount, start, altitude, above }: RunningOf<'kill' | 'leak'>, view: View): void {
+    const { ctx, cell } = this;
+    const { size, least, rise } = LABEL[kind];
+    const progress = progressOf(kind, start, this.game.time) ?? 1;
+    const label = this.label(kind, amount, Math.round(Math.max(size * cell, least * view.density)));
+    const at = toScreen(view, x, y);
+    const left = Math.min(Math.max(at.x - label.width / 2, 0), view.width - label.width);
+    const top = Math.min(Math.max(at.y - (altitude + above + rise * (1 - (1 - progress) ** 2)) * cell - label.height, 0), view.height - label.height);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (1 - progress) * 2.5);
+    ctx.drawImage(label, Math.round(left), Math.round(top));
+    ctx.restore();
+  }
+
+  private label(kind: 'kill' | 'leak', amount: number, size: number): HTMLCanvasElement {
+    const { say } = this.game;
+    const { ui } = this.art.pack;
+    const text = kind === 'kill' ? say('gain', { money: formatNumber(amount) }) : say('livesLost', { lives: formatNumber(amount) });
+    const key = `${kind} ${text} ${size}`;
+    const done = this.labels.get(key);
+    if (done) return done;
+    const canvas = this.createCanvas();
+    const icon = kind === 'leak' && ui?.icons?.lives ? this.painter.raster(ui.icons.lives, size, size) : undefined;
+    const shown = kind === 'leak' && !icon ? `${text} ♥` : text;
+    // Las cifras y sus signos ocupan poco más de media letra.
+    const width = Math.ceil([...shown].length * size * 0.62);
+    const margin = Math.ceil(size * 0.2);
+    canvas.width = width + margin * 2 + (icon ? size : 0);
+    canvas.height = size + margin * 2;
+    const ctx = contextOf(canvas);
+    ctx.font = `800 ${size}px ${ui?.font ?? 'system-ui, sans-serif'}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = size * 0.24;
+    ctx.strokeStyle = 'rgba(20, 16, 10, 0.85)';
+    ctx.strokeText(shown, margin + width / 2, canvas.height / 2);
+    ctx.fillStyle = this.effectColor(kind);
+    ctx.fillText(shown, margin + width / 2, canvas.height / 2);
+    if (icon) ctx.drawImage(icon, margin + width, margin, size, size);
+    this.labels.set(key, canvas);
+    return canvas;
   }
 
   /** Ocupa justo el área a la que daña. */
-  private paintBlast({ x, y, altitude, radius, start, projectile }: Blast, view: View): void {
+  private paintBlast({ kind, x, y, altitude, radius, start, projectile }: RunningOf<'blast'>, view: View): void {
     const since = this.game.time - start;
     const sprite = projectileSprite(this.art.pack, projectile)?.blast;
     const step = blastFrame(sprite ?? {}, since);
@@ -501,7 +640,7 @@ export class Renderer {
       this.ctx.restore();
       return;
     }
-    const progress = since / BLAST_TIME;
+    const progress = progressOf(kind, start, this.game.time) ?? 1;
     onFloor(this.ctx, view, (floor) => {
       const at = toScreen(floor, x, y);
       this.circle({ x: at.x, y: at.y - altitude * floor.cell }, radius * floor.cell * (0.3 + 0.7 * progress));

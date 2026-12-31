@@ -29,6 +29,8 @@ export function heavyGame(def: GameDefinition, levelId: string): Game {
     const tower = game.build(ids[built.length % ids.length]!, cell % cols, Math.floor(cell / cols));
     if (tower) built.push(tower);
   }
+  // Cada impacto cuenta como una baja para el dibujo: nadie muere, pero sus textos también se miden.
+  game.hooks.on('hit', ({ tower }, victim) => game.hooks.emit('enemyKilled', victim, tower, victim.def.reward));
   game.startNextWave();
   return game;
 }
