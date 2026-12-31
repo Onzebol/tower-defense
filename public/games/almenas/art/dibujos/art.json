@@ -86,6 +86,11 @@
       "image": "caballero.png", "frames": 4, "stride": 0.8, "size": 1.1, "anchor": [0.5, 0.88], "flip": true, "shadow": true,
       "up": { "image": "caballero-espalda.png", "frames": 4, "stride": 0.8, "size": 0.87, "anchor": [0.5, 0.877], "shadow": true },
       "down": { "image": "caballero-frente.png", "frames": 4, "stride": 0.8, "size": 0.88, "anchor": [0.5, 0.877], "shadow": true }
+    },
+    "murcielago": {
+      "image": "murcielago.png", "frames": 4, "stride": 0.6, "size": 1.24, "anchor": [0.52, 0.93], "flip": true, "altitude": 0.45,
+      "up": { "image": "murcielago-espalda.png", "frames": 4, "stride": 0.6, "size": 1.259, "anchor": [0.5, 0.99] },
+      "down": { "image": "murcielago-frente.png", "frames": 4, "stride": 0.6, "size": 1.254, "anchor": [0.5, 0.947] }
     }
   },
   "projectiles": {

@@ -123,6 +123,34 @@ export function joinFrames(frames) {
   return { width, height, data };
 }
 
+export function joinCells(picture, boxes, [cols, rows], margin = 0) {
+  const cell = { width: picture.width / cols, height: picture.height / rows };
+  // Dónde queda cada dibujo dentro de su celda, que es la de su centro.
+  const places = boxes.map(({ x, y, width, height }) => {
+    const left = x - Math.round(Math.floor((x + width / 2) / cell.width) * cell.width);
+    const top = y - Math.round(Math.floor((y + height / 2) / cell.height) * cell.height);
+    if (left < 0 || top < 0 || left + width > Math.ceil(cell.width) || top + height > Math.ceil(cell.height)) {
+      throw new Error(`El dibujo en ${x}, ${y}, de ${width}×${height}, se sale de su celda: ¿es una rejilla de ${cols}×${rows}?`);
+    }
+    return { left, top };
+  });
+  const fromX = Math.min(...places.map(({ left }) => left));
+  const fromY = Math.min(...places.map(({ top }) => top));
+  const column = Math.max(...places.map(({ left }, i) => left + boxes[i].width)) - fromX + margin * 2;
+  const height = Math.max(...places.map(({ top }, i) => top + boxes[i].height)) - fromY + margin * 2;
+  const width = column * boxes.length;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (const [i, box] of boxes.entries()) {
+    const cut = crop(picture, box);
+    const left = i * column + margin + places[i].left - fromX;
+    const top = margin + places[i].top - fromY;
+    for (let row = 0; row < cut.height; row++) {
+      data.set(cut.data.subarray(row * cut.width * 4, (row + 1) * cut.width * 4), ((top + row) * width + left) * 4);
+    }
+  }
+  return { width, height, data };
+}
+
 export function joinAngles(cuts, angles) {
   if (cuts.length === 0 || cuts.length % angles !== 0) {
     throw new Error(`Hay ${cuts.length} dibujos de la misma pieza: con ${angles} ángulos tiene que ser múltiplo de ${angles}.`);

@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import sharp from 'sharp';
-import { crop, findDrawings, joinAngles, joinFrames, removeBackground } from './recortar.mjs';
+import { crop, findDrawings, joinAngles, joinCells, joinFrames, removeBackground } from './recortar.mjs';
 
 const USAGE = `Uso: node scripts/preparar-imagenes.mjs <hoja> --salida <carpeta> --nombres a,b,c
 
@@ -10,6 +10,8 @@ const USAGE = `Uso: node scripts/preparar-imagenes.mjs <hoja> --salida <carpeta>
                 Un nombre repetido une esos dibujos en una tira de fotogramas.
   --angulos     La hoja lleva tantos ángulos, uno por columna, y un fotograma por fila: los une en
                 una tabla con una fila por ángulo, alineada por la peana.
+  --rejilla     Columnas y filas de la hoja, como 4x3. Cada fotograma conserva su sitio en la celda,
+                en vez de apoyarse abajo: para lo que vuela.
   --hoja        No recorta: guarda la hoja entera sin fondo y da el \`frame\` de cada dibujo.
   --interior    Quita el color del fondo también de dentro: huecos cerrados y resplandores.
   --margen      Píxeles transparentes alrededor de cada recorte (4).
@@ -30,6 +32,7 @@ async function main() {
       salida: { type: 'string' },
       nombres: { type: 'string' },
       angulos: { type: 'string' },
+      rejilla: { type: 'string' },
       hoja: { type: 'boolean', default: false },
       interior: { type: 'boolean', default: false },
       margen: { type: 'string' },
@@ -39,6 +42,9 @@ async function main() {
   });
   const [source] = positionals;
   if (!source || !values.salida || !values.nombres) throw new Error(USAGE);
+  const grid = values.rejilla === undefined ? undefined : /^([1-9]\d*)x([1-9]\d*)$/.exec(values.rejilla)?.slice(1).map(Number);
+  if (values.rejilla !== undefined && !grid) throw new Error('--rejilla debe ser columnas y filas, como 4x3.');
+  if (grid && values.angulos) throw new Error('--rejilla y --angulos no se pueden usar juntos.');
   const names = values.nombres.split(',').map((name) => name.trim());
 
   const { data, info } = await sharp(source).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -72,8 +78,9 @@ async function main() {
   const margin = number(values.margen, 'margen') ?? 4;
   for (const name of new Set(names)) {
     if (name === '-') continue;
-    const cuts = boxes.filter((_, i) => names[i] === name).map((box) => crop(clean, box, margin));
-    const image = cuts.length === 1 ? cuts[0] : angles ? joinAngles(cuts, angles) : joinFrames(cuts);
+    const own = boxes.filter((_, i) => names[i] === name);
+    const cuts = own.map((box) => crop(clean, box, margin));
+    const image = cuts.length === 1 ? cuts[0] : grid ? joinCells(clean, own, grid, margin) : angles ? joinAngles(cuts, angles) : joinFrames(cuts);
     await save(image, name);
     console.log(`${name}.png  ${image.width}×${image.height}${cuts.length > 1 ? `, ${cuts.length} dibujos` : ''}`);
   }

@@ -23,6 +23,12 @@ export function findDrawings(picture: Picture, options?: { join?: number }): Box
 /** Tira de fotogramas en columnas iguales, apoyados abajo y con el peso del dibujo en el centro. */
 export function joinFrames(frames: Picture[]): Picture;
 /**
+ * Tira de fotogramas que conservan su sitio en la celda de una hoja de
+ * `[columnas, filas]`: para lo que no se apoya en el suelo, como lo que vuela.
+ * Lanza si un dibujo se sale de su celda.
+ */
+export function joinCells(picture: Picture, boxes: Box[], grid: readonly [cols: number, rows: number], margin?: number): Picture;
+/**
  * Tabla de una pieza que gira: una fila por ángulo y una columna por fotograma,
  * con la peana de todos en el mismo sitio. Los dibujos vienen en orden de
  * lectura de una hoja con un ángulo por columna.
