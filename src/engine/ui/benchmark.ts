@@ -16,13 +16,12 @@ export function heavyGame(def: GameDefinition, levelId: string): Game {
   }));
   const heavy: GameDefinition = {
     ...def,
-    rules: { ...def.rules, startingMoney: 1e6, startingLives: 1e6 },
     enemies: Object.fromEntries(Object.entries(def.enemies).map(([id, enemy]) => [id, { ...enemy, health: 1e9, speed: 0.8 }])),
-    levels: def.levels.map((level) => (level.id === levelId ? { ...level, waves: [{ groups }] } : level)),
+    levels: def.levels.map((level) => (level.id === levelId ? { ...level, startingMoney: 1e6, startingLives: 1e6, waves: [{ groups }] } : level)),
   };
   const game = new Game(heavy, levelId);
   const { cols, rows } = game.map;
-  const ids = Object.keys(def.towers);
+  const ids = Object.keys(game.def.towers);
   const built: Tower[] = [];
   // De tres en tres casillas, y luego los huecos: así quedan repartidas por el mapa.
   for (let i = 0; i < cols * rows * 3 && built.length < TOWERS; i++) {

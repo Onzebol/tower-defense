@@ -104,6 +104,20 @@ Un nivel se puede escribir dentro de `game.json`, como arriba, o en su propio fi
 
 El fichero lleva lo mismo que un nivel escrito dentro, y su `id` es su nombre. `readGame` (`src/engine/core/levels.ts`) los junta al cargar: el resto del motor recibe el juego completo y no sabe de dónde ha salido cada nivel. Los errores dicen de qué fichero son: `levels/la-aldea.json · waves[0].groups[0].enemy: …`.
 
+### Reglas de un nivel
+
+Cada nivel puede cambiar las reglas del juego. Todos estos campos son opcionales, y lo que no se pone es lo del juego:
+
+| Campo | Qué cambia |
+|---|---|
+| `startingMoney`, `startingLives`, `timeBetweenWaves` | Las mismas reglas de `rules` |
+| `towers` | Qué torres se pueden construir: `["arqueros", "mago"]` |
+| `mechanics` | Mecánicas que enciende, apaga o configura: `{ "selling": false, "upgrades": { "maxLevel": 1 } }` |
+
+Los enemigos los dicen las oleadas. Las mecánicas se deciden en este orden: juego, nivel y opciones de la partida. Un objeto cambia solo los campos que trae.
+
+`gameInLevel` (`src/engine/core/levelRules.ts`) da el juego tal como es en un nivel, y eso es `game.def`: la interfaz, el dibujo y el bot no saben que hay reglas por nivel.
+
 ### Validación
 
 Los datos los escribe una persona, así que se comprueban al cargar. Cada problema dice dónde está y qué se esperaba:

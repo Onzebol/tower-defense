@@ -76,6 +76,11 @@ export interface LevelDef {
   /** Si se indican, sustituyen a los de `rules` en este nivel. */
   startingMoney?: number;
   startingLives?: number;
+  timeBetweenWaves?: number;
+  /** Las torres que se pueden construir. Por defecto, todas las del juego. */
+  towers?: string[];
+  /** Mecánicas que este nivel enciende, apaga o configura, por encima de lo que diga el juego. */
+  mechanics?: Record<string, MechanicSetting>;
 }
 
 export const MAP_VIEWS = ['rectangular', 'isometrica'] as const;
