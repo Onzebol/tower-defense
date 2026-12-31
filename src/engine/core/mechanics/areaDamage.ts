@@ -40,7 +40,7 @@ export const areaDamage: Mechanic<{ edgeDamage: number }> = {
       return amount * (1 - (1 - edgeDamage) * distance);
     });
     game.hooks.filter('statsInfo', (lines, { attack }) =>
-      attack.splash ? [...lines, { label: 'Área', value: formatNumber(attack.splash) }] : lines,
+      attack.splash ? [...lines, { label: game.say('statArea'), value: formatNumber(attack.splash) }] : lines,
     );
   },
 

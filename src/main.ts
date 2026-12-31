@@ -122,7 +122,7 @@ function goTo(url: string): void {
 
 function play(def: GameDefinition, levelId: string, art: LoadedArt, say: Say, notice?: string): void {
   const measuring = new URLSearchParams(location.search).has('medir');
-  const game = measuring ? heavyGame(def, levelId) : new Game(def, levelId);
+  const game = measuring ? heavyGame(def, levelId) : new Game(def, levelId, { say });
   const screen = new PlayScreen(app!, game, {
     art,
     say,

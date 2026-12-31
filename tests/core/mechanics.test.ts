@@ -4,6 +4,7 @@ import { Game, type GameOptions } from '../../src/engine/core/game';
 import { CATALOG, mechanicsCheck, type Mechanic } from '../../src/engine/core/mechanics';
 import type { GameDefinition, MechanicSetting } from '../../src/engine/core/types';
 import { validateGame } from '../../src/engine/core/validate';
+import { createSay } from '../../src/engine/strings';
 
 const definition = (mechanics?: Record<string, MechanicSetting>): GameDefinition => ({
   id: 'prueba',
@@ -124,6 +125,20 @@ describe('ficha y acciones de una torre', () => {
     expect(game.describeStats(stats)).toEqual(basic);
     game.hooks.filter('statsInfo', (lines, { attack }) => [...lines, { label: 'Doble', value: String(attack.damage * 2) }]);
     expect(game.describeStats(stats)).toEqual([...basic, { label: 'Doble', value: '10' }]);
+  });
+
+  it('la ficha usa los textos que se le den a la partida', () => {
+    const game = new Game(definition({ areaDamage: true }), 'uno', { say: createSay({ statDamage: 'Potencia', statSeconds: '{seconds} seg' }) });
+    expect(game.describeStats({ range: 1, cooldown: 2, attack: { damage: 3, splash: 1.5 } })).toEqual([
+      { label: 'Potencia', value: '3' },
+      { label: 'Alcance', value: '1' },
+      { label: 'Recarga', value: '2 seg' },
+      { label: 'Área', value: '1,5' },
+    ]);
+  });
+
+  it('una torre recién construida no tiene mejoras, y ha costado lo suyo', () => {
+    expect(new Game(definition(), 'uno').build('arco', 0, 1)).toMatchObject({ level: 0, maxLevel: 0, invested: 50 });
   });
 
   it('towerActions da las que ofrezcan las mecánicas para esa torre', () => {
