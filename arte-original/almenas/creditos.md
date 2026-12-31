@@ -21,6 +21,7 @@
 | `suelo-empedrado.png` | Gemini, en la web | 2026-12-31 | El de `suelo-empedrado.png`, en el mismo encargo |
 | `suelo-agua.png` | Gemini, en la web | 2026-12-31 | El de `suelo-agua.png`, en el mismo encargo |
 | `suelo-bordes.png` | Gemini, en la web | 2026-12-31 | El de `suelo-bordes.png`, en el mismo encargo, con las texturas del camino, el empedrado y el agua de referencia |
+| `torres-mejoradas.png` | Gemini, en la web | 2026-12-31 | El de `torres-mejoradas.png`, en el mismo encargo, con las cuatro torres vacías de referencia. La del mago de nivel 3 sale más baja: en `art.json` va más grande |
 
 Los dibujos sueltos salen de estas hojas con [`scripts/preparar-imagenes.mjs`](../../scripts/README.md):
 
@@ -45,6 +46,9 @@ node scripts/preparar-imagenes.mjs arte-original/almenas/enemigos-espalda.png \
   --nombres peon-espalda,peon-espalda,peon-espalda,peon-espalda,jinete-espalda,jinete-espalda,jinete-espalda,jinete-espalda,caballero-espalda,caballero-espalda,caballero-espalda,caballero-espalda
 node scripts/preparar-imagenes.mjs arte-original/almenas/torre-arqueros.png \
   --salida public/games/almenas/art/dibujos --interior --nombres arqueros
+node scripts/preparar-imagenes.mjs arte-original/almenas/torres-mejoradas.png \
+  --salida public/games/almenas/art/dibujos --interior \
+  --nombres arqueros-2,ballesta-2,mago-2,bombarda-2,arqueros-3,ballesta-3,mago-3,bombarda-3
 node scripts/preparar-imagenes.mjs arte-original/almenas/arquero-angulos.png \
   --salida public/games/almenas/art/dibujos --interior --angulos 5 \
   --nombres arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero,arquero

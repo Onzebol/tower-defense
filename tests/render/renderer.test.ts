@@ -64,6 +64,21 @@ function setup(art?: LoadedArt) {
 }
 
 describe('Renderer', () => {
+  it('una torre mejorada con dibujo para su nivel no lleva marcas', () => {
+    const image = { naturalWidth: 10, naturalHeight: 10 } as HTMLImageElement;
+    const towers = { torre: { image: 'a.png', levels: [{ image: 'a.png' }, { image: 'b.png' }] } };
+    const { game, canvas, renderer } = setup({ pack: { id: 'p', name: 'P', towers }, images: new Map([['a.png', image], ['b.png', image]]), problems: [] });
+    renderer.resize(800, 400);
+    const tower = game.build('torre', 2, 0)!;
+    tower.level = 1;
+    renderer.render();
+    expect(canvas.count('arc')).toBe(0);
+    // Para el siguiente no hay dibujo: vuelven las marcas.
+    tower.level = 2;
+    renderer.render();
+    expect(canvas.count('arc')).toBe(2);
+  });
+
   it('una torre mejorada lleva una marca por mejora', () => {
     const { game, canvas, renderer } = setup();
     renderer.resize(800, 400);

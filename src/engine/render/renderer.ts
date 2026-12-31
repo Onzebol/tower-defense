@@ -351,6 +351,8 @@ export class Renderer {
 
   private paintTower(at: Point, id: string, angle?: number, shot: { since?: number | undefined; cooldown: number } = { cooldown: 0 }, level = 0): void {
     this.paintTowerBody(at, id, level, angle, shot);
+    // Con dibujo propio, el nivel ya se ve.
+    if (this.painter.usable(this.art.pack.towers?.[id]?.levels?.[level])) return;
     const { color, radius, gap, down } = LEVEL_MARK;
     for (let i = 0; i < level; i++) {
       const x = at.x + (i - (level - 1) / 2) * gap * this.cell;

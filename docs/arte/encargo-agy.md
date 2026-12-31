@@ -19,6 +19,7 @@ Genera **trece hojas de dibujos** con tu herramienta de generación de imágenes
 | `torre-arqueros.png` | La torre de arqueros con la plataforma vacía | 1 dibujo | Verde `#00FF00` |
 | `arquero-angulos.png` | El arquero en 5 ángulos, con 3 fotogramas de disparo | 3 filas × 5 columnas | Verde `#00FF00` |
 | `torre-mago.png` | La torre del mago con la plataforma vacía | 1 dibujo | Verde `#00FF00` |
+| `torres-mejoradas.png` | Las cuatro torres vacías, en nivel 2 y en nivel 3 | 2 filas × 4 columnas | Verde `#00FF00` |
 | `mago-angulos.png` | El mago en 5 ángulos, con 3 fotogramas de hechizo | 3 filas × 5 columnas | Verde `#00FF00` |
 | `enemigos.png` | 6 enemigos quietos | 2 filas × 3 columnas | Verde `#00FF00` |
 | `adornos.png` | 4 adornos del terreno | 2 filas × 2 columnas | Magenta `#FF00FF` |
@@ -441,6 +442,32 @@ View: exactly from above, completely flat, like a floor plan. No perspective, no
 Art style: vibrant stylized cartoon art for a casual mobile strategy game, thick clean outlines, smooth cel shading, few small details.
 
 Background: one perfectly uniform flat pure magenta #FF00FF across the whole image, also inside the holes of the rings. No grass. No pink or magenta in the shapes. No glow, no blur, no text, no numbers, no grid lines. Every shape is fully visible, with generous empty margin, and none of them touch. Aspect ratio 3:2.
+```
+
+### 21. `torres-mejoradas.png` — fondo `green #00FF00`
+
+Con las cuatro torres vacías, en una sola imagen de referencia.
+
+```
+Game asset sprite sheet: 8 medieval towers in a clean grid of 2 rows by 4 columns, evenly spaced.
+
+The attached image is the reference: the 4 basic towers of the game, all with an EMPTY open platform on top. Draw the upgraded versions of these same 4 towers, in the same order from left to right.
+
+Row 1: level 2 of each tower, reinforced.
+Row 2: level 3 of each tower, the richest and most powerful.
+
+Column 1, archer tower: level 2 adds a wide iron band and a second blue banner. Level 3 adds gold trim on the battlements, gold-edged blue banners and small round shields on the wall.
+Column 2, ballista tower: level 2 replaces the wooden posts with thicker posts with iron plates. Level 3 has full stone walls with iron corners, gold rivets and a blue banner.
+Column 3, wizard tower: level 2 adds purple crystals on the wall and a gold band. Level 3 adds larger glowing-looking violet crystals, gold star ornaments and gold window frames.
+Column 4, cannon tower: level 2 adds a second thick iron band and iron plates. Level 3 has dark iron armor plates, gold rivets and gold trim on the blue blocks.
+
+Very important: every tower keeps EXACTLY the same silhouette proportions as in the reference: same total height, same width, same round stone base on the ground, same platform at the same height, same size and same tilt. Ornaments stay on the wall and on the battlements. Nothing rises above the battlements. The platform floor is completely empty and flat: no people, no weapons, no crystals, no flags on it.
+
+Same three-quarter top-down camera as the reference: seen from the front and from above, about 45 degrees. Each tower is symmetrical and centered in its cell. The level must be clear at a glance even at 64 pixels: level 2 looks iron and solid, level 3 looks gold and rich.
+
+Art style: identical to the reference. Vibrant stylized cartoon art for a casual mobile strategy game, thick dark outlines, bold clean shapes, smooth cel shading, saturated colors.
+
+Background: one perfectly uniform flat pure green #00FF00 across the whole image. No green on the towers. No shadows on the background, no grass, no ground, no glow, no sparkles, no text, no numbers, no grid lines. Every tower is fully visible, with generous empty margin, and none of them touch. Aspect ratio 16:9 or the closest wide format.
 ```
 
 ## Revisa cada hoja antes de darla por buena
