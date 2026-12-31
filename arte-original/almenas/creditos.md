@@ -22,6 +22,9 @@
 | `suelo-agua.png` | Gemini, en la web | 2026-12-31 | El de `suelo-agua.png`, en el mismo encargo |
 | `suelo-bordes.png` | Gemini, en la web | 2026-12-31 | El de `suelo-bordes.png`, en el mismo encargo, con las texturas del camino, el empedrado y el agua de referencia |
 | `torres-mejoradas.png` | Gemini, en la web | 2026-12-31 | El de `torres-mejoradas.png`, en el mismo encargo, con las cuatro torres vacías de referencia. La del mago de nivel 3 sale más baja: en `art.json` va más grande |
+| `torre-escarcha.png` | Gemini, en la web | 2026-12-31 | El de `torre-escarcha.png`, en el mismo encargo, con la torre de escarcha de `torres.png` y los tres niveles del mago de referencia |
+| `hechicera-angulos.png` | Gemini, en la web | 2026-12-31 | El de `hechicera-angulos.png`, en el mismo encargo, con `mago-angulos.png` de referencia |
+| `estallido.png` | Gemini, en la web | 2026-12-31 | El de `estallido.png`, en el mismo encargo, con `explosion.png` de referencia |
 
 Los dibujos sueltos salen de estas hojas con [`scripts/preparar-imagenes.mjs`](../../scripts/README.md):
 
@@ -59,7 +62,7 @@ node scripts/preparar-imagenes.mjs arte-original/almenas/mago-angulos.png \
   --nombres mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje
 node scripts/preparar-imagenes.mjs arte-original/almenas/proyectiles.png \
   --salida public/games/almenas/art/dibujos --interior \
-  --nombres flecha,virote,hechizo,bala,-,moneda,corazon,estandarte
+  --nombres flecha,virote,hechizo,bala,esquirla,moneda,corazon,estandarte
 node scripts/preparar-imagenes.mjs arte-original/almenas/adornos.png \
   --salida public/games/almenas/art/dibujos --interior \
   --nombres arbol,pino,roca,arbusto
@@ -67,6 +70,14 @@ node scripts/preparar-imagenes.mjs arte-original/almenas/bombarda-angulos.png \
   --salida public/games/almenas/art/dibujos --interior --angulos 5 \
   --nombres bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon
 node scripts/preparar-imagenes.mjs arte-original/almenas/explosion.png \
+  --salida public/games/almenas/art/dibujos --interior --hoja --union 60 \
+  --nombres a,b,c,d
+node scripts/preparar-imagenes.mjs arte-original/almenas/torre-escarcha.png \
+  --salida public/games/almenas/art/dibujos --interior --nombres escarcha,escarcha-2,escarcha-3
+node scripts/preparar-imagenes.mjs arte-original/almenas/hechicera-angulos.png \
+  --salida public/games/almenas/art/dibujos --interior --angulos 5 \
+  --nombres hechicera,hechicera,hechicera,hechicera,hechicera,hechicera,hechicera,hechicera,hechicera,hechicera,hechicera,hechicera,hechicera,hechicera,hechicera
+node scripts/preparar-imagenes.mjs arte-original/almenas/estallido.png \
   --salida public/games/almenas/art/dibujos --interior --hoja --union 60 \
   --nombres a,b,c,d
 ```

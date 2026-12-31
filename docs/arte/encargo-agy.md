@@ -20,6 +20,9 @@ Genera **trece hojas de dibujos** con tu herramienta de generación de imágenes
 | `arquero-angulos.png` | El arquero en 5 ángulos, con 3 fotogramas de disparo | 3 filas × 5 columnas | Verde `#00FF00` |
 | `torre-mago.png` | La torre del mago con la plataforma vacía | 1 dibujo | Verde `#00FF00` |
 | `torres-mejoradas.png` | Las cuatro torres vacías, en nivel 2 y en nivel 3 | 2 filas × 4 columnas | Verde `#00FF00` |
+| `torre-escarcha.png` | La torre de escarcha vacía, en sus tres niveles | 1 fila × 3 columnas | Verde `#00FF00` |
+| `hechicera-angulos.png` | La hechicera en 5 ángulos, con 3 fotogramas de disparo | 3 filas × 5 columnas | Verde `#00FF00` |
+| `estallido.png` | El estallido de hielo en 4 fotogramas | 1 fila × 4 columnas | Verde `#00FF00` |
 | `mago-angulos.png` | El mago en 5 ángulos, con 3 fotogramas de hechizo | 3 filas × 5 columnas | Verde `#00FF00` |
 | `enemigos.png` | 6 enemigos quietos | 2 filas × 3 columnas | Verde `#00FF00` |
 | `adornos.png` | 4 adornos del terreno | 2 filas × 2 columnas | Magenta `#FF00FF` |
@@ -468,6 +471,84 @@ Same three-quarter top-down camera as the reference: seen from the front and fro
 Art style: identical to the reference. Vibrant stylized cartoon art for a casual mobile strategy game, thick dark outlines, bold clean shapes, smooth cel shading, saturated colors.
 
 Background: one perfectly uniform flat pure green #00FF00 across the whole image. No green on the towers. No shadows on the background, no grass, no ground, no glow, no sparkles, no text, no numbers, no grid lines. Every tower is fully visible, with generous empty margin, and none of them touch. Aspect ratio 16:9 or the closest wide format.
+```
+
+### 22. `torre-escarcha.png` — fondo `green #00FF00`
+
+Con la torre de escarcha de `torres.png` y los tres niveles del mago, en una sola imagen, de referencia.
+
+```
+Game asset sprite sheet: 3 upgrade levels of ONE medieval frost tower, in a single row of 3 equal cells, evenly spaced.
+
+The attached image is the reference. On the far left is the current frost tower. The 3 towers on the right are the 3 levels of another tower of the same game: they show the camera, the open platform and how much a tower changes per level. Draw the frost tower on the left, redesigned with an EMPTY open platform on top like the towers on the right.
+
+Keep from the left tower: round pale-blue ice-brick body, small arched windows, small arched door, snow and icicles hanging under the battlements, and the round grey stone base on the ground.
+Remove the roof and the big crystals on top. The top is a round, completely flat and empty platform of pale-blue ice tiles with a simple white snowflake in the center, surrounded by low battlements.
+
+Cell 1, level 1: pale-blue ice bricks, white snow on the battlements, short icicles.
+Cell 2, level 2: the same tower reinforced with a wide dark iron band with rivets, and blue ice crystals on the wall.
+Cell 3, level 3: the same tower with gold trim on the battlements, gold window frames and door frame, a gold band, and larger deep-blue ice crystals on the wall.
+
+Very important: the 3 towers have EXACTLY the same total height, the same width, the same stone base and the same platform at the same height, same size and same tilt. Ornaments stay on the wall and on the battlements. Nothing rises above the battlements. The platform floor is empty: no people, no weapons, no crystals on it.
+
+Same three-quarter top-down camera as the reference: seen from the front and from above, about 45 degrees. Each tower is symmetrical and centered in its cell. Height between the short and the tall towers of the reference. The level must be clear at a glance even at 64 pixels: level 2 has dark iron, level 3 has gold.
+
+Art style: identical to the reference. Vibrant stylized cartoon art for a casual mobile strategy game, thick dark outlines, bold clean shapes, smooth cel shading, saturated colors.
+
+Background: one perfectly uniform flat pure green #00FF00 across the whole image. No green or turquoise on the towers. No glow, no halo, no sparkles, no shadows on the background, no grass, no ground, no text, no numbers, no grid lines. Every tower is fully visible, with generous empty margin, and none of them touch. Aspect ratio 16:9 or the closest wide format.
+```
+
+### 23. `hechicera-angulos.png` — fondo `green #00FF00`
+
+Con `mago-angulos.png` de referencia.
+
+```
+Game asset animation sprite sheet of ONE frost sorceress, seen from 5 different angles, in a clean grid of 3 rows by 5 columns, evenly spaced, 15 drawings in total.
+
+The attached sheet is the reference. Use exactly the same grid, the same 5 angles, the same camera, the same art style, the same body proportions and the same character height, but with a frost sorceress instead of the wizard. Do not copy the wizard's hat, beard or purple robe.
+
+The frost sorceress belongs to the same army: long ice-blue coat with thick white fur trim on the collar, cuffs and hem, silver belt, long white braided hair, a small silver tiara with one blue gem, white boots, and a tall silver staff with a big sharp pale-blue ice crystal on top. Calm, determined face. Modest, warm winter clothes.
+
+Columns, the direction the sorceress aims on screen:
+Column 1: straight up, away from the viewer; we see her back.
+Column 2: diagonally up and to the right; seen from behind, three-quarter back view, the face is NOT visible.
+Column 3: exactly to the right, side view.
+Column 4: diagonally down and to the right; face partly visible.
+Column 5: straight down, toward the viewer; seen from the front.
+
+Rows, the spell animation, with the same 5 angles in every row:
+Row 1, charging: staff held upright and close to the body, free hand raised, crystal bright blue.
+Row 2, casting: staff thrust forward toward the target with the arm fully extended, crystal almost white.
+Row 3, recovering: staff lowered halfway, free hand down, crystal dark blue.
+
+It is exactly the same sorceress in all 15 drawings, with the same size, colors and equipment. She stands still: both feet are planted and stay in the same position within every cell in all rows and columns, and the staff never touches the ground. Only the body angle changes between columns, and only the arms, staff and crystal color change between rows.
+
+Camera: three-quarter top-down view, seen from the front and from above, about 45 degrees. The camera never moves; only the sorceress turns.
+
+It must read clearly at 48 pixels: big white braid, white fur, big crystal, few small details.
+
+Background: one perfectly uniform flat pure green #00FF00 across the whole image. No green or turquoise on the sorceress. The spell itself is NOT drawn: no magic rays, no snowflakes, no sparkles, no glow around the crystal. No shadows, no ground, no platform, no text, no numbers, no grid lines. Every drawing is fully visible, with generous empty margin, and none of them touch. Aspect ratio 5:3 or the closest wide format.
+```
+
+### 24. `estallido.png` — fondo `green #00FF00`
+
+Con `explosion.png` de referencia.
+
+```
+Game asset animation sprite sheet: ONE cartoon frost burst in 4 frames, in a single row of 4 equal cells, evenly spaced.
+
+The attached sheet is the reference for the grid, the frame sizes, the camera and the art style. Draw the same kind of animation, but made of ice and snow instead of fire and smoke.
+
+Frame 1: small, white and pale-blue burst with short pointed ice spikes.
+Frame 2: large round star of sharp light-blue ice crystals around a white center, the biggest frame.
+Frame 3: same size, breaking into chunky blue ice pieces and white snow puffs, with an open center.
+Frame 4: a few small separate pale-blue ice pieces in a ring, almost gone.
+
+All frames are centered on the same point of their cell and roughly circular, seen from above at about 45 degrees.
+
+Art style: vibrant stylized cartoon art for a casual mobile strategy game, thick dark outlines, bold clean shapes, smooth cel shading, saturated colors. Solid opaque shapes with crisp hard edges. It must read clearly at 64 pixels.
+
+Background: one perfectly uniform flat pure green #00FF00 across the whole image. No green or turquoise in the burst. No fire, no orange, no transparency, no blur, no glow, no halo, no thin sparks, no ground, no shadows, no text, no numbers, no grid lines. Every frame is fully visible, with generous empty margin, and none of them touch. Aspect ratio 4:1 or the closest wide format.
 ```
 
 ## Revisa cada hoja antes de darla por buena

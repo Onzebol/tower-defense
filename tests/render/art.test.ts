@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { GameDefinition } from '../../src/engine/core/types';
 import { imageFiles, loadArt, loadPack, packFiles, SHAPES_PACK, validateArt, type ArtPack } from '../../src/engine/render/art';
@@ -58,6 +59,19 @@ describe('imageFiles', () => {
       'tierra.png',
       'torreta.png',
     ]);
+  });
+});
+
+describe('validateArt: statuses', () => {
+  const game = { ...(JSON.parse(readFileSync(new URL('../fixtures/game.json', import.meta.url), 'utf8')) as GameDefinition) };
+  const [tower] = Object.values(game.towers);
+  tower!.attack.effects = [{ type: 'frío', duration: 1, speedFactor: 0.5 }];
+  const problems = (statuses: unknown) => validateArt({ id: 'p', name: 'P', statuses }, game).map(({ level, where }) => [level, where]);
+
+  it('un color por tipo de efecto; `*` vale para los demás', () => {
+    expect(problems({ frío: '#6cf', '*': '#a0c' })).toEqual([]);
+    expect(problems({ frío: 3 })).toEqual([['error', 'statuses.frío']]);
+    expect(problems({ fuego: '#f00' })).toEqual([['note', 'statuses.fuego']]);
   });
 });
 

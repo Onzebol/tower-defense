@@ -189,6 +189,22 @@ function almenas({ game, problems }: AssembledGame): void {
     });
   });
 
+  it('en «Almenas», la escarcha ayuda a las demás más que gastar lo mismo en arqueros', () => {
+    /** Vidas que se pierden en la última oleada, con enemigos más flojos porque hay pocas torres. */
+    const leaked = (extra: string[]) => {
+      const def = load();
+      for (const enemy of Object.values(def.enemies)) enemy.health *= 0.2;
+      const level = def.levels.find(({ id }) => id === 'camino-real')!;
+      level.waves = level.waves.slice(-1);
+      const game = new Game({ ...def, rules: { ...def.rules, startingMoney: 1e5, startingLives: 1000 } }, level.id);
+      for (const id of ['arqueros', 'arqueros', ...extra, 'arqueros', 'arqueros', 'arqueros', 'arqueros']) game.build(id, ...bestCell(game, id)!);
+      game.startNextWave();
+      while (!game.finished) game.step(STEP);
+      return 1000 - game.lives;
+    };
+    expect(leaked(['escarcha'])).toBeLessThan(leaked(['arqueros', 'arqueros']) / 2);
+  });
+
   describe('Almenas: la bombarda', () => {
     /** A cuántos alcanza cada disparo en una oleada, con una sola bombarda y enemigos que no mueren. */
     const victimsPerShot = (levelId: string, wave: number): number => {

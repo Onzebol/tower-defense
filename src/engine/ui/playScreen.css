@@ -482,12 +482,30 @@
   }
 
   .play-wide .play-towers {
-    gap: 6px;
+    gap: 4px;
   }
 
   .play-wide .play-tower {
-    column-gap: 6px;
-    padding: 8px 6px;
+    column-gap: 4px;
+    padding: 8px 4px;
+  }
+
+  .play-wide .play-tower-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* Con cinco no caben: el nombre sale al elegirla. */
+  .play-wide .play-tower:first-child:nth-last-child(n + 5) .play-tower-name,
+  .play-wide .play-tower:first-child:nth-last-child(n + 5) ~ .play-tower .play-tower-name {
+    display: none;
+  }
+
+  .play-wide .play-tower:first-child:nth-last-child(n + 5) .play-tower-cost,
+  .play-wide .play-tower:first-child:nth-last-child(n + 5) ~ .play-tower .play-tower-cost {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: center;
   }
 }
 
@@ -558,16 +576,18 @@
 .play-portrait .play-towers {
   grid-row: 2;
   grid-column: 1;
-  gap: 6px;
+  gap: 4px;
   padding: 2px;
 }
 
+/* Se estrechan para que quepan cinco; con más, la barra se desliza. */
 .play-portrait .play-tower {
-  flex: 0 0 64px;
+  flex: 0 1 64px;
+  min-width: 48px;
   grid-template-columns: 1fr;
   justify-items: center;
   gap: 2px;
-  padding: 6px 4px;
+  padding: 6px 0;
 }
 
 .play-portrait .play-tower-icon {
@@ -704,7 +724,7 @@
   flex: 1;
   flex-direction: column;
   order: -1;
-  gap: 6px;
+  gap: 4px;
   min-height: 50px;
   overflow: hidden auto;
   padding: 2px;
@@ -714,7 +734,7 @@
   flex: none;
   grid-template-columns: auto 1fr;
   column-gap: 4px;
-  padding: 4px 6px;
+  padding: 2px 6px;
 }
 
 .play-compact .play-tower-icon {

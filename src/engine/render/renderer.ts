@@ -406,7 +406,15 @@ export class Renderer {
     this.lookingLeft.set(enemy, left);
     const lift = sprite ? bobOffset(sprite, enemy.traveled) * view.cell : 0;
     const angle = Math.atan2(direction.y, direction.x);
-    this.paintSprite(sprite, enemyFallback(enemy), { x, y: y + lift }, { left, angle, step: walkFrame(sprite ?? {}, enemy.traveled) });
+    this.paintSprite(sprite, enemyFallback(enemy), { x, y: y + lift }, { left, angle, step: walkFrame(sprite ?? {}, enemy.traveled), tint: this.tintOf(enemy) });
+  }
+
+  /** El color de su último efecto, si lleva alguno. */
+  private tintOf({ statuses }: Enemy): string | undefined {
+    const type = statuses?.at(-1)?.effect.type;
+    if (type === undefined) return undefined;
+    const { statuses: colors = {} } = this.art.pack;
+    return colors[type] ?? colors['*'] ?? colorFor(type);
   }
 
   /** El dibujo de su dirección, o el de perfil si el paquete no lo tiene. */

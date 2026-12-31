@@ -272,7 +272,12 @@ export class PlayScreen {
 
     const towers = element('div', 'play-towers');
     for (const { id, name, cost } of buildBar(this.game)) {
-      const towerButton = button('play-tower', () => this.send({ type: 'choose', towerId: id }));
+      const towerButton = button('play-tower', () => {
+        this.send({ type: 'choose', towerId: id });
+        // Sus cifras ocupan sitio de la barra: que no la tapen.
+        this.update();
+        towerButton.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      });
       const drawing = this.renderer.towerIcon(id, Math.round(ICON_SIZE * window.devicePixelRatio));
       const icon = element('span', 'play-tower-icon', drawing ? '' : initial(name));
       if (drawing) {
