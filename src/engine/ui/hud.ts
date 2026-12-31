@@ -4,13 +4,21 @@ import type { WaveDef } from '../core/types';
 
 /** Lo que enseña la interfaz de partida, sin saber cómo se pinta. */
 
+export interface WaveEnemy {
+  id: string;
+  name: string;
+  count: number;
+}
+
 export interface WaveButton {
   label: string;
   title: string;
   /** «sale en 10 s», o vacío si la oleada no va a salir sola. */
   countdown: string;
-  /** Qué enemigos trae. */
+  /** Lo que se dice de ella, además de sus enemigos. */
   content: string;
+  /** Los que trae la siguiente, sumando los grupos del mismo. */
+  enemies: WaveEnemy[];
   enabled: boolean;
 }
 
@@ -24,23 +32,23 @@ export function waveButton(game: Game): WaveButton {
       label: bonus > 0 ? `Lanzar · +${formatNumber(bonus)}` : 'Lanzar',
       title: `Oleada ${game.wave + 1} de ${total}`,
       countdown: seconds,
-      content: waveContent(game, next),
+      content: '',
+      enemies: waveEnemies(game, next),
       enabled: true,
     };
   }
   const title = `Oleada ${game.wave} de ${total}`;
   if (game.finished) {
-    return { label: game.phase === 'won' ? 'Victoria' : 'Derrota', title, countdown: '', content: '', enabled: false };
+    return { label: game.phase === 'won' ? 'Victoria' : 'Derrota', title, countdown: '', content: '', enemies: [], enabled: false };
   }
-  const content = next ? `Después: ${waveContent(game, next)}` : 'Es la última';
-  return { label: 'En curso', title, countdown: '', content, enabled: false };
+  const enemies = next ? waveEnemies(game, next) : [];
+  return { label: 'En curso', title, countdown: '', content: next ? 'Después:' : 'Es la última', enemies, enabled: false };
 }
 
-/** «10 × Jinete · 8 × Peón», sumando los grupos del mismo enemigo. */
-function waveContent(game: Game, wave: WaveDef): string {
+function waveEnemies(game: Game, wave: WaveDef): WaveEnemy[] {
   const counts = new Map<string, number>();
   for (const { enemy, count } of wave.groups) counts.set(enemy, (counts.get(enemy) ?? 0) + count);
-  return [...counts].map(([id, count]) => `${count} × ${game.def.enemies[id]?.name ?? id}`).join(' · ');
+  return [...counts].map(([id, count]) => ({ id, name: game.def.enemies[id]?.name ?? id, count }));
 }
 
 export interface BuildButton {

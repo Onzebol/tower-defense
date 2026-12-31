@@ -96,7 +96,7 @@
   height: 26px;
 }
 
-.play-score-name-hidden {
+.play-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -180,7 +180,30 @@
   font-size: 0.9em;
 }
 
-.play-wave-countdown:not(:empty)::before {
+.play-wave-content {
+  display: flex;
+  gap: 2px 10px;
+  align-items: center;
+  /* Siempre el mismo alto, haya dibujos o no: el mapa no cambia de tamaño entre oleadas. */
+  min-height: 34px;
+  overflow: hidden;
+}
+
+.play-wave-enemy {
+  position: relative;
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.play-wave-enemy canvas {
+  width: 34px;
+  height: 34px;
+}
+
+.play-wave-countdown:not(:empty)::before,
+.play-wave-lead:not(:empty)::before {
   content: ' · ';
 }
 
@@ -230,7 +253,22 @@
 }
 
 .play-tower-cost {
+  display: flex;
+  gap: 4px;
+  align-items: center;
   color: var(--highlight);
+}
+
+.play-tower-cost canvas {
+  width: 18px;
+  height: 18px;
+}
+
+/* Con cuatro cifras tiene que caber en el botón estrecho. */
+.play-portrait .play-tower-cost canvas,
+.play-compact .play-tower-cost canvas {
+  width: 15px;
+  height: 15px;
 }
 
 .play-end {
@@ -293,19 +331,28 @@
 }
 
 .play-portrait .play-wave {
+  display: flex;
   grid-column: 1 / -1;
+  gap: 8px;
+  align-items: center;
+  min-height: 26px;
   overflow: hidden;
   font-size: 13px;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.play-portrait .play-wave-content {
+  gap: 8px;
+  min-height: 0;
+}
+
+.play-portrait .play-wave-enemy canvas {
+  width: 26px;
+  height: 26px;
 }
 
 .play-portrait .play-wave-title {
   display: inline;
-}
-
-.play-portrait .play-wave-content:not(:empty)::before {
-  content: '· ';
 }
 
 .play-portrait .play-launch {
@@ -382,7 +429,8 @@
 
 /* La oleada ya sale en los marcadores: aquí solo cuándo llega y lo que trae. */
 .play-compact .play-wave-name,
-.play-compact .play-wave-countdown::before {
+.play-compact .play-wave-countdown::before,
+.play-compact .play-wave-lead::before {
   display: none;
 }
 
@@ -401,12 +449,20 @@
 }
 
 .play-compact .play-wave-content {
-  display: -webkit-box;
-  overflow: hidden;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  min-height: 0;
   font-size: 12px;
   line-height: 1.25;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+}
+
+.play-compact .play-wave-enemy {
+  gap: 1px;
+}
+
+.play-compact .play-wave-enemy canvas {
+  width: 22px;
+  height: 22px;
 }
 
 .play-compact .play-towers {
@@ -438,4 +494,11 @@
 
 .play-compact .play-end-box {
   padding: 16px 24px;
+}
+
+/* Al lado no cabe: la moneda va encima del precio. */
+.play-compact .play-tower-cost {
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.15;
 }

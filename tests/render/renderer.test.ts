@@ -384,6 +384,12 @@ describe('Renderer', () => {
       expect(setup().renderer.towerIcon('torre', 40)).toBeNull();
     });
 
+    it('enemyIcon es su dibujo de perfil, o nada si el paquete no lo tiene', () => {
+      const { renderer } = setup(art);
+      expect(painted(renderer.enemyIcon('peon', 30) as unknown as FakeCanvas)).toEqual(['peon']);
+      expect(setup().renderer.enemyIcon('peon', 30)).toBeNull();
+    });
+
     it('la barra de vida va por encima del dibujo, aunque sea alto', () => {
       const { game, canvas, renderer } = setup(art);
       renderer.resize(800, 400);

@@ -7,7 +7,7 @@ import { colorFor, initial } from '../render/shapes';
 import { cellAt, toScreen } from '../render/view';
 import { ScreenAwake } from './awake';
 import { button, element } from './dom';
-import { buildBar, endScreen, refusalText, waveButton } from './hud';
+import { buildBar, endScreen, refusalText, waveButton, type WaveButton } from './hud';
 import { IDLE, interact, type Interaction, type UserInput } from './interaction';
 import { layoutFor, SIDES, type Layout } from './layout';
 import './playScreen.css';
@@ -28,6 +28,10 @@ const LEAK_BUZZ_MS = 80;
 const ICON_SIZE = 44;
 /** Y del dibujo de un marcador. */
 const SCORE_ICON_SIZE = 26;
+/** Y de la moneda junto al precio de una torre. */
+const PRICE_ICON_SIZE = 18;
+/** Y de un enemigo en la oleada que viene. */
+const ENEMY_ICON_SIZE = 34;
 
 /**
  * La pantalla de una partida. No la hace avanzar: quien lleva el bucle lee
@@ -47,6 +51,7 @@ export class PlayScreen {
   private readonly speedButton: HTMLButtonElement;
   private readonly waveTitle = element('span', 'play-wave-name');
   private readonly waveCountdown = element('span', 'play-wave-countdown');
+  private readonly waveLead = element('span', 'play-wave-lead');
   private readonly waveContent = element('strong', 'play-wave-content');
   private readonly launchButton: HTMLButtonElement;
   private readonly towerButtons = new Map<string, HTMLButtonElement>();
@@ -61,6 +66,8 @@ export class PlayScreen {
   private readonly listeners = new AbortController();
   private interaction: Interaction = IDLE;
   private messageTimer = 0;
+  /** Lo último que se ha pintado en `waveContent`. */
+  private shownWave = '';
   private ended = false;
 
   constructor(
@@ -118,7 +125,7 @@ export class PlayScreen {
     setText(this.launchButton, wave.label);
     setText(this.waveTitle, wave.title);
     setText(this.waveCountdown, wave.countdown);
-    setText(this.waveContent, wave.content);
+    this.showWave(wave);
     this.launchButton.disabled = !wave.enabled;
 
     const chosen = interaction.mode === 'idle' ? null : interaction.towerId;
@@ -151,13 +158,13 @@ export class PlayScreen {
     const { icons = {} } = this.options.art.pack.ui ?? {};
     for (const [name, value, icon] of [['Vidas', this.lives, icons.lives], ['Dinero', this.money, icons.money], ['Oleada', this.wave, icons.wave]] as const) {
       const score = element('span', 'play-score');
-      const drawing = icon && this.drawIcon(icon);
+      const drawing = icon && this.drawIcon(icon, SCORE_ICON_SIZE);
       if (drawing) {
         score.classList.add('play-score-drawn');
         score.title = name;
         score.append(drawing);
       }
-      score.append(element('span', drawing ? 'play-score-name-hidden' : '', name), ' ', value);
+      score.append(element('span', drawing ? 'play-hidden' : '', name), ' ', value);
       scores.append(score);
     }
     const bar = element('header', 'play-top');
@@ -165,12 +172,12 @@ export class PlayScreen {
     return bar;
   }
 
-  /** El dibujo de un marcador, entero y centrado, o nada si no se ha podido cargar. */
-  private drawIcon({ image: file, frame }: IconDef): HTMLCanvasElement | null {
+  /** Un icono del estilo, entero y centrado, o nada si no se ha podido cargar. */
+  private drawIcon({ image: file, frame }: IconDef, size: number): HTMLCanvasElement | null {
     const image = this.options.art.images.get(file);
     if (!image) return null;
     const canvas = element('canvas');
-    canvas.width = canvas.height = Math.round(SCORE_ICON_SIZE * window.devicePixelRatio);
+    canvas.width = canvas.height = Math.round(size * window.devicePixelRatio);
     const [x, y, width, height] = frame ?? [0, 0, image.naturalWidth, image.naturalHeight];
     const scale = canvas.width / Math.max(width, height);
     const ctx = canvas.getContext('2d')!;
@@ -180,13 +187,36 @@ export class PlayScreen {
     return canvas;
   }
 
+  /** Los enemigos de la oleada: dibujo y número. Solo se rehace cuando cambian. */
+  private showWave({ content, enemies }: WaveButton): void {
+    const key = JSON.stringify([content, enemies]);
+    if (key === this.shownWave) return;
+    this.shownWave = key;
+    const items = enemies.map(({ id, name, count }) => {
+      const drawing = this.renderer.enemyIcon(id, Math.round(ENEMY_ICON_SIZE * window.devicePixelRatio));
+      const item = element('span', 'play-wave-enemy');
+      if (!drawing) {
+        item.textContent = `${count} × ${name}`;
+        return item;
+      }
+      drawing.ariaHidden = 'true';
+      item.title = name;
+      item.append(drawing, `×${count}`, element('span', 'play-hidden', ` ${name}`));
+      return item;
+    });
+    // «Después:» va en la línea del título: así los dibujos caben en una.
+    setText(this.waveLead, items.length > 0 ? content : '');
+    this.waveContent.replaceChildren(...(items.length > 0 ? items : [content]));
+  }
+
   private bottomBar(): HTMLElement {
     const next = element('p', 'play-wave');
     const title = element('span', 'play-wave-title');
-    title.append(this.waveTitle, this.waveCountdown);
+    title.append(this.waveTitle, this.waveCountdown, this.waveLead);
     next.append(title, ' ', this.waveContent);
 
     const towers = element('div', 'play-towers');
+    const money = this.options.art.pack.ui?.icons?.money;
     for (const { id, name, cost } of buildBar(this.game)) {
       const towerButton = button('play-tower', () => this.send({ type: 'choose', towerId: id }));
       const drawing = this.renderer.towerIcon(id, Math.round(ICON_SIZE * window.devicePixelRatio));
@@ -197,6 +227,8 @@ export class PlayScreen {
       } else icon.style.background = colorFor(id);
       icon.ariaHidden = 'true';
       const price = element('strong', 'play-tower-cost', formatNumber(cost));
+      const coin = money && this.drawIcon(money, PRICE_ICON_SIZE);
+      if (coin) price.prepend(coin);
       towerButton.append(icon, element('span', 'play-tower-name', name), price);
       towerButton.ariaLabel = `${name}, cuesta ${formatNumber(cost)}`;
       this.towerButtons.set(id, towerButton);

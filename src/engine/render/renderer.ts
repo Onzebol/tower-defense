@@ -97,6 +97,12 @@ export class Renderer {
     return this.painter.icon(over ? { ...sprite, over } : sprite, this.towerFallback(id), size);
   }
 
+  /** Miniatura de un enemigo, de perfil, o `null` si el paquete no lo dibuja. */
+  enemyIcon(id: string, size: number): HTMLCanvasElement | null {
+    const sprite = this.art.pack.enemies?.[id];
+    return this.painter.usable(sprite) ? this.painter.icon(sprite, { shape: 'circle', color: colorFor(id), size: 0.6 }, size) : null;
+  }
+
   /** Lo que sobresale por arriba de su casilla la torre más alta del paquete, en casillas. */
   get headroom(): number {
     const above = Object.keys(this.game.def.towers).flatMap((id) => {
