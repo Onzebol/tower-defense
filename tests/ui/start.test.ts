@@ -101,6 +101,56 @@ describe('loadGames', () => {
     expect((await loadGames(read)).failures).toEqual([{ id: 'uno', problems: ['id: debe ser «uno», como su carpeta.'] }]);
   });
 
+  describe('un fichero por nivel', () => {
+    const [level] = valid.levels;
+    const withLevels = (levels: unknown[], more: Record<string, unknown> = {}) =>
+      loadGames(files({ 'games/index.json': { games: [{ id: 'bueno' }] }, 'games/bueno/game.json': { ...valid, levels }, ...more }));
+
+    it('un nivel escrito como id se lee de su fichero, en su sitio de la lista', async () => {
+      const inline = { ...level, id: 'escrito' };
+      const { games, failures } = await withLevels(['dos', inline, 'uno'], {
+        'games/bueno/levels/uno.json': { ...level, id: 'uno' },
+        'games/bueno/levels/dos.json': { ...level, id: 'dos' },
+      });
+      expect(failures).toEqual([]);
+      expect(games[0]!.levels).toEqual([{ ...level, id: 'dos' }, inline, { ...level, id: 'uno' }]);
+    });
+
+    it('si faltan ficheros, no son un nivel o su id no es su nombre, dice cuáles', async () => {
+      const { failures } = await withLevels(['perdido', 'lista', 'otro'], {
+        'games/bueno/levels/lista.json': [],
+        'games/bueno/levels/otro.json': level,
+      });
+      expect(failures).toEqual([
+        {
+          id: 'bueno',
+          problems: [
+            'No se ha podido cargar games/bueno/levels/perdido.json (404).',
+            'levels/lista.json: debe ser un objeto.',
+            'levels/otro.json · id: debe ser «otro», como su fichero.',
+          ],
+        },
+      ]);
+    });
+
+    it('un id que no sirve de nombre de fichero es un error, y no se intenta leer', async () => {
+      const { failures } = await withLevels(['../otro/nivel', '']);
+      expect(failures[0]!.problems).toEqual([
+        'levels[0]: debe ser el nombre de un fichero de «levels», sin carpetas ni «.json».',
+        'levels[1]: debe ser el nombre de un fichero de «levels», sin carpetas ni «.json».',
+      ]);
+    });
+
+    it('los errores de dentro nombran el fichero; los de un nivel escrito en game.json, su posición', async () => {
+      const broken = { ...level, waves: [{ groups: [{ enemy: 'x', count: 1 }] }] };
+      const { failures } = await withLevels([{ ...broken, id: 'a' }, 'b'], { 'games/bueno/levels/b.json': { ...broken, id: 'b' } });
+      expect(failures[0]!.problems).toEqual([
+        'levels[0].waves[0].groups[0].enemy: no existe el enemigo «x».',
+        'levels/b.json · waves[0].groups[0].enemy: no existe el enemigo «x».',
+      ]);
+    });
+  });
+
   it('avisa si el índice falta o está mal escrito', async () => {
     for (const read of [files({}), files({ 'games/index.json': null }), files({ 'games/index.json': { games: [3] } }), files({ 'games/index.json': { games: [{ id: 'a', art: 'x' }] } })]) {
       const { games, failures } = await loadGames(read);

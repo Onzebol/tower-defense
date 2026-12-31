@@ -23,7 +23,8 @@ Para tener tu juego además de «Almenas», copia solo `plantilla/public/games/m
 |---|---|
 | `app.json` | Nombre de la aplicación, descripción, color, icono y textos de la interfaz |
 | `public/games/index.json` | Qué juegos hay y los estilos de cada uno. El primer estilo es el que sale al abrirlo |
-| `public/games/<juego>/game.json` | Las reglas: torres, enemigos, mapas y oleadas |
+| `public/games/<juego>/game.json` | Las reglas, las torres, los enemigos y la lista de niveles |
+| `public/games/<juego>/levels/<nivel>.json` | Cada nivel: su mapa y sus oleadas |
 | `public/games/<juego>/art/<estilo>/art.json` | Cómo se ve, con sus imágenes al lado |
 
 El `id` de `game.json` y el de `art.json` son el nombre de su carpeta. Los formatos completos están en [arquitectura](arquitectura.md): [reglas](arquitectura.md#los-datos-de-un-juego) y [arte](arquitectura.md#paquetes-de-arte).
@@ -59,6 +60,8 @@ Lo que no tiene dibujo se pinta con una forma y su inicial, así que se puede ju
 - `npm run visor` abre una página con todas las torres, enemigos e imágenes, y dice qué falta por dibujar.
 - `npm test` comprueba los datos y dice qué está mal y dónde: un enemigo que no existe, una imagen que falta, un color con el que no se lee el texto.
 - Los textos con los que se generó el arte de «Almenas» están en [docs/arte](arte/), por si sirven de base.
+
+**Añadir un nivel:** copia uno de `levels/` con otro nombre, pon ese nombre en su `id` y añádelo a `levels` en `game.json`. El orden de esa lista es el del menú.
 
 ## 5. Publícalo
 

@@ -2,30 +2,32 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bestCell, greedy, passive, playLevel } from '../../src/engine/core/bot';
 import { Game, STEP } from '../../src/engine/core/game';
+import type { AssembledGame } from '../../src/engine/core/levels';
 import { GameMap } from '../../src/engine/core/map';
 import type { GameDefinition } from '../../src/engine/core/types';
-import { mechanicsCheck } from '../../src/engine/core/mechanics';
-import { validateGame } from '../../src/engine/core/validate';
 import { validateArt, type ArtPack, type SpriteDef } from '../../src/engine/render/art';
+import { loaderOf } from './disk';
 
 /** Lo que se le exige a «Almenas» y no a cualquier juego. En una copia del repo sin él, no hay nada que probar. */
 
 const folder = new URL('../../public/games/', import.meta.url);
-const load = (id: string): GameDefinition => JSON.parse(readFileSync(new URL(`${id}/game.json`, folder), 'utf8'));
 const loadPack = (game: string, pack: string): ArtPack =>
   JSON.parse(readFileSync(new URL(`${game}/art/${pack}/art.json`, folder), 'utf8'));
 
-if (existsSync(new URL('almenas/', folder))) almenas();
+if (existsSync(new URL('almenas/', folder))) almenas(await loaderOf(new URL('../', folder))('almenas'));
 else it.skip('«Almenas» no está en este repo', () => {});
 
-function almenas(): void {
+function almenas({ game, problems }: AssembledGame): void {
+  /** Una copia, que cada prueba puede cambiar. */
+  const load = () => structuredClone(game);
+
   it('no le sobra ningún dato ni ningún dibujo', () => {
-    expect(validateGame(load('almenas'), [mechanicsCheck()])).toEqual([]);
-    expect(validateArt(loadPack('almenas', 'dibujos'), load('almenas'))).toEqual([]);
+    expect(problems).toEqual([]);
+    expect(validateArt(loadPack('almenas', 'dibujos'), load())).toEqual([]);
   });
 
   it('cada torre tiene dos mejoras, que dan algo menos de daño por moneda que otra torre igual, y más alcance o área al final', () => {
-    for (const [id, { cost, cooldown, attack, upgrades = [] }] of Object.entries(load('almenas').towers)) {
+    for (const [id, { cost, cooldown, attack, upgrades = [] }] of Object.entries(load().towers)) {
       expect(upgrades, id).toHaveLength(2);
       let damage = attack.damage;
       for (const upgrade of upgrades) {
@@ -41,13 +43,13 @@ function almenas(): void {
 
   it('en «Almenas», el paquete «dibujos» tiene todas las torres y la meta', () => {
     const pack = loadPack('almenas', 'dibujos');
-    expect(Object.keys(pack.towers ?? {}).sort()).toEqual(Object.keys(load('almenas').towers).sort());
+    expect(Object.keys(pack.towers ?? {}).sort()).toEqual(Object.keys(load().towers).sort());
     expect(pack.goal?.image).toBeDefined();
   });
 
   it('en «Almenas», cada torre tiene un dibujo por nivel', () => {
     const { towers = {} } = loadPack('almenas', 'dibujos');
-    for (const [id, { upgrades = [] }] of Object.entries(load('almenas').towers)) {
+    for (const [id, { upgrades = [] }] of Object.entries(load().towers)) {
       const drawings = towers[id]?.levels?.map(({ image }) => image) ?? [];
       expect(drawings, id).toHaveLength(upgrades.length + 1);
       expect(new Set(drawings).size, id).toBe(drawings.length);
@@ -56,7 +58,7 @@ function almenas(): void {
 
   it('en «Almenas», el paquete «dibujos» tiene a todos los enemigos andando', () => {
     const { enemies = {} } = loadPack('almenas', 'dibujos');
-    expect(Object.keys(enemies).sort()).toEqual(Object.keys(load('almenas').enemies).sort());
+    expect(Object.keys(enemies).sort()).toEqual(Object.keys(load().enemies).sort());
     for (const sprite of Object.values(enemies)) expect(sprite.frames).toBeGreaterThan(1);
   });
 
@@ -76,13 +78,13 @@ function almenas(): void {
     }
   });
 
-  it.each(Object.keys(load('almenas').towers))('en «Almenas», la torre «%s» tiene 8 direcciones y animación de disparo', (id) => {
+  it.each(Object.keys(load().towers))('en «Almenas», la torre «%s» tiene 8 direcciones y animación de disparo', (id) => {
     const turret = loadPack('almenas', 'dibujos').towers?.[id]?.turret;
     expect(turret).toMatchObject({ angles: 5, frames: 3 });
     expect(turret?.shot).toHaveLength(2);
   });
 
-  it.each(load('almenas').levels)('en «$name» no hay adornos en el camino', ({ map: def }) => {
+  it.each(load().levels)('en «$name» no hay adornos en el camino', ({ map: def }) => {
     const map = new GameMap(def);
     for (let row = 0; row < map.rows; row++) {
       for (let col = 0; col < map.cols; col++) {
@@ -94,7 +96,7 @@ function almenas(): void {
 
   it('en «Almenas», todos los adornos de los mapas tienen dibujo', () => {
     const { props = {} } = loadPack('almenas', 'dibujos');
-    const used = load('almenas').levels.flatMap(({ map }) => Object.values(map.legend ?? {}).flatMap(({ prop }) => prop ?? []));
+    const used = load().levels.flatMap(({ map }) => Object.values(map.legend ?? {}).flatMap(({ prop }) => prop ?? []));
     expect(new Set(used).size).toBeGreaterThan(0);
     for (const id of new Set(used)) {
       expect(props[id]?.image, id).toBeDefined();
@@ -108,7 +110,7 @@ function almenas(): void {
 
   it('en «Almenas», todos los proyectiles tienen dibujo y salen del arma', () => {
     const { projectiles = {}, towers = {} } = loadPack('almenas', 'dibujos');
-    for (const [id, { attack }] of Object.entries(load('almenas').towers)) {
+    for (const [id, { attack }] of Object.entries(load().towers)) {
       expect(projectiles[attack.projectile!]?.image, id).toBeDefined();
       expect(towers[id]?.muzzle, id).toBeDefined();
       if (attack.splash) expect(projectiles[attack.projectile!]?.blast?.image, id).toBeDefined();
@@ -116,7 +118,7 @@ function almenas(): void {
   });
 
   describe('Almenas: la dificultad sube poco a poco', () => {
-    const def = load('almenas');
+    const def = load();
     const play = (level: string, change: Partial<GameDefinition> = {}, strategy = greedy()) =>
       playLevel({ ...def, ...change }, level, strategy);
     /** El mismo juego con la vida de los enemigos multiplicada. */
@@ -178,7 +180,7 @@ function almenas(): void {
   describe('Almenas: la bombarda', () => {
     /** A cuántos alcanza cada disparo en una oleada, con una sola bombarda y enemigos que no mueren. */
     const victimsPerShot = (levelId: string, wave: number): number => {
-      const def = load('almenas');
+      const def = load();
       for (const enemy of Object.values(def.enemies)) enemy.health = 1e9;
       const level = def.levels.find(({ id }) => id === levelId)!;
       level.waves = [level.waves[wave - 1]!];
