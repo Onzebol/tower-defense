@@ -16,16 +16,17 @@ declare module '../types' {
   }
 }
 
-export const upgrades: Mechanic = {
+export const upgrades: Mechanic<{ maxLevel?: number }> = {
   id: 'upgrades',
   name: 'Mejoras de torre',
   description: 'Las torres suben de nivel pagando.',
+  /** `maxLevel`: cuántas mejoras se pueden comprar en cada torre. Por defecto, todas las que tenga. */
   defaults: {},
   data: ['towers.*.upgrades'],
 
-  install(game) {
+  install(game, { maxLevel = Infinity }) {
     game.hooks.on('towerBuilt', (tower) => {
-      tower.maxLevel = tower.def.upgrades?.length ?? 0;
+      tower.maxLevel = Math.min(tower.def.upgrades?.length ?? 0, maxLevel);
     });
     game.hooks.filter('towerStats', (stats, { def, level }) =>
       (def.upgrades ?? []).slice(0, level).reduce(
@@ -35,7 +36,7 @@ export const upgrades: Mechanic = {
     );
     game.addTowerAction((tower) => {
       if (tower.maxLevel === 0) return null;
-      const next = tower.def.upgrades?.[tower.level];
+      const next = tower.level < tower.maxLevel ? tower.def.upgrades?.[tower.level] : undefined;
       if (!next) return { id: 'upgrade', label: game.say('maxLevel'), enabled: false, run: () => {} };
       // Se vuelve a mirar al usarla: entre que se pinta el botón y se pulsa puede cambiar todo.
       const { level } = tower;
@@ -57,7 +58,8 @@ export const upgrades: Mechanic = {
     });
   },
 
-  validate(game, check) {
+  validate(game, check, config) {
+    check.number({ ...config }, 'maxLevel', 'mechanics.upgrades', { min: 1, integer: true, optional: true });
     if (!isObject(game.towers)) return;
     for (const [id, tower] of Object.entries(game.towers)) {
       if (!isObject(tower) || tower.upgrades === undefined) continue;

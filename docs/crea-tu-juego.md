@@ -4,7 +4,7 @@ Con una copia de este repo se hace otro juego cambiando solo ficheros JSON e im�
 
 ## 1. Copia el repo y pon la plantilla
 
-`plantilla/` es un juego mínimo que ya funciona: dos torres, dos enemigos y un nivel. Casi todo son formas de colores.
+`plantilla/` es un juego mínimo que ya funciona: dos torres, dos enemigos y dos niveles. Casi todo son formas de colores.
 
 ```bash
 rm -rf public/games arte-original   # fuera «Almenas»
@@ -62,6 +62,19 @@ Lo que no tiene dibujo se pinta con una forma y su inicial, así que se puede ju
 - Los textos con los que se generó el arte de «Almenas» están en [docs/arte](arte/), por si sirven de base.
 
 **Añadir un nivel:** copia uno de `levels/` con otro nombre, pon ese nombre en su `id` y añádelo a `levels` en `game.json`. El orden de esa lista es el del menú.
+
+**Reglas de cada nivel:** en su fichero se puede poner cualquiera de estos campos. `nivel-2` de la plantilla los usa todos.
+
+```jsonc
+"startingMoney": 120,        // dinero inicial
+"startingLives": 5,          // vidas
+"timeBetweenWaves": 15,      // segundos entre oleadas
+"towers": ["laser"],         // solo se pueden construir estas
+"mechanics": {
+  "upgrades": { "maxLevel": 1 },  // una mejora por torre; con false, ninguna
+  "selling": false                // no se puede vender
+}
+```
 
 ## 5. Publícalo
 

@@ -16,6 +16,8 @@ Cada juego dice en su `game.json` qué mecánicas tiene. Las que no aparecen que
 
 También se pueden cambiar al empezar una partida, desde el menú o por la URL (`?on=flying&off=selling`), sin tocar el fichero.
 
+Un nivel también puede encenderlas, apagarlas o configurarlas solo para él, con su propio `mechanics`: ver [reglas de un nivel](arquitectura.md#reglas-de-un-nivel).
+
 ## El núcleo
 
 Lo que tienen todos los juegos y no se puede apagar:
@@ -37,7 +39,7 @@ Las nueve mecánicas del hito 2. Son las que aparecen en casi cualquier tower de
 
 | id | Qué añade | Configuración | En «Almenas» | Issue |
 |---|---|---|---|---|
-| `upgrades` | Niveles de mejora de torre: `towers.<id>.upgrades`, una lista en la que cada mejora lleva su `cost` y solo lo que cambia (`range`, `cooldown`, `attack`) | — | Encendida | #17 |
+| `upgrades` | Niveles de mejora de torre: `towers.<id>.upgrades`, una lista en la que cada mejora lleva su `cost` y solo lo que cambia (`range`, `cooldown`, `attack`) | `maxLevel` | Encendida | #17 |
 | `selling` | Vender torres y recuperar parte del coste | `refund` | Encendida | #18 |
 | `targeting` | Elegir a quién dispara cada torre | `modes`, `default` | Apagada | #19 |
 | `areaDamage` | Daño en área | `edgeDamage` | Encendida | #20 |

@@ -110,13 +110,12 @@ export function validateGame(input: unknown, extensions: readonly GameValidator[
   check.text(input, 'name', '');
   check.text(input, 'description', '', { optional: true });
   checkRules(input.rules, check);
-  checkMechanics(input.mechanics, check);
-  for (const [id, tower] of check.entries(input.towers, 'towers', 'una torre')) {
-    checkTower(tower, `towers.${id}`, check);
-  }
+  checkMechanics(input.mechanics, 'mechanics', check);
+  const towers = check.entries(input.towers, 'towers', 'una torre');
+  for (const [id, tower] of towers) checkTower(tower, `towers.${id}`, check);
   const enemies = check.entries(input.enemies, 'enemies', 'un enemigo');
   for (const [id, enemy] of enemies) checkEnemy(enemy, `enemies.${id}`, check);
-  checkLevels(input.levels, namesOf(enemies), check);
+  checkLevels(input.levels, namesOf(towers), namesOf(enemies), check);
 
   for (const extension of extensions) extension(input, check);
   return check.problems;
@@ -151,11 +150,11 @@ function checkRules(rules: unknown, check: Checker): void {
 }
 
 /** Solo la forma: qué ids existen lo sabe el registro de mecánicas. */
-function checkMechanics(mechanics: unknown, check: Checker): void {
-  if (mechanics === undefined || !check.object(mechanics, 'mechanics')) return;
+function checkMechanics(mechanics: unknown, where: string, check: Checker): void {
+  if (mechanics === undefined || !check.object(mechanics, where)) return;
   for (const [id, setting] of Object.entries(mechanics)) {
     if (typeof setting !== 'boolean' && !isObject(setting)) {
-      check.expected(`mechanics.${id}`, setting, 'true, false o un objeto de configuración');
+      check.expected(`${where}.${id}`, setting, 'true, false o un objeto de configuración');
     }
   }
 }
@@ -188,7 +187,12 @@ function checkEnemy(enemy: unknown, where: string, check: Checker): void {
   check.number(enemy, 'damage', where, { min: 0, integer: true, optional: true });
 }
 
-function checkLevels(levels: unknown, enemies: Set<string> | undefined, check: Checker): void {
+function checkLevels(
+  levels: unknown,
+  towers: Set<string> | undefined,
+  enemies: Set<string> | undefined,
+  check: Checker,
+): void {
   const seen = new Set<string>();
   check.list(levels, 'levels', 'un nivel').forEach((level, i) => {
     const where = `levels[${i}]`;
@@ -202,8 +206,22 @@ function checkLevels(levels: unknown, enemies: Set<string> | undefined, check: C
     check.text(level, 'description', where, { optional: true });
     check.number(level, 'startingMoney', where, { min: 0, optional: true });
     check.number(level, 'startingLives', where, { above: 0, integer: true, optional: true });
+    check.number(level, 'timeBetweenWaves', where, { min: 0, optional: true });
+    checkMechanics(level.mechanics, `${where}.mechanics`, check);
+    if (level.towers !== undefined) checkLevelTowers(level.towers, `${where}.towers`, towers, check);
     const paths = checkMap(level.map, `${where}.map`, check);
     checkWaves(level.waves, `${where}.waves`, enemies, paths, check);
+  });
+}
+
+function checkLevelTowers(list: unknown, where: string, towers: Set<string> | undefined, check: Checker): void {
+  const seen = new Set<unknown>();
+  check.list(list, where, 'una torre').forEach((id, i) => {
+    const here = `${where}[${i}]`;
+    if (typeof id !== 'string') check.expected(here, id, 'el id de una torre');
+    else if (towers && !towers.has(id)) check.error(here, `no existe la torre «${id}».`);
+    else if (seen.has(id)) check.error(here, `la torre «${id}» está repetida.`);
+    seen.add(id);
   });
 }
 

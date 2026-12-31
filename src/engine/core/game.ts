@@ -1,5 +1,6 @@
 import { formatNumber } from './format';
 import { Hooks } from './hooks';
+import { gameInLevel } from './levelRules';
 import { GameMap, positionOn, type PathData } from './map';
 import { activeMechanics, CATALOG, mechanicsCheck, type Mechanic, type MechanicSettings } from './mechanics';
 import { createSay, type Say } from '../strings';
@@ -177,6 +178,8 @@ const DEFAULT_PROJECTILE_SPEED = 8;
 export class Game {
   readonly hooks = new Hooks<GameEvents, GameFilters>();
   readonly say: Say;
+  /** El juego tal como es en este nivel. */
+  readonly def: GameDefinition;
   readonly level: LevelDef;
   readonly map: GameMap;
   readonly enemies: Enemy[] = [];
@@ -202,18 +205,18 @@ export class Game {
   private readonly actions: ((tower: Tower) => TowerAction | null)[] = [];
 
   constructor(
-    readonly def: GameDefinition,
+    game: GameDefinition,
     levelId: string,
     { mechanics, catalog = CATALOG, say = createSay() }: GameOptions = {},
   ) {
-    assertValidGame(def, [mechanicsCheck(catalog, mechanics)]);
-    const level = def.levels.find(({ id }) => id === levelId);
-    if (!level) throw new Error(`El juego «${def.id}» no tiene el nivel «${levelId}».`);
+    assertValidGame(game, [mechanicsCheck(catalog, mechanics)]);
+    const def = gameInLevel(game, levelId);
     this.say = say;
-    this.level = level;
-    this.map = new GameMap(level.map);
-    this.money = level.startingMoney ?? def.rules.startingMoney;
-    this.lives = level.startingLives ?? def.rules.startingLives;
+    this.def = def;
+    this.level = def.levels.find(({ id }) => id === levelId)!;
+    this.map = new GameMap(this.level.map);
+    this.money = def.rules.startingMoney;
+    this.lives = def.rules.startingLives;
     const active = activeMechanics(catalog, def.mechanics, mechanics);
     for (const { mechanic } of active) this.mechanics.add(mechanic.id);
     for (const { mechanic, config } of active) mechanic.install(this, config);
