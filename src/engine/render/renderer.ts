@@ -1,12 +1,13 @@
 import type { Enemy, Game, Hit, Projectile, Tower } from '../core/game';
 import type { Point } from '../core/map';
 import type { Cell } from '../core/types';
-import { SHAPES_PACK, type LoadedArt, type SpriteDef } from './art';
+import { SHAPES_PACK, type LoadedArt, type PathArt, type SpriteDef, type TerrainArt } from './art';
 import { enemyView, facesLeft, projectileSprite, terrainArt, towerSprite } from './look';
 import { BLAST_TIME, blastFrame, flightOffset, recoilAt, shotFrame, turnToward, TURN_SPEED, walkFrame } from './motion';
 import { colorFor, drawOrder, healthBar, initial } from './shapes';
 import { bobOffset, SpritePainter, type Fallback, type Placement } from './sprites';
 import { fitView, screenDirection, slantedFloor, toScreen, type View } from './view';
+import { outline, terrainLayers, wavy } from './terrain';
 import { nextToArrive } from './watch';
 
 /** Camino y alrededores cuando el paquete no los define. Medidas en casillas. */
@@ -20,8 +21,8 @@ const PROP: Fallback = { shape: 'triangle', color: '#3d7a3a', size: 0.78 };
 const GOAL: Fallback = { shape: 'hexagon', color: '#3f6fc4', size: 1.04, label: '★' };
 const PROJECTILE: Fallback = { shape: 'circle', color: '#2b2b2b', size: 0.18 };
 
-/** El terreno de las medias casillas de un mapa isométrico. */
-const OFF_MAP = { terrain: 'ground' };
+/** Anchos de la orilla de un terreno y de la línea que la remata, en casillas. */
+const SHORE = { width: 0.1, edgeWidth: 0.04 } as const;
 
 const NO_ART: LoadedArt = { pack: SHAPES_PACK, images: new Map(), problems: [] };
 
@@ -226,13 +227,13 @@ export class Renderer {
     const bleed = tilted ? 1 : 0;
     // Las medias casillas de los bordes asoman una más allá de la cuadrícula.
     const edge = tilted ? 1 : 0;
+    const { base, layers } = terrainLayers(map);
+    const art = terrainArt(pack, base);
+    const span = art.span ?? 1;
+    const image = this.painter.raster(art, view.cell * span, view.cell * span);
     for (let row = -edge; row < map.rows + edge; row++) {
       for (let col = -edge; col < map.cols + edge; col++) {
-        const { terrain } = map.cell(col, row) ?? OFF_MAP;
         const { x, y } = toScreen(view, col, row);
-        const art = terrainArt(pack, terrain);
-        const span = art.span ?? 1;
-        const image = this.painter.raster(art, view.cell * span, view.cell * span);
         if (image) {
           // Los trozos van por su sitio en pantalla, también con el mapa traspuesto.
           const piece = image.width / span;
@@ -241,15 +242,17 @@ export class Renderer {
           ctx.drawImage(image, wrap(across, span) * piece, wrap(down, span) * piece, piece, piece, x, y, view.cell + bleed, view.cell + bleed);
           continue;
         }
-        ctx.fillStyle = art.colors?.[Math.abs(col + row) % 2] ?? art.color ?? colorFor(terrain);
+        ctx.fillStyle = art.colors?.[Math.abs(col + row) % 2] ?? art.color ?? colorFor(base);
         ctx.fillRect(x, y, view.cell + bleed, view.cell + bleed);
       }
     }
 
-    // Un camino puede venir de fuera: se recorta al borde del mapa.
+    // Un camino o una mancha pueden seguir por fuera: se recortan al borde del mapa.
     if (!tilted) clipToMap(ctx, view);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
+    for (const { terrain, cells } of layers) this.paintPatch(ctx, view, terrain, outline(cells).map(wavy));
+
     ctx.beginPath();
     for (const { points } of map.paths.values()) {
       points.forEach((point, i) => {
@@ -265,14 +268,44 @@ export class Renderer {
     ctx.strokeStyle = pack.path?.edge ?? PATH.edge;
     ctx.stroke();
     ctx.lineWidth = width * view.cell;
-    ctx.strokeStyle = this.pathTexture(ctx, view) ?? pack.path?.color ?? PATH.color;
+    ctx.strokeStyle = this.texture(ctx, view, pack.path) ?? pack.path?.color ?? PATH.color;
     ctx.stroke();
   }
 
-  /** La textura del camino, encajada en las casillas. */
-  private pathTexture(ctx: CanvasRenderingContext2D, view: View): CanvasPattern | null {
-    const { path } = this.art.pack;
-    const image = path && this.painter.raster(path, view.cell * (path.span ?? 1), view.cell * (path.span ?? 1));
+  /** Una mancha de terreno sobre el de debajo, con su orilla. */
+  private paintPatch(ctx: CanvasRenderingContext2D, view: View, terrain: string, loops: Point[][]): void {
+    const art = terrainArt(this.art.pack, terrain);
+    ctx.beginPath();
+    for (const loop of loops) {
+      // Una curva que pasa por la mitad entre cada dos puntos.
+      const points = loop.map(({ x, y }) => toScreen(view, x, y));
+      points.forEach((point, i) => {
+        const next = points[(i + 1) % points.length]!;
+        const [x, y] = [(point.x + next.x) / 2, (point.y + next.y) / 2];
+        if (i === 0) ctx.moveTo((points.at(-1)!.x + point.x) / 2, (points.at(-1)!.y + point.y) / 2);
+        ctx.quadraticCurveTo(point.x, point.y, x, y);
+      });
+      ctx.closePath();
+    }
+    // Las líneas van centradas en el contorno; el relleno tapa su mitad de dentro.
+    if (art.edge !== undefined) {
+      ctx.lineWidth = (SHORE.width + SHORE.edgeWidth) * 2 * view.cell;
+      ctx.strokeStyle = art.edge;
+      ctx.stroke();
+    }
+    if (art.shore !== undefined) {
+      ctx.lineWidth = SHORE.width * 2 * view.cell;
+      ctx.strokeStyle = art.shore;
+      ctx.stroke();
+    }
+    ctx.fillStyle = this.texture(ctx, view, art) ?? art.color ?? art.colors?.[0] ?? colorFor(terrain);
+    ctx.fill();
+  }
+
+  /** La textura de un terreno o del camino, encajada en las casillas. */
+  private texture(ctx: CanvasRenderingContext2D, view: View, art: TerrainArt | PathArt | undefined): CanvasPattern | null {
+    const size = view.cell * (art?.span ?? 1);
+    const image = art && this.painter.raster(art, size, size);
     const pattern = image ? ctx.createPattern(image, 'repeat') : null;
     pattern?.setTransform(new DOMMatrix().translate(view.originX, view.originY));
     return pattern;

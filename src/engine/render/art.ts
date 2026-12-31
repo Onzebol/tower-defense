@@ -115,6 +115,10 @@ export interface TerrainArt {
   frame?: Frame;
   /** Casillas de lado que cubre la imagen antes de repetirse. Por defecto, 1. */
   span?: number;
+  /** Color de la orilla, donde se junta con el terreno que tiene debajo. Sin él no hay orilla. */
+  shore?: string;
+  /** Color de la línea que remata la orilla por fuera. */
+  edge?: string;
 }
 
 export interface PathArt {
@@ -333,7 +337,7 @@ function checkTerrain(value: unknown, where: string, check: Checker): void {
   if (color === undefined && colors === undefined && image === undefined) {
     check.error(where, 'debe tener `color`, `colors` o `image`.');
   }
-  checkTexts(value, ['color', 'image'], where, check);
+  checkTexts(value, ['color', 'image', 'shore', 'edge'], where, check);
   if (colors !== undefined && !(Array.isArray(colors) && colors.length === 2 && colors.every((c) => typeof c === 'string'))) {
     check.expected(`${where}.colors`, colors, 'una lista con dos colores');
   }
