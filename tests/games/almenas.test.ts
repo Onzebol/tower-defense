@@ -131,7 +131,14 @@ function almenas({ game, problems }: AssembledGame): void {
     const levels = def.levels.map(({ id }) => id);
 
     it('los niveles van en este orden', () => {
-      expect(levels).toEqual(['la-aldea', 'la-colina', 'el-bosque', 'camino-real']);
+      expect(levels).toEqual(['la-aldea', 'la-colina', 'el-bosque', 'camino-real', 'tierra-de-nadie']);
+    });
+
+    it('el quinto es automático: el mapa y las oleadas', () => {
+      const written = JSON.parse(readFileSync(new URL('almenas/levels/tierra-de-nadie.json', folder), 'utf8'));
+      expect(written.map.auto).toBeDefined();
+      expect(written.map.paths).toBeUndefined();
+      expect(written.waves.count).toBe(def.levels[4]!.waves.length);
     });
 
     it.each(def.levels)('«$name»: sin construir nada se pierde', ({ id }) => {
@@ -144,6 +151,7 @@ function almenas({ game, problems }: AssembledGame): void {
       ['la-colina', 1.7, 3],
       ['el-bosque', 1.3, 1.7],
       ['camino-real', 1, 1.3],
+      ['tierra-de-nadie', 1, 1.3],
     ])('«%s»: el bot gana con la vida de los enemigos ×%d y pierde con ×%d', (id, wins, loses) => {
       expect(play(id, harder(wins)).phase).toBe('won');
       expect(play(id, harder(loses)).phase).toBe('lost');
@@ -154,11 +162,11 @@ function almenas({ game, problems }: AssembledGame): void {
       expect(play('la-aldea', halfMoney).phase).toBe('won');
     });
 
-    it('el último exige: con la mitad del dinero se pierde', () => {
+    it('«El camino real» exige: con la mitad del dinero se pierde', () => {
       expect(play('camino-real', halfMoney).phase).toBe('lost');
     });
 
-    it.each(Object.keys(def.towers))('en el último no basta con una sola clase de torre: solo con «%s» se pierde', (id) => {
+    it.each(Object.keys(def.towers))('en «El camino real» no basta con una sola clase de torre: solo con «%s» se pierde', (id) => {
       expect(play('camino-real', { towers: { [id]: def.towers[id]! } }).phase).toBe('lost');
     });
 

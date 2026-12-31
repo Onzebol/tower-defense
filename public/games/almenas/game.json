@@ -78,5 +78,5 @@
     "jinete": { "name": "Jinete", "health": 45, "speed": 1.9, "reward": 5, "resist": { "flechas": -0.25, "magia": 0.5, "explosión": 0.5 } },
     "caballero": { "name": "Caballero", "health": 260, "speed": 0.75, "reward": 11, "damage": 2, "resist": { "flechas": 0.5, "magia": -0.5 } }
   },
-  "levels": ["la-aldea", "la-colina", "el-bosque", "camino-real"]
+  "levels": ["la-aldea", "la-colina", "el-bosque", "camino-real", "tierra-de-nadie"]
 }
