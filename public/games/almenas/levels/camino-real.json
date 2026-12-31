@@ -2,6 +2,7 @@
   "id": "camino-real",
   "name": "El camino real",
   "description": "El ejército entero, en oleadas cada vez mayores.",
+  "difficulty": "Experto",
   "map": {
     "cols": 16,
     "rows": 9,

@@ -22,7 +22,16 @@ export interface PlayScreenOptions {
   /** Aviso que se enseña al empezar. */
   notice?: string | undefined;
   onRetry(): void;
+  /** Se llama una vez, al ganar. Dice qué se ofrece después. */
+  onWin?: (() => WinOffer) | undefined;
   onMenu(): void;
+}
+
+export interface WinOffer {
+  /** Qué viene ahora, en una frase. */
+  text?: string | undefined;
+  /** Ir al siguiente nivel, si lo hay. */
+  onNext?: (() => void) | undefined;
 }
 
 /** Atajos para los botones de la ficha, en orden. */
@@ -449,19 +458,24 @@ export class PlayScreen {
     if (!end || this.ended) return;
     this.ended = true;
     this.say('');
-    const retry = button('play-button play-launch', () => this.options.onRetry(), say('retry'));
+    const { text, onNext } = (this.game.phase === 'won' && this.options.onWin?.()) || {};
+    const retry = button(onNext ? 'play-button' : 'play-button play-launch', () => this.options.onRetry(), say('retry'));
+    const main = onNext ? button('play-button play-launch', onNext, say('nextLevel')) : retry;
     const actions = element('div', 'play-end-actions');
+    if (onNext) actions.append(main);
     actions.append(retry, button('play-button', () => this.options.onMenu(), say('backToMenu')));
     const title = element('h2', '', end.title);
     const box = element('div', 'play-end-box');
     box.role = 'dialog';
     box.ariaLabel = end.title;
-    box.append(title, element('p', '', end.detail), actions);
+    box.append(title, element('p', '', end.detail));
+    if (text) box.append(element('p', '', text));
+    box.append(actions);
     // Lo de detrás deja de responder, también al teclado.
     for (const part of this.root.children) if (part instanceof HTMLElement) part.inert = true;
     const overlay = element('div', 'play-end');
     overlay.append(box);
     this.root.append(overlay);
-    retry.focus();
+    main.focus();
   }
 }

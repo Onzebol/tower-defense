@@ -4,6 +4,7 @@ import type { GameDefinition } from '../core/types';
 import type { Say } from '../strings';
 import { button, element } from './dom';
 import type { LoadedGames } from './loadGames';
+import { campaignSteps, pendingLevel, type CampaignStep } from './progress';
 import { applySkin } from './skin';
 import { withTexts } from './texts';
 import './menu.css';
@@ -21,11 +22,15 @@ export interface MenuOptions {
   /** Un aspecto de un juego: para su nombre y para vestir el menú. */
   packOf(gameId: string, art: string): ArtPack;
   onArt(gameId: string, art: string): void;
+  /** Los niveles superados de un juego. */
+  beatenOf(gameId: string): ReadonlySet<string>;
+  /** Todos los niveles abiertos, para probar. */
+  free: boolean;
   onPlay(gameId: string, levelId: string): void;
 }
 
 /** El menú para elegir juego y nivel, y los juegos que no se han podido cargar. */
-export function createMenu({ games, art, failures }: LoadedGames, { title, sayFor, notice, panel, artOf, packOf, onArt, onPlay }: MenuOptions): HTMLElement {
+export function createMenu({ games, art, failures }: LoadedGames, { title, sayFor, notice, panel, artOf, packOf, onArt, beatenOf, free, onPlay }: MenuOptions): HTMLElement {
   const menu = element('div', 'menu');
   menu.append(element('h1', '', title));
   if (notice) {
@@ -45,13 +50,9 @@ export function createMenu({ games, art, failures }: LoadedGames, { title, sayFo
     applySkin(skinTarget(card), pack);
     card.replaceChildren(element('h2', '', game.name));
     if (game.description) card.append(element('p', '', game.description));
-    for (const level of game.levels) {
-      const play = button('menu-level', () => onPlay(game.id, level.id));
-      const waves = level.waves.length === 1 ? say('oneWave') : say('waves', { waves: level.waves.length });
-      const detail = level.description ? `${level.description} ${waves}.` : `${waves}.`;
-      play.append(element('strong', '', level.name), element('span', '', detail));
-      card.append(play);
-    }
+    const beaten = beatenOf(game.id);
+    if (game.campaign) card.append(campaignHead(game, beaten, say, (levelId) => onPlay(game.id, levelId)));
+    for (const step of campaignSteps(game, beaten, free)) card.append(levelButton(step, say, () => onPlay(game.id, step.level.id)));
     const packs = art[game.id] ?? [];
     if (packs.length > 0) {
       const choices = artChoices(packs).map((id) => ({ id, name: packOf(def.id, id).name }));
@@ -77,6 +78,27 @@ export function createMenu({ games, art, failures }: LoadedGames, { title, sayFo
     menu.append(card);
   }
   return menu;
+}
+
+/** Lo primero que se ve de una campaña: el botón del nivel que toca, o que ya está completa. */
+function campaignHead(game: GameDefinition, beaten: ReadonlySet<string>, say: Say, onPlay: (levelId: string) => void): HTMLElement {
+  const pending = pendingLevel(game, beaten);
+  if (!pending) return element('p', 'menu-done', say('campaignDone'));
+  const started = game.levels.some(({ id }) => beaten.has(id));
+  return button('menu-continue', () => onPlay(pending.id), say(started ? 'continueLevel' : 'startLevel', { level: pending.name }));
+}
+
+function levelButton({ level, state, after }: CampaignStep, say: Say, onPlay: () => void): HTMLElement {
+  const play = button(`menu-level menu-level-${state}`, onPlay);
+  play.disabled = state === 'closed';
+  const head = element('span', 'menu-level-head');
+  head.append(element('strong', '', level.name));
+  if (level.difficulty) head.append(element('span', 'menu-tag', level.difficulty));
+  if (state !== 'open') head.append(element('span', 'menu-state', state === 'beaten' ? `✓ ${say('beaten')}` : say('closed')));
+  const waves = level.waves.length === 1 ? say('oneWave') : say('waves', { waves: level.waves.length });
+  const about = after ? say('closedReason', { level: after.name }) : level.description;
+  play.append(head, element('span', '', after ? about : about ? `${about} ${waves}.` : `${waves}.`));
+  return play;
 }
 
 function artPicker(title: string, gameId: string, choices: { id: string; name: string }[], current: string, onChange: (art: string) => void): HTMLElement {

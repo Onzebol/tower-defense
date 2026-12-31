@@ -22,6 +22,8 @@ const level = (id: string): GameDefinition['levels'][number] => ({
 const complete = (): GameDefinition => {
   const game = minimal();
   game.description = 'Texto';
+  game.campaign = true;
+  game.levels[0]!.difficulty = 'Básico';
   game.rules.timeBetweenWaves = 20;
   game.mechanics = { una: true, otra: false, tercera: { valor: 1 } };
   game.towers.arco!.description = 'Texto';
@@ -240,6 +242,15 @@ describe('assertValidGame', () => {
 
   it('da un error legible si ni siquiera es un objeto', () => {
     expect(() => assertValidGame(null)).toThrow('(raíz): debe ser un objeto.');
+  });
+});
+
+describe('la campaña en los datos', () => {
+  it('campaign es true o false, y difficulty un texto', () => {
+    expect(problemsAfter((g) => { g.campaign = 'sí'; g.levels[0].difficulty = 3; })).toEqual([
+      { level: 'error', where: 'campaign', message: 'debe ser true o false.' },
+      { level: 'error', where: 'levels[0].difficulty', message: 'debe ser un texto.' },
+    ]);
   });
 });
 

@@ -2,6 +2,7 @@
   "id": "la-colina",
   "name": "La colina",
   "description": "Más jinetes, y al final los primeros caballeros.",
+  "difficulty": "Fácil",
   "map": {
     "cols": 14,
     "rows": 8,

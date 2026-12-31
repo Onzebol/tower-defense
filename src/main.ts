@@ -10,7 +10,8 @@ import { fetchJson, loadGames } from './engine/ui/loadGames';
 import { StepLoop } from './engine/ui/loop';
 import { createMenu } from './engine/ui/menu';
 import { parseParams, playUrl } from './engine/ui/params';
-import { PlayScreen } from './engine/ui/playScreen';
+import { PlayScreen, type WinOffer } from './engine/ui/playScreen';
+import { afterWin, campaignSteps, Progress } from './engine/ui/progress';
 import { applySkin, loadFont } from './engine/ui/skin';
 import { withTexts } from './engine/ui/texts';
 import { createAppPanel } from './pwa/app';
@@ -27,6 +28,7 @@ const sayFor = (pack?: ArtPack): Say => createSay(config.texts, pack?.texts?.ui)
 // Antes de esperar a nada: el navegador puede ofrecer la instalación enseguida.
 const appPanel = createAppPanel(sayFor());
 const loaded = await loadGames(fetchJson);
+const progress = new Progress(() => localStorage);
 let closeScreen = (): void => {};
 /** Cada visita a una dirección; si llega otra mientras se cargaba el arte, la primera se abandona. */
 let visit = 0;
@@ -43,7 +45,10 @@ async function route(): Promise<void> {
   const def = loaded.games.find(({ id }) => id === params.game);
   // Con el juego solo, se abre su primer nivel.
   const level = def?.levels.find(({ id }) => params.level === null || id === params.level);
-  if (def && level) {
+  // Al medir se juega cualquiera: no es una partida de verdad.
+  const free = params.free || new URLSearchParams(location.search).has('medir');
+  const closed = def && level && campaignSteps(def, progress.of(def.id), free).find((step) => step.level === level && step.state === 'closed');
+  if (def && level && !closed) {
     const { id, missing } = chooseArt(loaded.art[def.id] ?? [], params.art);
     chosenArt.set(def.id, id);
     const art = await artOf(def, id);
@@ -60,7 +65,11 @@ async function route(): Promise<void> {
   if (current !== visit) return;
   applySkin(document.documentElement, SHAPES_PACK);
 
-  const notice = params.game === null ? undefined : sayFor()('missingGame');
+  let notice: string | undefined;
+  if (closed) {
+    const dressed = withTexts(def, packs.get(`${def.id}/${currentArt(def.id)}`) ?? SHAPES_PACK);
+    notice = sayFor()('closedLevel', { level: dressed.levels.find(({ id }) => id === closed.after!.id)!.name });
+  } else if (params.game !== null) notice = sayFor()('missingGame');
   const menu = createMenu(loaded, {
     title: config.name,
     sayFor,
@@ -69,13 +78,28 @@ async function route(): Promise<void> {
     artOf: currentArt,
     packOf: (gameId, art) => packs.get(`${gameId}/${art}`) ?? { ...SHAPES_PACK, name: sayFor()('shapes') },
     onArt: (gameId, art) => chosenArt.set(gameId, art),
-    onPlay: (gameId, levelId) => {
-      const packs = loaded.art[gameId] ?? [];
-      goTo(playUrl(gameId, levelId, packs.length > 0 ? currentArt(gameId) : undefined));
-    },
+    beatenOf: (gameId) => progress.of(gameId),
+    free: params.free,
+    onPlay: goToLevel,
   });
   app!.append(menu);
   closeScreen = () => menu.remove();
+}
+
+/** Abre un nivel con el aspecto elegido para ese juego. */
+function goToLevel(gameId: string, levelId: string): void {
+  const packs = loaded.art[gameId] ?? [];
+  goTo(playUrl(gameId, levelId, packs.length > 0 ? currentArt(gameId) : undefined, parseParams(location.search).free));
+}
+
+/** Apunta la victoria y dice qué viene después. */
+function win(def: GameDefinition, levelId: string, say: Say): WinOffer {
+  if (def.campaign) progress.win(def.id, levelId);
+  const { next, complete } = afterWin(def, progress.of(def.id), levelId);
+  if (!next) return complete ? { text: say('campaignDone') } : {};
+  const { name: level, difficulty } = next;
+  const text = difficulty ? say('nextUpDifficulty', { level, difficulty: difficulty.toLowerCase() }) : say('nextUp', { level });
+  return { text, onNext: () => goToLevel(def.id, next.id) };
 }
 
 let packLoads: Promise<Map<string, ArtPack>> | null = null;
@@ -128,7 +152,8 @@ function play(def: GameDefinition, levelId: string, art: LoadedArt, say: Say, no
     say,
     notice,
     onRetry: () => void route(),
-    onMenu: () => goTo(location.pathname),
+    onWin: measuring ? undefined : () => win(def, levelId, say),
+    onMenu: () => goTo(location.pathname + (parseParams(location.search).free ? '?libre' : '')),
   });
   const measure = measuring ? startMeasure(game) : null;
   const loop = new StepLoop();

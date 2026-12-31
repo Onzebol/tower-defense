@@ -104,6 +104,10 @@ Un nivel se puede escribir dentro de `game.json`, como arriba, o en su propio fi
 
 El fichero lleva lo mismo que un nivel escrito dentro, y su `id` es su nombre. `readGame` (`src/engine/core/levels.ts`) los junta al cargar: el resto del motor recibe el juego completo y no sabe de dónde ha salido cada nivel. Los errores dicen de qué fichero son: `levels/la-aldea.json · waves[0].groups[0].enemy: …`.
 
+### Campaña
+
+Con `campaign: true`, un nivel está abierto si es el primero, si se ha superado el anterior o si ya se superó él. `src/engine/ui/progress.ts` guarda en `localStorage`, por juego y con versión, los ids superados y no por qué número se va: así se pueden añadir o reordenar niveles sin estropear lo guardado. Manda lo que hay en memoria: si el navegador no deja guardar, se avanza igual hasta cerrar la página. `difficulty` es el texto que se enseña en cada nivel. `&libre` abre todos, y `&medir` también, sin apuntar nada.
+
 ### Reglas de un nivel
 
 Cada nivel puede cambiar las reglas del juego. Todos estos campos son opcionales, y lo que no se pone es lo del juego:

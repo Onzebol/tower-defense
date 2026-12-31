@@ -751,6 +751,10 @@
   padding: 16px 24px;
 }
 
+.play-compact .play-end-actions .play-button {
+  padding: 0 14px;
+}
+
 /* Al lado no cabe: la moneda va encima del precio. */
 .play-compact .play-tower-cost {
   flex-direction: column;

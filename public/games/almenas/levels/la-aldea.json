@@ -2,6 +2,7 @@
   "id": "la-aldea",
   "name": "La aldea",
   "description": "Pocos enemigos y un camino largo: para aprender.",
+  "difficulty": "Básico",
   "map": {
     "cols": 12,
     "rows": 8,
