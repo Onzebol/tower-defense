@@ -156,6 +156,18 @@ function almenas(): void {
       expect(play('camino-real', halfMoney).phase).toBe('lost');
     });
 
+    it.each(Object.keys(def.towers))('en el último no basta con una sola clase de torre: solo con «%s» se pierde', (id) => {
+      expect(play('camino-real', { towers: { [id]: def.towers[id]! } }).phase).toBe('lost');
+    });
+
+    it('cada enemigo con resistencias tiene también un punto débil, y ninguno es inmune', () => {
+      for (const [id, { resist }] of Object.entries(def.enemies)) {
+        if (!resist) continue;
+        expect(Math.min(...Object.values(resist)), id).toBeLessThan(0);
+        expect(Math.max(...Object.values(resist)), id).toBeLessThan(1);
+      }
+    });
+
     it.each(def.levels)('«$name»: ninguna oleada llega al doble de vida que la mayor de las anteriores', ({ waves }) => {
       const totals = waves.map(({ groups }) =>
         groups.reduce((sum, { enemy, count }) => sum + count * def.enemies[enemy]!.health, 0),

@@ -18,6 +18,16 @@ describe('interact', () => {
     expect(send(confirming, { type: 'choose', towerId: 'mago' }).state).toEqual({ ...placing, towerId: 'mago' });
   });
 
+  it('pulsar la oleada enseña sus enemigos y volver a pulsarla los quita; colocando una torre no hace nada', () => {
+    const wave: Interaction = { mode: 'wave' };
+    expect(send(IDLE, { type: 'wave' })).toEqual({ state: wave });
+    expect(send({ mode: 'selected', tower: 1 }, { type: 'wave' })).toEqual({ state: wave });
+    expect(send(wave, { type: 'wave' })).toEqual({ state: IDLE });
+    expect(send(wave, press([3, 1], 'touch'))).toEqual({ state: IDLE });
+    expect(send(wave, { type: 'choose', towerId: 'arco' })).toEqual({ state: placing });
+    expect(send(confirming, { type: 'wave' })).toEqual({ state: confirming });
+  });
+
   it('volver a elegir la misma torre cancela', () => {
     for (const state of [placing, confirming]) {
       expect(send(state, { type: 'choose', towerId: 'arco' })).toEqual({ state: IDLE });

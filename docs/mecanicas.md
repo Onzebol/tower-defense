@@ -42,12 +42,12 @@ Las nueve mecánicas del hito 2. Son las que aparecen en casi cualquier tower de
 | `targeting` | Elegir a quién dispara cada torre | `modes`, `default` | Apagada | #19 |
 | `areaDamage` | Daño en área | `edgeDamage` | Encendida | #20 |
 | `statusEffects` | Ralentizar, daño en el tiempo, aturdir; inmunidades | — | Encendida | #21 |
-| `resistances` | Tipos de daño (`attack.damageType`, un nombre libre) y resistencias (`enemies.<id>.resist`, un número por tipo: 0,5 quita la mitad, 1 es inmune y por debajo de 0 es débil) | — | Apagada | #22 |
+| `resistances` | Tipos de daño (`attack.damageType`, un nombre libre) y resistencias (`enemies.<id>.resist`, un número por tipo: 0,5 quita la mitad, 1 es inmune y por debajo de 0 es débil) | — | Encendida | #22 |
 | `flying` | Enemigos voladores y torres de tierra o de aire | — | Apagada | #23 |
 | `earlyCall` | Bonus por adelantar la oleada | `bonusPerSecond` | Encendida | #24 |
 | `interest` | Interés sobre el dinero ahorrado | `rate`, `max` | Apagada | #25 |
 
-«Almenas» lleva datos preparados para las cuatro apagadas, de modo que se pueden encender desde el menú para probarlas.
+«Almenas» lleva datos preparados para las tres apagadas, de modo que se pueden encender desde el menú para probarlas.
 
 ## Mecánicas candidatas
 

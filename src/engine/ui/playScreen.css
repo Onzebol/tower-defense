@@ -175,6 +175,31 @@
   padding: 10px 16px;
 }
 
+/* La oleada que viene: se pulsa para ver cómo son sus enemigos. */
+.play .play-wave {
+  display: block;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 10px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: none;
+  cursor: pointer;
+}
+
+.play .play-wave:disabled {
+  border-color: transparent;
+  opacity: 1;
+  cursor: default;
+}
+
+.play .play-wave[aria-expanded='true'] {
+  border-color: var(--highlight);
+}
+
 .play-wave-title {
   display: block;
   color: var(--muted);
@@ -236,6 +261,45 @@
   border: 2px solid var(--border);
   border-radius: var(--radius);
   background: var(--panel);
+}
+
+/* Los enemigos que vienen: junto a la oleada que se ha pulsado. */
+.play-wave-card {
+  top: auto;
+  right: auto;
+  bottom: 12px;
+  left: 12px;
+  width: 300px;
+}
+
+/* Las cifras, seguidas: con tres enemigos en columna no caben. */
+.play-wave-card .play-card-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-size: 14px;
+}
+
+.play-card.play-wave-card .play-stat {
+  display: inline;
+}
+
+.play-wave-list {
+  display: grid;
+  gap: 10px;
+}
+
+.play-wave-item h4 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0 0 2px;
+  font-size: 1em;
+}
+
+.play-wave-item canvas {
+  width: 34px;
+  height: 34px;
 }
 
 /* Al otro lado, para no tapar la torre. */
@@ -460,12 +524,12 @@
   padding: 6px 8px;
 }
 
-.play-portrait .play-wave {
+.play.play-portrait .play-wave {
   display: flex;
   grid-column: 1 / -1;
   gap: 8px;
   align-items: center;
-  min-height: 26px;
+  padding: 2px 8px;
   overflow: hidden;
   font-size: 13px;
   white-space: nowrap;
@@ -682,6 +746,41 @@
   max-height: calc(100% - 12px);
   padding: 8px;
   font-size: 14px;
+}
+
+/* La barra de la oleada está a la derecha. */
+.play-compact .play-wave-card {
+  top: auto;
+  right: 6px;
+  bottom: 6px;
+  left: auto;
+  width: 300px;
+}
+
+.play-compact .play-wave-list {
+  gap: 4px;
+}
+
+.play-compact .play-wave-item canvas {
+  width: 24px;
+  height: 24px;
+}
+
+.play-compact .play-wave-card .play-card-lines {
+  font-size: 13px;
+}
+
+.play.play-compact .play-wave:disabled {
+  padding: 0;
+}
+
+/* Sin nada que decir, no ocupa sitio. */
+.play-compact .play-wave-title:not(:has(:not(.play-wave-name, :empty))) {
+  display: none;
+}
+
+.play.play-compact .play-wave {
+  padding: 4px;
 }
 
 .play-compact .play-card-before {

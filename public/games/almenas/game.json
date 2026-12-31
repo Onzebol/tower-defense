@@ -7,7 +7,7 @@
     "startingLives": 20,
     "timeBetweenWaves": 20
   },
-  "mechanics": { "areaDamage": true, "selling": true, "upgrades": true },
+  "mechanics": { "areaDamage": true, "resistances": true, "selling": true, "upgrades": true },
   "towers": {
     "arqueros": {
       "name": "Arqueros",
@@ -15,7 +15,7 @@
       "cost": 60,
       "range": 2.2,
       "cooldown": 0.5,
-      "attack": { "damage": 8, "projectile": "flecha", "projectileSpeed": 10 },
+      "attack": { "damage": 8, "damageType": "flechas", "projectile": "flecha", "projectileSpeed": 10 },
       "upgrades": [
         { "cost": 60, "range": 2.4, "attack": { "damage": 14 } },
         { "cost": 110, "range": 2.7, "attack": { "damage": 23 } }
@@ -27,7 +27,7 @@
       "cost": 140,
       "range": 4,
       "cooldown": 1.8,
-      "attack": { "damage": 50, "projectile": "virote", "projectileSpeed": 14 },
+      "attack": { "damage": 50, "damageType": "flechas", "projectile": "virote", "projectileSpeed": 14 },
       "upgrades": [
         { "cost": 120, "attack": { "damage": 88 } },
         { "cost": 200, "range": 4.5, "attack": { "damage": 145 } }
@@ -39,7 +39,7 @@
       "cost": 220,
       "range": 3,
       "cooldown": 1.1,
-      "attack": { "damage": 60, "projectile": "hechizo", "projectileSpeed": 8 },
+      "attack": { "damage": 60, "damageType": "magia", "projectile": "hechizo", "projectileSpeed": 8 },
       "upgrades": [
         { "cost": 180, "attack": { "damage": 93 } },
         { "cost": 280, "range": 3.4, "attack": { "damage": 145 } }
@@ -51,7 +51,7 @@
       "cost": 130,
       "range": 2.4,
       "cooldown": 1.8,
-      "attack": { "damage": 24, "splash": 1, "projectile": "bala", "projectileSpeed": 6 },
+      "attack": { "damage": 24, "damageType": "explosión", "splash": 1, "projectile": "bala", "projectileSpeed": 6 },
       "upgrades": [
         { "cost": 110, "attack": { "damage": 42 } },
         { "cost": 170, "range": 2.7, "attack": { "damage": 66, "splash": 1.2 } }
@@ -60,8 +60,8 @@
   },
   "enemies": {
     "peon": { "name": "Lancero", "health": 35, "speed": 1.05, "reward": 5 },
-    "jinete": { "name": "Jinete", "health": 45, "speed": 1.9, "reward": 5 },
-    "caballero": { "name": "Caballero", "health": 260, "speed": 0.75, "reward": 11, "damage": 2 }
+    "jinete": { "name": "Jinete", "health": 45, "speed": 1.9, "reward": 5, "resist": { "flechas": -0.25, "magia": 0.5, "explosión": 0.5 } },
+    "caballero": { "name": "Caballero", "health": 260, "speed": 0.75, "reward": 11, "damage": 2, "resist": { "flechas": 0.5, "magia": -0.5 } }
   },
   "levels": [
     {
