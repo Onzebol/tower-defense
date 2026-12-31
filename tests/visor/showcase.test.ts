@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { STEP } from '../../src/engine/core/game';
 import type { GameDefinition } from '../../src/engine/core/types';
+import { mechanicsCheck } from '../../src/engine/core/mechanics';
 import { validateGame } from '../../src/engine/core/validate';
 import { AIMS, Closeup, CLOSEUP_SIZE, DIRECTIONS, showcase, startShowcase, TowerCloseup } from '../../src/visor/showcase';
 
@@ -23,7 +24,7 @@ const run = (game: { step(dt: number): void }, seconds: number, each = () => {})
 describe('el nivel de muestra', () => {
   it.each([['almenas', almenas], ['un juego con once torres', crowded]])('de %s es válido, y cuadrado para que no se traspone', (_, def) => {
     const shown = showcase(def);
-    expect(validateGame(shown)).toEqual([]);
+    expect(validateGame(shown, [mechanicsCheck()])).toEqual([]);
     const { map } = shown.levels[0]!;
     expect(map.cols).toBe(map.rows);
   });

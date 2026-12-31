@@ -1,5 +1,7 @@
+import { formatNumber } from './format';
 import { Hooks } from './hooks';
 import { GameMap, positionOn, type PathData } from './map';
+import { activeMechanics, CATALOG, mechanicsCheck, type Mechanic, type MechanicSettings } from './mechanics';
 import type { AttackDef, EnemyDef, GameDefinition, LevelDef, TowerDef, WaveDef } from './types';
 import { assertValidGame } from './validate';
 import { scheduleWave, type Spawn } from './waves';
@@ -121,6 +123,33 @@ export interface GameFilters {
   reward: [amount: number, enemy: Enemy];
   /** Dinero extra por lanzar la oleada antes de que acabe la cuenta atrás. */
   earlyBonus: [bonus: number, secondsEarly: number];
+  /** Líneas de la ficha de una torre con esas estadísticas. */
+  statsInfo: [lines: readonly StatLine[], stats: TowerStats];
+}
+
+/** Una línea de la ficha: «Daño · 5». */
+export interface StatLine {
+  label: string;
+  value: string;
+}
+
+/** Algo que el jugador puede hacer con una torre ya construida. La interfaz la pinta como un botón. */
+export interface TowerAction {
+  id: string;
+  label: string;
+  /** Qué va a cambiar. */
+  detail?: string;
+  /** Dinero que cuesta. */
+  cost?: number;
+  enabled: boolean;
+  run(): void;
+}
+
+export interface GameOptions {
+  /** Enciende, apaga o configura mecánicas por encima de lo que diga el juego. */
+  mechanics?: MechanicSettings;
+  /** Mecánicas disponibles. Por defecto, todas. */
+  catalog?: readonly Mechanic[];
 }
 
 /** Diferencia (en casillas o segundos) que solo se debe al redondeo de sumar pasos. */
@@ -155,18 +184,48 @@ export class Game {
   /** Lo que falta por salir de ella, en orden. */
   private pending: Spawn[] = [];
   private nextId = 1;
+  private readonly mechanics = new Set<string>();
+  private readonly actions: ((tower: Tower) => TowerAction | null)[] = [];
 
   constructor(
     readonly def: GameDefinition,
     levelId: string,
+    { mechanics, catalog = CATALOG }: GameOptions = {},
   ) {
-    assertValidGame(def);
+    assertValidGame(def, [mechanicsCheck(catalog, mechanics)]);
     const level = def.levels.find(({ id }) => id === levelId);
     if (!level) throw new Error(`El juego «${def.id}» no tiene el nivel «${levelId}».`);
     this.level = level;
     this.map = new GameMap(level.map);
     this.money = level.startingMoney ?? def.rules.startingMoney;
     this.lives = level.startingLives ?? def.rules.startingLives;
+    const active = activeMechanics(catalog, def.mechanics, mechanics);
+    for (const { mechanic } of active) this.mechanics.add(mechanic.id);
+    for (const { mechanic, config } of active) mechanic.install(this, config);
+  }
+
+  /** Dice si una mecánica está encendida en esta partida. */
+  has(mechanicId: string): boolean {
+    return this.mechanics.has(mechanicId);
+  }
+
+  /** Ofrece una acción para las torres; con `null`, esa torre no la tiene. */
+  addTowerAction(action: (tower: Tower) => TowerAction | null): void {
+    this.actions.push(action);
+  }
+
+  towerActions(tower: Tower): TowerAction[] {
+    return this.actions.flatMap((action) => action(tower) ?? []);
+  }
+
+  /** La ficha de una torre con esas estadísticas. */
+  describeStats(stats: TowerStats): readonly StatLine[] {
+    const lines = [
+      { label: 'Daño', value: formatNumber(stats.attack.damage) },
+      { label: 'Alcance', value: formatNumber(stats.range) },
+      { label: 'Recarga', value: `${formatNumber(stats.cooldown)} s` },
+    ];
+    return this.hooks.apply('statsInfo', lines, stats);
   }
 
   get finished(): boolean {
