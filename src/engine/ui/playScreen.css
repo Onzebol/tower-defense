@@ -167,6 +167,10 @@
   font-size: 0.9em;
 }
 
+.play-wave-countdown:not(:empty)::before {
+  content: ' · ';
+}
+
 .play-towers {
   display: flex;
   gap: 10px;
@@ -363,9 +367,24 @@
   padding: 0 4px;
 }
 
-/* La oleada ya sale en los marcadores: aquí solo lo que trae. */
-.play-compact .play-wave-title {
+/* La oleada ya sale en los marcadores: aquí solo cuándo llega y lo que trae. */
+.play-compact .play-wave-name,
+.play-compact .play-wave-countdown::before {
   display: none;
+}
+
+.play-compact .play-wave-title {
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.play-compact .play-wave-countdown {
+  display: inline-block;
+}
+
+.play-compact .play-wave-countdown::first-letter {
+  text-transform: uppercase;
 }
 
 .play-compact .play-wave-content {

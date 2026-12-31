@@ -7,6 +7,8 @@ import type { WaveDef } from '../core/types';
 export interface WaveButton {
   label: string;
   title: string;
+  /** «sale en 10 s», o vacío si la oleada no va a salir sola. */
+  countdown: string;
   /** Qué enemigos trae. */
   content: string;
   enabled: boolean;
@@ -17,20 +19,21 @@ export function waveButton(game: Game): WaveButton {
   const next = game.nextWave;
   if (game.phase === 'build' && next) {
     const bonus = game.earlyBonus;
-    const seconds = game.countdown === null ? '' : ` · sale en ${Math.ceil(game.countdown)} s`;
+    const seconds = game.countdown === null ? '' : `sale en ${Math.ceil(game.countdown)} s`;
     return {
       label: bonus > 0 ? `Lanzar · +${formatNumber(bonus)}` : 'Lanzar',
-      title: `Oleada ${game.wave + 1} de ${total}${seconds}`,
+      title: `Oleada ${game.wave + 1} de ${total}`,
+      countdown: seconds,
       content: waveContent(game, next),
       enabled: true,
     };
   }
   const title = `Oleada ${game.wave} de ${total}`;
   if (game.finished) {
-    return { label: game.phase === 'won' ? 'Victoria' : 'Derrota', title, content: '', enabled: false };
+    return { label: game.phase === 'won' ? 'Victoria' : 'Derrota', title, countdown: '', content: '', enabled: false };
   }
   const content = next ? `Después: ${waveContent(game, next)}` : 'Es la última';
-  return { label: 'En curso', title, content, enabled: false };
+  return { label: 'En curso', title, countdown: '', content, enabled: false };
 }
 
 /** «10 × Jinete · 8 × Peón», sumando los grupos del mismo enemigo. */

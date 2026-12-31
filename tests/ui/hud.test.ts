@@ -41,6 +41,7 @@ describe('waveButton', () => {
     expect(waveButton(create())).toEqual({
       label: 'Lanzar',
       title: 'Oleada 1 de 2',
+      countdown: '',
       content: '5 × Peón · 1 × Jefe',
       enabled: true,
     });
@@ -52,6 +53,7 @@ describe('waveButton', () => {
     expect(waveButton(game)).toEqual({
       label: 'En curso',
       title: 'Oleada 1 de 2',
+      countdown: '',
       content: 'Después: 1 × Jefe',
       enabled: false,
     });
@@ -61,7 +63,7 @@ describe('waveButton', () => {
     const game = create();
     clearWave(game);
     game.step(STEP);
-    expect(waveButton(game)).toMatchObject({ label: 'Lanzar', title: 'Oleada 2 de 2 · sale en 10 s', enabled: true });
+    expect(waveButton(game)).toMatchObject({ label: 'Lanzar', title: 'Oleada 2 de 2', countdown: 'sale en 10 s', enabled: true });
     game.hooks.filter('earlyBonus', () => 12);
     expect(waveButton(game).label).toBe('Lanzar · +12');
   });
@@ -72,7 +74,7 @@ describe('waveButton', () => {
     won.startNextWave();
     expect(waveButton(won).content).toBe('Es la última');
     clearWave(won);
-    expect(waveButton(won)).toEqual({ label: 'Victoria', title: 'Oleada 2 de 2', content: '', enabled: false });
+    expect(waveButton(won)).toEqual({ label: 'Victoria', title: 'Oleada 2 de 2', countdown: '', content: '', enabled: false });
 
     const lost = create();
     lost.spawn('jefe');

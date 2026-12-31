@@ -43,7 +43,8 @@ export class PlayScreen {
   private readonly wave = element('strong');
   private readonly pauseButton: HTMLButtonElement;
   private readonly speedButton: HTMLButtonElement;
-  private readonly waveTitle = element('span', 'play-wave-title');
+  private readonly waveTitle = element('span', 'play-wave-name');
+  private readonly waveCountdown = element('span', 'play-wave-countdown');
   private readonly waveContent = element('strong', 'play-wave-content');
   private readonly launchButton: HTMLButtonElement;
   private readonly towerButtons = new Map<string, HTMLButtonElement>();
@@ -114,6 +115,7 @@ export class PlayScreen {
     const wave = waveButton(game);
     setText(this.launchButton, wave.label);
     setText(this.waveTitle, wave.title);
+    setText(this.waveCountdown, wave.countdown);
     setText(this.waveContent, wave.content);
     this.launchButton.disabled = !wave.enabled;
 
@@ -156,7 +158,9 @@ export class PlayScreen {
 
   private bottomBar(): HTMLElement {
     const next = element('p', 'play-wave');
-    next.append(this.waveTitle, ' ', this.waveContent);
+    const title = element('span', 'play-wave-title');
+    title.append(this.waveTitle, this.waveCountdown);
+    next.append(title, ' ', this.waveContent);
 
     const towers = element('div', 'play-towers');
     for (const { id, name, cost } of buildBar(this.game)) {

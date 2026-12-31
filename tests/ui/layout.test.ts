@@ -25,8 +25,9 @@ describe('layoutFor', () => {
   });
 });
 
-it('con las barras a los lados, un mapa de 16×9 en 844×390 da casillas de al menos 40 px', () => {
-  const { cell, transposed } = fitView({ width: 844 - SIDES.left - SIDES.right, height: 390, cols: 16, rows: 9 });
-  expect(cell).toBeGreaterThanOrEqual(40);
-  expect(transposed).toBe(false);
+it('con las barras a los lados, a un mapa de 16×9 en 844×390 lo limita el alto y no el ancho', () => {
+  const space = { width: 844 - SIDES.left - SIDES.right, height: 390, cols: 16, rows: 9 };
+  expect(fitView(space)).toMatchObject({ cell: 41, transposed: false });
+  // Con el margen para que no se corte el mago, la torre más alta de «Almenas».
+  expect(fitView({ ...space, headroom: 1.26 })).toMatchObject({ cell: 38, transposed: false });
 });

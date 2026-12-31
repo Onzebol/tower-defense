@@ -132,8 +132,12 @@ function startMeasure(game: Game): { frame(ms: number): void; remove(): void } {
       if (game.time < 8 || left <= 0) return;
       meter.add(ms);
       left -= ms;
-      const result = meter.result()!;
-      label.textContent = left > 0 ? `Midiendo… ${Math.ceil(left / 1000)} s` : `${result.fps} fotogramas por segundo · los lentos, ${result.slow} ms`;
+      if (left > 0) {
+        label.textContent = `Midiendo… ${Math.ceil(left / 1000)} s`;
+        return;
+      }
+      const { fps, slow } = meter.result()!;
+      label.textContent = `${fps} fotogramas por segundo · los lentos, ${slow} ms`;
     },
     remove: () => label.remove(),
   };
