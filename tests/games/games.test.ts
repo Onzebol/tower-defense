@@ -67,6 +67,20 @@ it.each(Object.keys(load('almenas').towers))('en «Almenas», la torre «%s» ti
   expect(turret?.shot).toHaveLength(2);
 });
 
+it('en «Almenas», todos los adornos de los mapas tienen dibujo', () => {
+  const { props = {} } = loadPack('almenas', 'dibujos');
+  const used = load('almenas').levels.flatMap(({ map }) => Object.values(map.legend ?? {}).flatMap(({ prop }) => prop ?? []));
+  expect(new Set(used).size).toBeGreaterThan(0);
+  for (const id of new Set(used)) {
+    expect(props[id]?.image, id).toBeDefined();
+    // En la fila de arriba no hay sitio por encima de la casilla: lo que sobresalga se corta.
+    const { image, size = 1, anchor = [0.5, 0.5] } = props[id]!;
+    const png = readFileSync(new URL(`almenas/art/dibujos/${image}`, folder));
+    const height = (size * png.readUInt32BE(20)) / png.readUInt32BE(16);
+    expect(height * anchor[1], `lo que ${id} sube desde el centro`).toBeLessThan(0.53);
+  }
+});
+
 it('en «Almenas», todos los proyectiles tienen dibujo y salen del arma', () => {
   const { projectiles = {}, towers = {} } = loadPack('almenas', 'dibujos');
   for (const [id, { attack }] of Object.entries(load('almenas').towers)) {
