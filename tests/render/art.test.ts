@@ -75,6 +75,25 @@ describe('validateArt: statuses', () => {
   });
 });
 
+describe('validateArt: efectos', () => {
+  const problems = (part: object) => validateArt({ id: 'p', name: 'P', ...part }, game).map(({ level, where }) => [level, where]);
+
+  it('un color por efecto, o `false` para quitarlo', () => {
+    expect(problems({ effects: { hit: '#fff', beam: false, kill: '#fd4', leak: false } })).toEqual([]);
+    expect(problems({ effects: { hit: true, kill: 3 } })).toEqual([['error', 'effects.hit'], ['error', 'effects.kill']]);
+    expect(problems({ effects: { humo: '#fff' } })).toEqual([['note', 'effects.humo']]);
+    expect(problems({ effects: 'no' })).toEqual([['error', 'effects']]);
+  });
+
+  it('el impacto de un proyectil es un color o un dibujo', () => {
+    const hit = (value: unknown) => problems({ projectiles: { flecha: { image: 'a.png', hit: value } } });
+    expect(hit('#b8f')).toEqual([]);
+    expect(hit({ image: 'chispa.png', frames: 3 })).toEqual([]);
+    expect(hit({})).toEqual([['error', 'projectiles.flecha.hit']]);
+    expect(hit(3)).toEqual([['error', 'projectiles.flecha.hit']]);
+  });
+});
+
 describe('validateArt', () => {
   it('acepta un paquete completo, uno vacío y el integrado de formas', () => {
     expect(validateArt(full, game)).toEqual([]);

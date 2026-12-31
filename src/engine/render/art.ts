@@ -25,6 +25,8 @@ export interface ArtPack {
   projectiles?: Record<string, ProjectileArt>;
   /** De qué color se tiñe un enemigo con un efecto, por su `type`. `*` vale para los no listados. */
   statuses?: Record<string, string>;
+  /** El color de los efectos de la partida, o `false` para que uno no salga. */
+  effects?: ArtEffects;
   /** Por la clave `prop` de la leyenda. */
   props?: Record<string, SpriteDef>;
   /** Lo que se defiende, al final de cada camino. */
@@ -95,12 +97,26 @@ export interface TowerArt extends SpriteDef {
   levels?: SpriteDef[];
 }
 
+/** Los que no se nombran salen con su color de siempre. */
+export interface ArtEffects {
+  /** El destello de un impacto sin área. */
+  hit?: string | false;
+  /** El rayo de un ataque sin proyectil. */
+  beam?: string | false;
+  /** Lo que se cobra por una baja. */
+  kill?: string | false;
+  /** Las vidas que quita quien llega a la meta. */
+  leak?: string | false;
+}
+
 export interface ProjectileArt extends SpriteDef {
   /**
    * La explosión, si el ataque daña en área. Su `size` es respecto al diámetro
    * del área, no en casillas. Sin ella se pinta un anillo.
    */
   blast?: SpriteDef;
+  /** Su impacto, si no daña en área: el color del destello o un dibujo. */
+  hit?: string | SpriteDef;
 }
 
 /** De perfil. Las otras vistas son dibujos completos; la que falte se pinta de perfil. */
@@ -290,6 +306,7 @@ export function validateArt(input: unknown, game: GameDefinition): Problem[] {
   checkGroup(input, 'towers', known.towers, check, checkTower);
   checkGroup(input, 'enemies', known.enemies, check, checkEnemy);
   checkGroup(input, 'projectiles', known.projectiles, check, checkProjectile);
+  checkEffects(input.effects, check);
   checkGroup(input, 'props', known.props, check, checkSprite);
   checkGroup(input, 'statuses', known.statuses, check, (color, where) => {
     if (typeof color !== 'string' || color === '') check.expected(where, color, 'un color');
@@ -371,7 +388,22 @@ function checkTower(value: unknown, where: string, check: Checker): void {
 
 function checkProjectile(value: unknown, where: string, check: Checker): void {
   checkSprite(value, where, check);
-  if (isObject(value) && value.blast !== undefined) checkSprite(value.blast, `${where}.blast`, check);
+  if (!isObject(value)) return;
+  if (value.blast !== undefined) checkSprite(value.blast, `${where}.blast`, check);
+  if (value.hit === undefined || (typeof value.hit === 'string' && value.hit !== '')) return;
+  if (isObject(value.hit)) checkSprite(value.hit, `${where}.hit`, check);
+  else check.expected(`${where}.hit`, value.hit, 'un color o un dibujo');
+}
+
+const EFFECTS = ['hit', 'beam', 'kill', 'leak'];
+
+function checkEffects(effects: unknown, check: Checker): void {
+  if (effects === undefined || !check.object(effects, 'effects')) return;
+  for (const [key, value] of Object.entries(effects)) {
+    const where = `effects.${key}`;
+    if (!EFFECTS.includes(key)) check.note(where, `no se usa: los efectos son ${EFFECTS.join(', ')}.`);
+    else if (value !== false && (typeof value !== 'string' || value === '')) check.expected(where, value, 'un color, o `false` para quitarlo');
+  }
 }
 
 function checkEnemy(value: unknown, where: string, check: Checker): void {

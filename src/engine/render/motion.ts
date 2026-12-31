@@ -47,7 +47,7 @@ export function shotFrame({ shot }: Pick<SpriteDef, 'shot'>, since: number | und
 /** Lo que se acorta en vertical lo que un arma sobresale, por la vista de tres cuartos. */
 const FORESHORTEN = 0.6;
 /** Altura del cuerpo de un enemigo a la que llegan los disparos, en casillas. */
-const BODY = 0.35;
+export const BODY = 0.35;
 
 /**
  * Lo que un proyectil se aparta, en casillas, de su sitio en el suelo.

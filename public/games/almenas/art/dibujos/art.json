@@ -96,7 +96,7 @@
   "projectiles": {
     "flecha": { "image": "flecha.png", "size": 0.42, "rotate": true },
     "virote": { "image": "virote.png", "size": 0.52, "rotate": true },
-    "hechizo": { "image": "hechizo.png", "size": 0.5, "anchor": [0.72, 0.5], "rotate": true },
+    "hechizo": { "image": "hechizo.png", "size": 0.5, "anchor": [0.72, 0.5], "rotate": true, "hit": "#d3a6ff" },
     "esquirla": { "image": "esquirla.png", "size": 0.42, "anchor": [0.7, 0.5], "rotate": true, "blast": { "image": "estallido.png", "frames": 4, "size": 1.4 } },
     "bala": { "image": "bala.png", "size": 0.24, "blast": { "image": "explosion.png", "frames": 4, "size": 1.32 } }
   },

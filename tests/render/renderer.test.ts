@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/engine/core/game';
-import type { GameDefinition } from '../../src/engine/core/types';
-import type { EnemyArt, LoadedArt, TowerArt } from '../../src/engine/render/art';
-import { BLAST_TIME } from '../../src/engine/render/motion';
+import type { AttackDef, GameDefinition } from '../../src/engine/core/types';
+import type { ArtEffects, EnemyArt, LoadedArt, ProjectileArt, TowerArt } from '../../src/engine/render/art';
+import { DURATION } from '../../src/engine/render/effects';
 import { Renderer } from '../../src/engine/render/renderer';
 import { toGrid } from '../../src/engine/core/isometric';
 import { toScreen } from '../../src/engine/render/view';
@@ -543,14 +543,14 @@ describe('la explosión de un ataque con área', () => {
 
   it('sin dibujo es un anillo que crece hasta el radio del área y desaparece', () => {
     const { game, draw } = scene(true);
-    game.time += BLAST_TIME * 0.5;
+    game.time += DURATION.blast * 0.5;
     const [[x, y, half]] = rings(draw()) as [[number, number, number]];
     expect([x, y]).toEqual([300, 200]);
-    game.time += BLAST_TIME * 0.499;
+    game.time += DURATION.blast * 0.499;
     const [[, , full]] = rings(draw()) as [[number, number, number]];
     expect(half).toBeLessThan(full);
     expect(full).toBeCloseTo(SPLASH * 100, 0);
-    game.time += BLAST_TIME;
+    game.time += DURATION.blast;
     expect(rings(draw())).toEqual([]);
   });
 
@@ -563,7 +563,7 @@ describe('la explosión de un ataque con área', () => {
     };
     expect(image()).toEqual({ box: [-150, -150, 300, 300], frame: 0 });
     expect(image().frame).toBe(0);
-    game.time += BLAST_TIME * 0.6;
+    game.time += DURATION.blast * 0.6;
     expect(image().frame).toBe(2);
   });
 
@@ -662,4 +662,93 @@ it('uno que entra por arriba tampoco se ve fuera del mapa', () => {
   Object.assign(game.spawn('peon'), { x: 2.5, y: -0.4 });
   renderer.render();
   expect(canvas.calls.filter(({ name }) => name === 'rect').map(({ args }) => args)).toEqual([[0, 100, 800, 400]]);
+});
+
+describe('los efectos de la partida', () => {
+  const scene = (effects?: ArtEffects, attack: Partial<AttackDef> = {}, projectiles?: Record<string, ProjectileArt>) => {
+    const def = structuredClone(definition);
+    Object.assign(def.towers.torre!.attack, { projectile: 'bala', ...attack });
+    const game = new Game(def, 'uno');
+    const canvas = new FakeCanvas();
+    const made: FakeCanvas[] = [];
+    const pack = { id: 'p', name: 'P', ...(effects && { effects }), ...(projectiles && { projectiles }) };
+    const renderer = new Renderer(canvas as unknown as HTMLCanvasElement, game, { pack, images: new Map(), problems: [] }, () => {
+      made.push(new FakeCanvas());
+      return made.at(-1) as unknown as HTMLCanvasElement;
+    });
+    renderer.resize(800, 400);
+    const enemy = Object.assign(game.spawn('peon'), { x: 3.5, y: 1.5 });
+    const tower = game.build('torre', 4, 0)!;
+    const draw = () => {
+      canvas.calls.length = 0;
+      renderer.render();
+      return structuredClone(canvas.calls.map(({ name, args }) => [name, args.filter((arg) => typeof arg === 'number')]));
+    };
+    const hit = () => game.hooks.emit('impact', { tower, attack: def.towers.torre!.attack, x: enemy.x, y: enemy.y, target: enemy });
+    /** Los textos que ha llegado a pintar, cada uno en su lienzo. */
+    const texts = () => made.flatMap((each) => each.texts());
+    /** Dónde sale el último texto. */
+    const textAt = () => draw().filter(([name]) => name === 'drawImage').at(-1)![1] as number[];
+    return { game, renderer, enemy, draw, hit, texts, textAt };
+  };
+
+  it('una baja sube lo cobrado, y en pausa se queda quieta', () => {
+    const { game, enemy, draw, texts, textAt } = scene();
+    const quiet = draw();
+    game.hooks.emit('enemyKilled', enemy, null, 7);
+    const first = textAt();
+    expect(texts()).toEqual(['+7']);
+    expect(textAt()).toEqual(first);
+    game.time += DURATION.kill / 2;
+    expect(textAt()[1]).toBeLessThan(first[1]!);
+    expect(texts()).toEqual(['+7']);
+    game.time += DURATION.kill;
+    expect(draw()).toEqual(quiet);
+  });
+
+  it('una vida perdida lo dice, también pegada al borde del mapa', () => {
+    const { game, enemy, texts, textAt } = scene();
+    Object.assign(enemy, { x: 8.5, y: -0.5 });
+    game.hooks.emit('enemyLeaked', enemy);
+    const [x, y, width] = textAt() as [number, number, number];
+    expect(texts()).toContain('−1 ♥');
+    expect(x + (width ?? 0)).toBeLessThanOrEqual(800);
+    expect(y).toBeGreaterThanOrEqual(0);
+  });
+
+  it('un impacto destella un momento', () => {
+    const { game, draw, hit } = scene();
+    const quiet = draw();
+    hit();
+    expect(draw().length).toBeGreaterThan(quiet.length);
+    game.time += DURATION.hit;
+    expect(draw()).toEqual(quiet);
+  });
+
+  it('el estilo apaga los que no quiere', () => {
+    const { game, enemy, draw, hit, texts } = scene({ hit: false, kill: false, leak: false, beam: false }, { delivery: 'instant' });
+    const quiet = draw();
+    hit();
+    game.hooks.emit('enemyKilled', enemy, null, 7);
+    game.hooks.emit('enemyLeaked', enemy);
+    expect(draw()).toEqual(quiet);
+    expect(texts()).toEqual([]);
+  });
+
+  it('un impacto directo pinta su rayo, aunque ya no esté la torre', () => {
+    const { game, draw, hit } = scene({ hit: false }, { delivery: 'instant' });
+    const quiet = draw().length;
+    hit();
+    expect(draw().length).toBeGreaterThan(quiet);
+    game.time += DURATION.beam;
+    expect(draw().length).toBe(quiet);
+  });
+
+  it('con la partida acabada no queda ninguno a medias', () => {
+    const { game, enemy, draw } = scene();
+    const quiet = draw();
+    game.hooks.emit('enemyLeaked', enemy);
+    game.phase = 'lost';
+    expect(draw()).toEqual(quiet);
+  });
 });

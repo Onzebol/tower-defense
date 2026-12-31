@@ -62,6 +62,8 @@ export const STRINGS = {
   maxLevel: 'Nivel máximo',
   sell: 'Vender',
   gain: '+{money}',
+  /** Lo que sube sobre la meta cuando llega un enemigo. */
+  livesLost: '−{lives}',
   towerLevel: 'Nivel {level} de {total}',
   close: 'Cerrar',
   retry: 'Reintentar',
