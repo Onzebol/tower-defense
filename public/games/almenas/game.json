@@ -202,6 +202,76 @@
         { "reward": 40, "groups": [{ "enemy": "caballero", "count": 12, "interval": 0.85 }, { "enemy": "peon", "count": 36, "interval": 0.3, "delay": 4 }, { "enemy": "jinete", "count": 26, "interval": 0.3, "delay": 8 }] },
         { "groups": [{ "enemy": "caballero", "count": 18, "interval": 0.8 }, { "enemy": "peon", "count": 36, "interval": 0.3, "delay": 4 }, { "enemy": "jinete", "count": 24, "interval": 0.3, "delay": 12 }] }
       ]
+    },
+    {
+      "id": "el-vado",
+      "name": "El vado",
+      "description": "Un mapa en rombo, junto al río.",
+      "map": {
+        "view": "isometrica",
+        "cols": 9,
+        "rows": 19,
+        "layout": [
+            ".B..P....",
+            "........",
+            "........T",
+            "........",
+            ".........",
+            ".......B",
+            "....R....",
+            "T.......",
+            ".........",
+            ".P......",
+            ".....T...",
+            ".E......",
+            "EEE....P.",
+            "EEE.....",
+            ".EE...AAA",
+            ".E....AA",
+            ".....RAAA",
+            "T...BAAA",
+            "...P..AAA"
+          ],
+        "legend": {
+          "T": {
+            "terrain": "ground",
+            "prop": "arbol"
+          },
+          "P": {
+            "terrain": "ground",
+            "prop": "pino"
+          },
+          "R": {
+            "terrain": "ground",
+            "prop": "roca"
+          },
+          "B": {
+            "terrain": "ground",
+            "prop": "arbusto"
+          },
+          "E": {
+            "terrain": "empedrado",
+            "buildable": false
+          },
+          "A": {
+            "terrain": "agua",
+            "buildable": false
+          }
+        },
+        "paths": {
+          "camino": [[-1,3],[2,8],[4,3],[7,8],[3,16],[1,13]]
+        }
+      },
+      "waves": [
+        {"reward":20,"groups":[{"enemy":"peon","count":10,"interval":1.1}]},
+        {"reward":20,"groups":[{"enemy":"peon","count":10,"interval":0.9},{"enemy":"jinete","count":5,"interval":0.8,"delay":4}]},
+        {"reward":25,"groups":[{"enemy":"caballero","count":2,"interval":3},{"enemy":"peon","count":8,"interval":0.9,"delay":3}]},
+        {"reward":25,"groups":[{"enemy":"jinete","count":16,"interval":0.6},{"enemy":"peon","count":8,"interval":0.8,"delay":3}]},
+        {"reward":30,"groups":[{"enemy":"caballero","count":4,"interval":2},{"enemy":"peon","count":14,"interval":0.7,"delay":4}]},
+        {"reward":30,"groups":[{"enemy":"peon","count":28,"interval":0.45},{"enemy":"jinete","count":14,"interval":0.6,"delay":5}]},
+        {"reward":35,"groups":[{"enemy":"caballero","count":7,"interval":1.5},{"enemy":"jinete","count":12,"interval":0.6,"delay":6}]},
+        {"groups":[{"enemy":"caballero","count":10,"interval":1.3},{"enemy":"peon","count":22,"interval":0.5,"delay":4},{"enemy":"jinete","count":12,"interval":0.6,"delay":10}]}
+      ]
     }
   ]
 }

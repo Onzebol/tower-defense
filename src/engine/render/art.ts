@@ -113,6 +113,8 @@ export interface TerrainArt {
   colors?: [string, string];
   image?: string;
   frame?: Frame;
+  /** Casillas de lado que cubre la imagen antes de repetirse. Por defecto, 1. */
+  span?: number;
 }
 
 export interface PathArt {
@@ -123,6 +125,8 @@ export interface PathArt {
   /** Imagen que se repite como textura. */
   image?: string;
   frame?: Frame;
+  /** Casillas de lado que cubre la imagen antes de repetirse. Por defecto, 1. */
+  span?: number;
 }
 
 export interface UiArt {
@@ -334,6 +338,7 @@ function checkTerrain(value: unknown, where: string, check: Checker): void {
     check.expected(`${where}.colors`, colors, 'una lista con dos colores');
   }
   checkFrame(value, where, check);
+  check.number(value, 'span', where, { above: 0, integer: true, optional: true });
 }
 
 function checkPath(value: unknown, check: Checker): void {
@@ -342,6 +347,7 @@ function checkPath(value: unknown, check: Checker): void {
   const width = check.number(value, 'width', 'path', { above: 0, optional: true });
   if (width !== undefined && width > 1) check.error('path.width', 'debe ser 1 como mucho: es el ancho en casillas.');
   checkFrame(value, 'path', check);
+  check.number(value, 'span', 'path', { above: 0, integer: true, optional: true });
 }
 
 function checkUi(ui: unknown, check: Checker): void {

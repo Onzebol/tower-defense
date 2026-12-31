@@ -2,6 +2,12 @@
   "id": "dibujos",
   "name": "Dibujos",
   "credits": "Generados con Gemini. Detalle en arte-original/almenas/creditos.md.",
+  "terrain": {
+    "ground": { "image": "suelo-hierba.webp", "span": 6 },
+    "empedrado": { "image": "suelo-empedrado.webp", "span": 5 },
+    "agua": { "image": "suelo-agua.webp", "span": 6 }
+  },
+  "path": { "image": "suelo-camino.webp", "span": 5, "edge": "#8a6a3c" },
   "towers": {
     "arqueros": {
       "image": "arqueros.png",

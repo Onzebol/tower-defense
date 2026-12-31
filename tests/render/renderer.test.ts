@@ -559,3 +559,46 @@ describe('un mapa isométrico', () => {
     expect(canvas.count('transform')).toBe(2);
   });
 });
+
+describe('la textura del suelo', () => {
+  const pieces = (span?: number) => {
+    const hierba = { name: 'hierba', naturalWidth: 512, naturalHeight: 512 } as unknown as HTMLImageElement;
+    const art: LoadedArt = {
+      pack: { id: 'p', name: 'P', terrain: { ground: { image: 'hierba.png', ...(span && { span }) } } },
+      images: new Map([['hierba.png', hierba]]),
+      problems: [],
+    };
+    const { renderer, backgrounds } = setup(art);
+    renderer.resize(800, 400);
+    renderer.render();
+    // [x, y, ancho, alto] del trozo, y dónde va.
+    return backgrounds[0]!.calls.filter(({ name }) => name === 'drawImage').map(({ args }) => args.slice(1) as number[]);
+  };
+
+  it('que cubre varias casillas pinta en cada una su trozo, y se repite', () => {
+    const cells = pieces(3);
+    expect(cells).toHaveLength(8 * 4);
+    expect(cells[0]).toEqual([0, 0, 100, 100, 0, 0, 100, 100]);
+    expect(cells[1]).toEqual([100, 0, 100, 100, 100, 0, 100, 100]);
+    expect(cells[3]).toEqual([0, 0, 100, 100, 300, 0, 100, 100]);
+    expect(cells[8 * 2 + 4]).toEqual([100, 200, 100, 100, 400, 200, 100, 100]);
+  });
+
+  it('sin decir cuántas, cabe entera en cada casilla', () => {
+    expect(new Set(pieces().map((cell) => String(cell.slice(0, 4))))).toEqual(new Set(['0,0,100,100']));
+  });
+});
+
+it('un enemigo que aún está entrando no se ve fuera del mapa, y a los de dentro no se les recorta', () => {
+  const { game, canvas, renderer } = setup();
+  // Sobra sitio a los lados: el mapa va de 100 a 900.
+  renderer.resize(1000, 400);
+  const enemy = game.spawn('peon');
+  renderer.render();
+  expect(canvas.calls.filter(({ name }) => name === 'rect').map(({ args }) => [args[0], args[2]])).toEqual([[100, 800]]);
+  expect(canvas.count('clip')).toBe(1);
+  canvas.calls.length = 0;
+  enemy.x = 4.5;
+  renderer.render();
+  expect(canvas.count('clip')).toBe(0);
+});

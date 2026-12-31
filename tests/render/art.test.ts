@@ -123,7 +123,7 @@ describe('validateArt', () => {
     const pack = {
       id: 'x',
       name: 'X',
-      terrain: { ground: {}, barro: { colors: ['#fff'] } },
+      terrain: { ground: {}, barro: { colors: ['#fff'], span: 0 } },
       path: { width: 3 },
       ui: { colors: { panel: 1 } },
       texts: { enemies: { peon: { name: 2 } } },
@@ -131,6 +131,7 @@ describe('validateArt', () => {
     expect(errors(pack).map(({ where }) => where)).toEqual([
       'terrain.ground',
       'terrain.barro.colors',
+      'terrain.barro.span',
       'path.width',
       'ui.colors.panel',
       'texts.enemies.peon.name',

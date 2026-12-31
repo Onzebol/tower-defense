@@ -130,7 +130,7 @@ export class Renderer {
       standing.push({ x: tower.x, y: tower.y, paint: (at) => this.paintTower(at, tower.defId, this.aimOf(tower, view), shot) });
     }
     for (const enemy of game.enemies) {
-      standing.push({ x: enemy.x, y: enemy.y, paint: (at) => this.paintEnemy(at, enemy, view) });
+      standing.push({ x: enemy.x, y: enemy.y, paint: (at) => this.paintInside(at, view, () => this.paintEnemy(at, enemy, view)) });
     }
     for (const item of drawOrder(standing, view)) item.paint(toScreen(view, item.x, item.y));
 
@@ -231,9 +231,14 @@ export class Renderer {
         const { terrain } = map.cell(col, row) ?? OFF_MAP;
         const { x, y } = toScreen(view, col, row);
         const art = terrainArt(pack, terrain);
-        const image = this.painter.raster(art, view.cell, view.cell);
+        const span = art.span ?? 1;
+        const image = this.painter.raster(art, view.cell * span, view.cell * span);
         if (image) {
-          ctx.drawImage(image, x, y, view.cell + bleed, view.cell + bleed);
+          // Los trozos van por su sitio en pantalla, también con el mapa traspuesto.
+          const piece = image.width / span;
+          const across = Math.round((x - view.originX) / view.cell);
+          const down = Math.round((y - view.originY) / view.cell);
+          ctx.drawImage(image, wrap(across, span) * piece, wrap(down, span) * piece, piece, piece, x, y, view.cell + bleed, view.cell + bleed);
           continue;
         }
         ctx.fillStyle = art.colors?.[Math.abs(col + row) % 2] ?? art.color ?? colorFor(terrain);
@@ -267,7 +272,7 @@ export class Renderer {
   /** La textura del camino, encajada en las casillas. */
   private pathTexture(ctx: CanvasRenderingContext2D, view: View): CanvasPattern | null {
     const { path } = this.art.pack;
-    const image = path && this.painter.raster(path, view.cell, view.cell);
+    const image = path && this.painter.raster(path, view.cell * (path.span ?? 1), view.cell * (path.span ?? 1));
     const pattern = image ? ctx.createPattern(image, 'repeat') : null;
     pattern?.setTransform(new DOMMatrix().translate(view.originX, view.originY));
     return pattern;
@@ -299,6 +304,18 @@ export class Renderer {
     const kick = angle === undefined ? 0 : recoil * RECOIL * this.cell;
     const back = { x: at.x - Math.cos(angle ?? 0) * kick, y: at.y - Math.sin(angle ?? 0) * kick };
     this.paintSprite(turret, this.towerFallback(id), back, turn);
+  }
+
+  /** Recorta por los lados y por abajo a quien está junto al borde: el que entra no se ve hasta que pisa el mapa. */
+  private paintInside(at: Point, { area, cell }: View, paint: () => void): void {
+    const near = at.x < area.x + cell || at.x > area.x + area.width - cell || at.y > area.y + area.height - cell / 2;
+    if (!near) return paint();
+    this.ctx.save();
+    this.ctx.beginPath();
+    this.ctx.rect(area.x, 0, area.width, area.y + area.height);
+    this.ctx.clip();
+    paint();
+    this.ctx.restore();
   }
 
   private paintEnemy({ x, y }: Point, enemy: Enemy, view: View): void {
@@ -465,6 +482,9 @@ function contextOf(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   if (!ctx) throw new Error('Este navegador no permite dibujar en un lienzo.');
   return ctx;
 }
+
+/** El resto de dividir, siempre de 0 a `size`. */
+const wrap = (value: number, size: number): number => ((value % size) + size) % size;
 
 /** Pinta algo tumbado en el suelo. En isométrica ya sale recortado al mapa. `paint` lo hace siempre en una vista rectangular. */
 function onFloor(ctx: CanvasRenderingContext2D, view: View, paint: (floor: View) => void): void {

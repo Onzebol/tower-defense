@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bestCell, greedy, passive, playLevel } from '../../src/engine/core/bot';
 import { Game, STEP } from '../../src/engine/core/game';
+import { GameMap } from '../../src/engine/core/map';
 import type { GameDefinition } from '../../src/engine/core/types';
 import { imageFiles, validateArt, type ArtPack, type SpriteDef } from '../../src/engine/render/art';
 import { mechanicsCheck } from '../../src/engine/core/mechanics';
@@ -67,6 +68,16 @@ it.each(Object.keys(load('almenas').towers))('en «Almenas», la torre «%s» ti
   const turret = loadPack('almenas', 'dibujos').towers?.[id]?.turret;
   expect(turret).toMatchObject({ angles: 5, frames: 3 });
   expect(turret?.shot).toHaveLength(2);
+});
+
+it.each(load('almenas').levels)('en «$name» no hay adornos en el camino', ({ map: def }) => {
+  const map = new GameMap(def);
+  for (let row = 0; row < map.rows; row++) {
+    for (let col = 0; col < map.cols; col++) {
+      const cell = map.cell(col, row);
+      expect(cell?.path && cell.prop, `${col},${row}`).toBeFalsy();
+    }
+  }
 });
 
 it('en «Almenas», todos los adornos de los mapas tienen dibujo', () => {
