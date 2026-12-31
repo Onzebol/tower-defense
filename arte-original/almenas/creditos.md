@@ -13,6 +13,8 @@
 | `torre-mago.png` | Gemini, en la web | 2026-12-31 | El de `torre-mago.png`, en el mismo encargo, con la torre del mago de `torres.png` y `torre-arqueros.png` de referencia |
 | `mago-angulos.png` | Gemini, en la web | 2026-12-31 | El de `mago-angulos.png`, en el mismo encargo, con `arquero-angulos.png` de referencia |
 | `proyectiles.png` | Gemini, en la web | 2026-12-31 | El de `proyectiles.png`, en el mismo encargo, con `arquero-angulos.png` y `ballesta-angulos.png` de referencia |
+| `bombarda-angulos.png` | Gemini, en la web | 2026-12-31 | El de `bombarda-angulos.png`, en el mismo encargo, con la plataforma de `piezas.png` y la bombarda de `torres.png` de referencia |
+| `explosion.png` | Gemini, en la web | 2026-12-31 | El de `explosion.png`, en el mismo encargo, sin referencia |
 | `adornos.png` | Gemini, en la web | 2026-12-31 | El de `adornos.png`, en el mismo encargo, con la torre de arqueros de referencia |
 
 Los dibujos sueltos salen de estas hojas con [`scripts/preparar-imagenes.mjs`](../../scripts/README.md):
@@ -23,7 +25,7 @@ node scripts/preparar-imagenes.mjs arte-original/almenas/torres.png \
   --nombres -,-,-,-,-,castillo
 node scripts/preparar-imagenes.mjs arte-original/almenas/piezas.png \
   --salida public/games/almenas/art/dibujos --interior \
-  --nombres ballesta,-,-,-
+  --nombres ballesta,-,bombarda,-
 node scripts/preparar-imagenes.mjs arte-original/almenas/ballesta-angulos.png \
   --salida public/games/almenas/art/dibujos --interior --angulos 5 \
   --nombres ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma,ballesta-arma
@@ -48,10 +50,18 @@ node scripts/preparar-imagenes.mjs arte-original/almenas/mago-angulos.png \
   --nombres mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje
 node scripts/preparar-imagenes.mjs arte-original/almenas/proyectiles.png \
   --salida public/games/almenas/art/dibujos --interior \
-  --nombres flecha,virote,hechizo,-,-,-,-,-
+  --nombres flecha,virote,hechizo,bala,-,-,-,-
 node scripts/preparar-imagenes.mjs arte-original/almenas/adornos.png \
   --salida public/games/almenas/art/dibujos --interior \
   --nombres arbol,pino,roca,arbusto
+node scripts/preparar-imagenes.mjs arte-original/almenas/bombarda-angulos.png \
+  --salida public/games/almenas/art/dibujos --interior --angulos 5 \
+  --nombres bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon,bombarda-canon
+node scripts/preparar-imagenes.mjs arte-original/almenas/explosion.png \
+  --salida public/games/almenas/art/dibujos --interior --hoja --union 60 \
+  --nombres a,b,c,d
 ```
 
-La bombarda, con su cañón suelto, la escarcha, la bala, el hielo y los iconos (moneda, corazón y estandarte) también están en las hojas, pero no se recortan hasta que el juego los use.
+La explosión es la hoja entera sin fondo: sus cuatro fotogramas ya vienen centrados en celdas iguales.
+
+La escarcha, el cañón visto desde arriba, el hielo y los iconos (moneda, corazón y estandarte) también están en las hojas, pero no se recortan hasta que el juego los use.

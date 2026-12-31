@@ -7,6 +7,7 @@
     "startingLives": 20,
     "timeBetweenWaves": 20
   },
+  "mechanics": { "areaDamage": true },
   "towers": {
     "arqueros": {
       "name": "Arqueros",
@@ -31,6 +32,14 @@
       "range": 3,
       "cooldown": 1.1,
       "attack": { "damage": 60, "projectile": "hechizo", "projectileSpeed": 8 }
+    },
+    "bombarda": {
+      "name": "Bombarda",
+      "description": "Su bala explota y daña a todo el grupo. Floja contra uno solo.",
+      "cost": 130,
+      "range": 2.4,
+      "cooldown": 1.8,
+      "attack": { "damage": 24, "splash": 1, "projectile": "bala", "projectileSpeed": 6 }
     }
   },
   "enemies": {

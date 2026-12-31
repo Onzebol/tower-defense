@@ -9,7 +9,7 @@ const almenas = JSON.parse(readFileSync(new URL('../../public/games/almenas/game
 it('la partida de medición tiene 30 torres y llega a 200 enemigos, que no mueren', () => {
   const game = heavyGame(almenas, 'camino-real');
   expect(game.towers).toHaveLength(30);
-  expect(new Set(game.towers.map(({ defId }) => defId)).size).toBe(3);
+  expect(new Set(game.towers.map(({ defId }) => defId)).size).toBe(Object.keys(almenas.towers).length);
   for (let time = 0; time < 12; time += STEP) game.step(STEP);
   expect(game.enemies).toHaveLength(200);
   expect(game.phase).toBe('wave');

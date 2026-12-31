@@ -313,6 +313,53 @@ It must read clearly at 48 pixels: big hat, big crystal, few small details.
 Background: one perfectly uniform flat pure green #00FF00 across the whole image. No green on the wizard. The spell itself is NOT drawn: no magic rays, no sparkles, no glow around the crystal. No shadows, no ground, no platform, no text, no numbers, no grid lines. Every drawing is fully visible, with generous empty margin, and none of them touch. Aspect ratio 5:3 or the closest wide format.
 ```
 
+### 14. `bombarda-angulos.png` — fondo `green #00FF00`
+
+Con la plataforma de piedra de `piezas.png` y la bombarda de `torres.png` adjuntas en una sola imagen.
+
+```
+Game asset animation sprite sheet of ONE medieval cannon, seen from 5 different angles, in a clean grid of 3 rows by 5 columns, evenly spaced, 15 drawings in total.
+
+The attached image is the reference. On the left is the tower where the cannon will stand; on the right, the cannon. Draw ONLY the cannon: no tower, no stone floor, no pile of cannonballs. Keep the same black iron barrel, wooden carriage with small wheels, colors and thick dark outlines, mounted on a small, low, round iron swivel base.
+
+Camera: three-quarter top-down view, the same as the tower on the left, seen from the front and from above, about 45 degrees. Not flat from directly above. The camera never moves; only the cannon rotates on its swivel base. The swivel base has the same size and the same position within every cell.
+
+Columns, the direction the muzzle points on screen:
+Column 1: straight up, away from the viewer; we see the cannon from behind.
+Column 2: diagonally up and to the right.
+Column 3: exactly to the right, side view.
+Column 4: diagonally down and to the right.
+Column 5: straight down, toward the viewer; we see the muzzle from the front.
+
+Rows, the shooting animation, with the same 5 angles in every row:
+Row 1, ready: barrel fully forward.
+Row 2, firing: barrel pushed back in recoil, with a short, solid, hard-edged orange and yellow flame at the muzzle.
+Row 3, recovering: barrel halfway back, NO flame.
+
+It is exactly the same cannon in all 15 drawings, at the same scale. Only the angle changes between columns. Between rows only the barrel and the flame change: the carriage, wheels and swivel base do not move.
+
+Art style: vibrant stylized cartoon art for a casual mobile strategy game, chunky proportions, bold clean shapes, smooth cel shading, consistent light from the top-left. It must read clearly at 64 pixels.
+
+Background: one perfectly uniform flat pure green #00FF00 across the whole image. No green on the cannon. No smoke, no sparks, no glow, no shadows, no ground, no motion lines, no text, no numbers, no grid lines. Every drawing is fully visible, with generous empty margin, and none of them touch. Aspect ratio 5:3 or the closest wide format.
+```
+
+### 15. `explosion.png` — fondo `green #00FF00`
+
+```
+Game asset animation sprite sheet: ONE cartoon cannonball explosion in 4 frames, in a single row of 4 equal cells, evenly spaced.
+
+Frame 1: small, bright yellow and white burst with short pointed spikes.
+Frame 2: large round orange and yellow fireball, the biggest frame.
+Frame 3: same size, breaking into chunky dark orange and grey puffs, with an open center.
+Frame 4: a few small separate grey puffs in a ring, almost gone.
+
+All frames are centered on the same point of their cell and roughly circular, seen from above at about 45 degrees.
+
+Art style: vibrant stylized cartoon art for a casual mobile strategy game, thick dark outlines, bold clean shapes, smooth cel shading, saturated colors. Solid opaque shapes with crisp hard edges. It must read clearly at 64 pixels.
+
+Background: one perfectly uniform flat pure green #00FF00 across the whole image. No transparency, no blur, no glow, no halo, no thin sparks, no cannonball, no ground, no shadows, no text, no numbers, no grid lines. Every frame is fully visible, with generous empty margin, and none of them touch. Aspect ratio 4:1 or the closest wide format.
+```
+
 ## Revisa cada hoja antes de darla por buena
 
 Abre la imagen y comprueba:

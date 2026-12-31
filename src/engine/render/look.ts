@@ -1,4 +1,4 @@
-import { SHAPES_PACK, type ArtPack, type SpriteDef, type TerrainArt } from './art';
+import { SHAPES_PACK, type ArtPack, type ProjectileArt, type SpriteDef, type TerrainArt } from './art';
 import { colorFor } from './shapes';
 
 /** Qué se pinta con cada paquete de arte. Las decisiones que no necesitan un lienzo. */
@@ -14,7 +14,7 @@ export function terrainArt(pack: ArtPack, terrain: string): TerrainArt {
   return pack.terrain?.[terrain] ?? pack.terrain?.['*'] ?? reserve;
 }
 
-export function projectileSprite(pack: ArtPack, key: string | undefined): SpriteDef | undefined {
+export function projectileSprite(pack: ArtPack, key: string | undefined): ProjectileArt | undefined {
   return (key === undefined ? undefined : pack.projectiles?.[key]) ?? pack.projectiles?.['*'];
 }
 

@@ -238,7 +238,7 @@ Solo `id` y `name` son obligatorios. Las medidas van en casillas y los colores s
 | `towers.<id>` | Un dibujo, y además `muzzle` (la boca del arma, de donde salen los proyectiles: `height` sobre el suelo y `reach` hacia donde apunta, en casillas), `turret` (pieza que apunta al objetivo y, mientras no lo hay, al próximo enemigo que va a llegar a tiro) y `levels` (un dibujo por nivel de mejora; el primero es sin mejoras) |
 | `enemies.<id>` | Un dibujo, de perfil, y además `up` (de espaldas, al subir por la pantalla) y `down` (de frente, al bajar). Son dibujos completos: no heredan nada del de perfil, que se usa si falta alguno |
 | `props.<id>` | Un dibujo por adorno de la leyenda |
-| `projectiles.<id>` | Un dibujo por clave `attack.projectile`. `*` vale para los no listados |
+| `projectiles.<id>` | Un dibujo por clave `attack.projectile`, y además `blast`, la explosión de los ataques con área: una tira de fotogramas cuyo `size` es respecto al diámetro del área. Sin ella se pinta un anillo. `*` vale para los no listados |
 | `goal`, `spawn` | Un dibujo al final y al principio de cada camino |
 | `ui` | `font`, `radius` (píxeles) y `colors`: `panel`, `text`, `accent`, `good`, `danger`, `border` |
 | `texts` | `name`, `description`, y `towers.<id>` y `enemies.<id>` con los suyos |
