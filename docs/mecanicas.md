@@ -41,7 +41,7 @@ Las nueve mecánicas del hito 2. Son las que aparecen en casi cualquier tower de
 |---|---|---|---|---|
 | `upgrades` | Niveles de mejora de torre: `towers.<id>.upgrades`, una lista en la que cada mejora lleva su `cost` y solo lo que cambia (`range`, `cooldown`, `attack`) | `maxLevel` | Encendida | #17 |
 | `selling` | Vender torres y recuperar parte del coste | `refund` | Encendida | #18 |
-| `targeting` | Elegir a quién dispara cada torre | `modes`, `default` | Apagada | #19 |
+| `targeting` | Elegir a quién dispara cada torre: al primero (`first`), al último (`last`), al de más vida (`strong`), al de menos (`weak`) o al más cercano (`close`) | `modes`, los que se ofrecen y en qué orden, y `default`, el de una torre nueva | Apagada | #19 |
 | `areaDamage` | Daño en área | `edgeDamage` | Encendida | #20 |
 | `statusEffects` | Ralentizar, daño en el tiempo, aturdir (`attack.effects`: `type`, `duration` y `speedFactor` o `dps`); inmunidades (`enemies.<id>.immune`) | — | Encendida | #21 |
 | `resistances` | Tipos de daño (`attack.damageType`, un nombre libre) y resistencias (`enemies.<id>.resist`, un número por tipo: 0,5 quita la mitad, 1 es inmune y por debajo de 0 es débil) | — | Encendida | #22 |

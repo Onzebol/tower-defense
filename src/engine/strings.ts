@@ -47,6 +47,13 @@ export const STRINGS = {
   targetAir: 'aire',
   targetBoth: 'todos',
   flies: 'Vuela',
+  /** Con el modo detrás: «Dispara al más fuerte». */
+  targetMode: 'Dispara al',
+  targetFirst: 'primero',
+  targetLast: 'último',
+  targetStrong: 'más fuerte',
+  targetWeak: 'más débil',
+  targetClose: 'más cercano',
   statHealth: 'Vida',
   statSpeed: 'Velocidad',
   /** Lo que cuesta que un enemigo llegue a la meta: «Quita 2 vidas». */
