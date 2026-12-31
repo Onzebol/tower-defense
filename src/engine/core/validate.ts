@@ -1,5 +1,5 @@
 import { AUTO_PATH, checkAutoMap } from './autoMap';
-import { checkAutoWaves } from './autoWaves';
+import { checkAutoWaves, MAX_ENEMIES } from './autoWaves';
 import { rowLength, toGrid } from './isometric';
 import { MAP_VIEWS, type GameDefinition } from './types';
 
@@ -29,6 +29,8 @@ export interface NumberRule {
 export type GameValidator = (game: JsonObject, check: Checker) => void;
 
 const ROOT = '(raíz)';
+/** Casillas de lado de un mapa, y lo lejos de él que puede empezar un camino. */
+const MAX_SIDE = 100;
 
 export const isObject = (value: unknown): value is JsonObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -238,6 +240,9 @@ function checkMap(map: unknown, where: string, check: Checker): Set<string> | un
     checkAutoMap(map, cols, rows, where, check);
     return new Set([AUTO_PATH]);
   }
+  for (const [key, side] of [['cols', cols], ['rows', rows]] as const) {
+    if (side !== undefined && side > MAX_SIDE) check.error(`${where}.${key}`, `es demasiado: como mucho, ${MAX_SIDE}.`);
+  }
   if (map.view !== undefined && !MAP_VIEWS.some((view) => view === map.view)) {
     check.expected(`${where}.view`, map.view, `una de estas vistas: ${MAP_VIEWS.join(', ')}`);
   }
@@ -328,6 +333,10 @@ function checkPath(
       const way = isometric ? 'seguir una diagonal de rombos' : 'ser horizontal o vertical';
       if ((from[0] === to[0]) === (from[1] === to[1])) check.error(here, `el tramo que llega aquí debe ${way} y avanzar al menos una casilla.`);
     }
+    if (Math.min(col, row) < -MAX_SIDE || col > (cols ?? 0) + MAX_SIDE || row > (rows ?? 0) + MAX_SIDE) {
+      check.error(here, `está demasiado lejos del mapa: como mucho, a ${MAX_SIDE} casillas.`);
+      return;
+    }
     const outside =
       col < 0 || row < 0 || (cols !== undefined && col >= (isometric ? rowLength(cols, row) : cols)) || (rows !== undefined && row >= rows);
     if (i === path.length - 1 && outside) {
@@ -347,6 +356,7 @@ function checkWaves(
     const waveAt = `${where}[${w}]`;
     if (!check.object(wave, waveAt)) return;
     check.number(wave, 'reward', waveAt, { min: 0, optional: true });
+    let total = 0;
     check.list(wave.groups, `${waveAt}.groups`, 'un grupo de enemigos').forEach((group, g) => {
       const here = `${waveAt}.groups[${g}]`;
       if (!check.object(group, here)) return;
@@ -354,7 +364,7 @@ function checkWaves(
       if (enemy !== undefined && enemies && !enemies.has(enemy)) {
         check.error(`${here}.enemy`, `no existe el enemigo «${enemy}».`);
       }
-      check.number(group, 'count', here, { above: 0, integer: true });
+      total += check.number(group, 'count', here, { above: 0, integer: true }) ?? 0;
       check.number(group, 'interval', here, { min: 0, optional: true });
       check.number(group, 'delay', here, { min: 0, optional: true });
       const path = check.text(group, 'path', here, { optional: true });
@@ -362,5 +372,6 @@ function checkWaves(
         check.error(`${here}.path`, `no existe el camino «${path}».`);
       }
     });
+    if (total > MAX_ENEMIES) check.error(`${waveAt}.groups`, `son demasiados enemigos: como mucho, ${MAX_ENEMIES} por oleada.`);
   });
 }

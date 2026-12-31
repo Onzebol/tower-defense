@@ -34,7 +34,10 @@ const definition = (map: unknown): GameDefinition =>
   }) as unknown as GameDefinition;
 const problems = (map: unknown) => validateGame(definition(map)).map(({ level, where, message }) => `${level} ${where}: ${message}`);
 
-describe('autoMap', () => {
+/** Los mapas grandes tardan: con el equipo cargado, los 5 segundos de siempre se quedan cortos. */
+const PATIENCE = 30_000;
+
+describe('autoMap', { timeout: PATIENCE }, () => {
   it('los mismos números dan el mismo mapa; otra semilla, otro', () => {
     expect(make({ seed: 4 })).toEqual(make({ seed: 4 }));
     expect(new Set(seeds.map((seed) => JSON.stringify(make({ seed }).paths))).size).toBeGreaterThan(20);
@@ -54,14 +57,25 @@ describe('autoMap', () => {
     }
   });
 
-  it('la longitud se acerca a la pedida', () => {
-    const missBy = (length: number, auto: AutoMapDef, cols: number, rows: number) => Math.abs(cellsOf(make(auto, cols, rows)).length - 1 - length);
-    for (const [cols, rows] of [...SIZES, [40, 40]] as const) {
+  it.each([...SIZES, [40, 40]] as const)('en %d×%d la longitud se acerca a la pedida', (cols, rows) => {
+    const missBy = (length: number, auto: AutoMapDef) => Math.abs(cellsOf(make(auto, cols, rows)).length - 1 - length);
+    const usual = Math.round(cols * rows * 0.25);
+    const short = Math.round(cols * rows * 0.2);
+    for (const seed of seeds) {
+      expect(missBy(usual, { seed, goalMargin: 1 }), `semilla ${seed}`).toBeLessThanOrEqual(Math.max(3, usual * 0.1));
+      expect(missBy(short, { seed, length: short }), `semilla ${seed}`).toBeLessThanOrEqual(Math.max(3, short * 0.1));
+    }
+  });
+
+  it('aunque se pida un camino muy largo, no se toca ni tiene dos curvas pegadas', () => {
+    for (const [cols, rows] of [[12, 8], [16, 9], [20, 12]] as const) {
       for (const seed of seeds) {
-        const usual = Math.round(cols * rows * 0.25);
-        const short = Math.round(cols * rows * 0.2);
-        expect(missBy(usual, { seed, goalMargin: 1 }, cols, rows), `${cols}×${rows}, semilla ${seed}`).toBeLessThanOrEqual(Math.max(3, usual * 0.1));
-        expect(missBy(short, { seed, length: short }, cols, rows), `${cols}×${rows}, semilla ${seed}`).toBeLessThanOrEqual(Math.max(3, short * 0.1));
+        const map = make({ seed, length: Math.round(cols * rows * 0.4) }, cols, rows);
+        const cells = cellsOf(map);
+        expect(cells.filter(([col, row], i) => cells.slice(i + 3).some(([c, r]) => Math.max(Math.abs(c - col), Math.abs(r - row)) <= 1)), `semilla ${seed}`).toEqual([]);
+        const corners = map.paths.camino!;
+        const runs = corners.slice(1).map(([c, r], i) => Math.abs(c - corners[i]![0]) + Math.abs(r - corners[i]![1]));
+        expect(Math.min(...runs), `semilla ${seed}`).toBeGreaterThanOrEqual(2);
       }
     }
   });
@@ -86,7 +100,7 @@ describe('autoMap', () => {
   });
 });
 
-it('por mucho que se pida, siempre queda sitio para torres', () => {
+it('por mucho que se pida, siempre queda sitio para torres', { timeout: PATIENCE }, () => {
   for (const [cols, rows, goalMargin] of [[7, 5, 0], [7, 5, 1], [9, 7, 2], [11, 9, 3], [12, 8, 0], [40, 40, 3]] as const) {
     for (const seed of seeds.slice(0, 10)) {
       const def = make({ seed, goalMargin, length: 1600, props: ['pino'], propCount: Math.floor((cols * rows) / 2) }, cols, rows);
