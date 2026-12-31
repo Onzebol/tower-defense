@@ -3,7 +3,7 @@ import type { Point } from '../core/map';
 import type { Cell } from '../core/types';
 import { SHAPES_PACK, type LoadedArt, type SpriteDef } from './art';
 import { enemyView, facesLeft, projectileSprite, terrainArt, towerSprite } from './look';
-import { recoilAt, shotFrame, turnToward, TURN_SPEED, walkFrame } from './motion';
+import { flightOffset, recoilAt, shotFrame, turnToward, TURN_SPEED, walkFrame } from './motion';
 import { colorFor, drawOrder, healthBar, initial } from './shapes';
 import { bobOffset, SpritePainter, type Fallback, type Placement } from './sprites';
 import { fitView, screenDirection, toScreen, type View } from './view';
@@ -32,6 +32,9 @@ export interface RenderOptions {
 interface Standing extends Point {
   paint(at: Point): void;
 }
+
+/** Vuelo más corto que se pinta desde la boca de un arma, en casillas. */
+const MIN_FLIGHT = 0.2;
 
 /**
  * Pinta la partida con un paquete de arte; lo que el paquete no define sale con
@@ -286,13 +289,35 @@ export class Renderer {
     return this.painter.usable(own) ? own : art;
   }
 
-  private paintProjectile({ x, y, targetX, targetY, attack }: Projectile, view: View): void {
-    const direction = screenDirection(view, targetX - x, targetY - y);
+  private paintProjectile(projectile: Projectile, view: View): void {
+    const { tower, targetX, targetY, attack } = projectile;
+    const end = this.flightPoint(projectile, targetX, targetY, view);
+    const start = this.flightPoint(projectile, tower.x, tower.y, view);
+    const aim = screenDirection(view, targetX - tower.x, targetY - tower.y);
+    // Con el enemigo pegado por arriba, la boca del arma queda a su altura o más
+    // allá: no hay vuelo que pintar, y el proyectil va directo al impacto.
+    const along = ((end.x - start.x) * aim.x + (end.y - start.y) * aim.y) / (Math.hypot(aim.x, aim.y) || 1);
+    const flies = along >= MIN_FLIGHT * view.cell || !this.art.pack.towers?.[tower.defId]?.muzzle;
+    const at = flies ? this.flightPoint(projectile, projectile.x, projectile.y, view) : end;
+    const direction = flies ? { x: end.x - at.x, y: end.y - at.y } : aim;
     const sprite = projectileSprite(this.art.pack, attack.projectile);
-    this.paintSprite(sprite, PROJECTILE, toScreen(view, x, y), {
+    this.paintSprite(sprite, PROJECTILE, at, {
       angle: Math.atan2(direction.y, direction.x),
       left: direction.x < 0,
     });
+  }
+
+  /** Dónde se ve un proyectil que está en `x`, `y`: baja desde la boca del arma, si el paquete dice dónde está. */
+  private flightPoint({ tower, targetX, targetY }: Projectile, x: number, y: number, view: View): Point {
+    const ground = toScreen(view, x, y);
+    const muzzle = this.art.pack.towers?.[tower.defId]?.muzzle;
+    if (!muzzle) return ground;
+    const total = Math.hypot(targetX - tower.x, targetY - tower.y);
+    const progress = total === 0 ? 1 : 1 - Math.hypot(targetX - x, targetY - y) / total;
+    const aim = screenDirection(view, targetX - tower.x, targetY - tower.y);
+    const direction = { x: aim.x / (total || 1), y: aim.y / (total || 1) };
+    const offset = flightOffset(muzzle, direction, progress);
+    return { x: ground.x + offset.x * view.cell, y: ground.y + offset.y * view.cell };
   }
 
   /** Hacia dónde apunta una torre en pantalla. Sin objetivo, donde lo tuvo por última vez. */

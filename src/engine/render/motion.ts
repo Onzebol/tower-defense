@@ -1,4 +1,4 @@
-import type { SpriteDef } from './art';
+import type { Muzzle, SpriteDef } from './art';
 
 /** El movimiento de los dibujos. Todo sale de la partida, así que en pausa se para. */
 
@@ -42,6 +42,24 @@ export function shotFrame({ shot }: Pick<SpriteDef, 'shot'>, since: number | und
   if (!shot || total === undefined || since === undefined) return 0;
   const pace = Math.min(1, cooldown / total);
   return shot.findIndex((end) => since < end * pace) + 1;
+}
+
+/** Lo que se acorta en vertical lo que un arma sobresale, por la vista de tres cuartos. */
+const FORESHORTEN = 0.6;
+/** Altura del cuerpo de un enemigo a la que llegan los disparos, en casillas. */
+const BODY = 0.35;
+
+/**
+ * Lo que un proyectil se aparta, en casillas, de su sitio en el suelo.
+ * `direction` es hacia dónde dispara en pantalla (vector unitario) y
+ * `progress` va de 0, al salir de la boca del arma, a 1, al llegar.
+ */
+export function flightOffset({ height, reach }: Muzzle, direction: { x: number; y: number }, progress: number): { x: number; y: number } {
+  const left = 1 - Math.min(1, Math.max(0, progress));
+  return {
+    x: direction.x * reach * left,
+    y: (direction.y * reach * FORESHORTEN - height) * left - BODY * (1 - left),
+  };
 }
 
 /** Fuerza del retroceso, de 1 a 0, a los `since` segundos del disparo. */

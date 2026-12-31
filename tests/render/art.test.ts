@@ -84,6 +84,13 @@ describe('validateArt', () => {
     expect(errors({ ...full, enemies: { peon: { image: 'peon.png', up: 'a.png' } } }).map(({ where }) => where)).toEqual(['enemies.peon.up']);
   });
 
+  it('comprueba de dónde sale el disparo de una torre', () => {
+    const where = (muzzle: unknown) => errors({ ...full, towers: { arco: { image: 'a.png', muzzle } } }).map((problem) => problem.where);
+    expect(where({ height: 1, reach: 0.3 })).toEqual([]);
+    expect(where({ height: -1 })).toEqual(['towers.arco.muzzle.height', 'towers.arco.muzzle.reach']);
+    expect(where(1)).toEqual(['towers.arco.muzzle']);
+  });
+
   it.each([[[0, 0, 10]], [[0, 0, 'a', 10]], [[0, 0, 0, 10]], ['0 0 1 1']])('un frame como %j da error', (frame) => {
     expect(errors({ ...full, goal: { image: 'a.png', frame } })).toEqual([
       { level: 'error', where: 'goal.frame', message: 'debe ser [x, y, ancho, alto], con ancho y alto mayores que 0.' },

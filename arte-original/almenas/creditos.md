@@ -12,6 +12,7 @@
 | `arquero-angulos.png` | Gemini, en la web | 2026-12-31 | El de `arquero-angulos.png`, en el mismo encargo, con el lancero y `ballesta-angulos.png` de referencia. El ángulo arriba-derecha sale casi de lado |
 | `torre-mago.png` | Gemini, en la web | 2026-12-31 | El de `torre-mago.png`, en el mismo encargo, con la torre del mago de `torres.png` y `torre-arqueros.png` de referencia |
 | `mago-angulos.png` | Gemini, en la web | 2026-12-31 | El de `mago-angulos.png`, en el mismo encargo, con `arquero-angulos.png` de referencia |
+| `proyectiles.png` | Gemini, en la web | 2026-12-31 | El de `proyectiles.png`, en el mismo encargo, con `arquero-angulos.png` y `ballesta-angulos.png` de referencia |
 
 Los dibujos sueltos salen de estas hojas con [`scripts/preparar-imagenes.mjs`](../../scripts/README.md):
 
@@ -44,6 +45,9 @@ node scripts/preparar-imagenes.mjs arte-original/almenas/torre-mago.png \
 node scripts/preparar-imagenes.mjs arte-original/almenas/mago-angulos.png \
   --salida public/games/almenas/art/dibujos --interior --angulos 5 \
   --nombres mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje,mago-personaje
+node scripts/preparar-imagenes.mjs arte-original/almenas/proyectiles.png \
+  --salida public/games/almenas/art/dibujos --interior \
+  --nombres flecha,virote,hechizo,-,-,-,-,-
 ```
 
-La bombarda, con su cañón suelto, y la escarcha también están en las hojas, pero no se recortan hasta que el juego tenga esas torres.
+La bombarda, con su cañón suelto, la escarcha, la bala, el hielo y los iconos (moneda, corazón y estandarte) también están en las hojas, pero no se recortan hasta que el juego los use.

@@ -67,6 +67,14 @@ it.each(Object.keys(load('almenas').towers))('en «Almenas», la torre «%s» ti
   expect(turret?.shot).toHaveLength(2);
 });
 
+it('en «Almenas», todos los proyectiles tienen dibujo y salen del arma', () => {
+  const { projectiles = {}, towers = {} } = loadPack('almenas', 'dibujos');
+  for (const [id, { attack }] of Object.entries(load('almenas').towers)) {
+    expect(projectiles[attack.projectile!]?.image, id).toBeDefined();
+    expect(towers[id]?.muzzle, id).toBeDefined();
+  }
+});
+
 describe('Almenas: la dificultad sube poco a poco', () => {
   const def = load('almenas');
   const play = (level: string, change: Partial<GameDefinition> = {}, strategy = greedy()) =>
