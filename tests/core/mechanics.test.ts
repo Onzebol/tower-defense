@@ -144,20 +144,31 @@ describe('ficha de un enemigo', () => {
 describe('ficha y acciones de una torre', () => {
   it('describeStats da las cifras básicas y las que añada una mecánica', () => {
     const game = new Game(definition(), 'uno');
-    const stats = game.build('arco', 0, 1)!.stats;
+    const { def, stats } = game.build('arco', 0, 1)!;
     const basic = [
       { label: 'Daño', value: '5' },
       { label: 'Alcance', value: '2,5' },
       { label: 'Recarga', value: '0,5 s' },
     ];
-    expect(game.describeStats(stats)).toEqual(basic);
+    expect(game.describeStats(def, stats)).toEqual(basic);
     game.hooks.filter('statsInfo', (lines, { attack }) => [...lines, { label: 'Doble', value: String(attack.damage * 2) }]);
-    expect(game.describeStats(stats)).toEqual([...basic, { label: 'Doble', value: '10' }]);
+    expect(game.describeStats(def, stats)).toEqual([...basic, { label: 'Doble', value: '10' }]);
+  });
+
+  it('statsInfo recibe la definición de la torre, antes de comprarla y ya construida', () => {
+    const game = new Game(definition(), 'uno');
+    const seen: unknown[] = [];
+    game.hooks.filter('statsInfo', (lines, stats, def) => (seen.push(stats, def), lines));
+    const { def, stats } = game.build('arco', 0, 1)!;
+    game.describeStats(def);
+    game.describeStats(def, stats);
+    expect(seen).toEqual([def, def, stats, def]);
+    expect(seen[2]).toBe(stats);
   });
 
   it('la ficha usa los textos que se le den a la partida', () => {
     const game = new Game(definition({ areaDamage: true }), 'uno', { say: createSay({ statDamage: 'Potencia', statSeconds: '{seconds} seg' }) });
-    expect(game.describeStats({ range: 1, cooldown: 2, attack: { damage: 3, splash: 1.5 } })).toEqual([
+    expect(game.describeStats(game.def.towers.arco!, { range: 1, cooldown: 2, attack: { damage: 3, splash: 1.5 } })).toEqual([
       { label: 'Potencia', value: '3' },
       { label: 'Alcance', value: '1' },
       { label: 'Recarga', value: '2 seg' },

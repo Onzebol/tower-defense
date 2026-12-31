@@ -89,12 +89,12 @@ describe('areaDamage encendida', () => {
     const { game, tower, lost } = scene(true, [7, 7, 6], { splash: undefined });
     run(game, STEP);
     expect(lost()).toEqual([20, 0, 0]);
-    expect(game.describeStats(tower.stats).map(({ label }) => label)).not.toContain('Área');
+    expect(game.describeStats(tower.def, tower.stats).map(({ label }) => label)).not.toContain('Área');
   });
 
   it('la ficha de la torre dice el radio', () => {
     const { game, tower } = scene(true, []);
-    expect(game.describeStats(tower.stats)).toContainEqual({ label: 'Área', value: '2' });
+    expect(game.describeStats(tower.def, tower.stats)).toContainEqual({ label: 'Área', value: '2' });
   });
 });
 

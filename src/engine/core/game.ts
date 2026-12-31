@@ -133,7 +133,7 @@ export interface GameFilters {
   /** Dinero extra por lanzar la oleada antes de que acabe la cuenta atrás. */
   earlyBonus: [bonus: number, secondsEarly: number];
   /** Líneas de la ficha de una torre con esas estadísticas. */
-  statsInfo: [lines: readonly StatLine[], stats: TowerStats];
+  statsInfo: [lines: readonly StatLine[], stats: TowerStats, def: TowerDef];
   /** Líneas de la ficha de un enemigo. */
   enemyInfo: [lines: readonly StatLine[], def: EnemyDef];
 }
@@ -237,15 +237,15 @@ export class Game {
     return this.actions.flatMap((action) => action(tower) ?? []);
   }
 
-  /** La ficha de una torre con esas estadísticas. */
-  describeStats(stats: TowerStats): readonly StatLine[] {
+  /** La ficha de una torre con esas estadísticas. Por defecto, las de recién construida. */
+  describeStats(def: TowerDef, stats: TowerStats = def): readonly StatLine[] {
     const { say } = this;
     const lines = [
       { label: say('statDamage'), value: formatNumber(stats.attack.damage) },
       { label: say('statRange'), value: formatNumber(stats.range) },
       { label: say('statCooldown'), value: say('statSeconds', { seconds: formatNumber(stats.cooldown) }) },
     ];
-    return this.hooks.apply('statsInfo', lines, stats);
+    return this.hooks.apply('statsInfo', lines, stats, def);
   }
 
   /** La ficha de un enemigo. */
