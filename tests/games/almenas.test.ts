@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bestCell, greedy, passive, playLevel } from '../../src/engine/core/bot';
 import { defaultDifficulty, withDifficulty } from '../../src/engine/core/difficulty';
+import { withEndless } from '../../src/engine/core/endless';
 import { Game, STEP } from '../../src/engine/core/game';
 import type { AssembledGame } from '../../src/engine/core/levels';
 import { GameMap } from '../../src/engine/core/map';
@@ -43,6 +44,23 @@ function almenas({ game, problems }: AssembledGame): void {
       }
       expect(upgrades[1]!.range, id).toBeDefined();
     }
+  });
+
+  describe('el modo infinito se acaba siempre, entre la oleada 20 y la 40', () => {
+    const between = ({ phase, wave }: { phase: string; wave: number }) => {
+      expect(phase).toBe('lost');
+      expect(wave).toBeGreaterThanOrEqual(20);
+      expect(wave).toBeLessThanOrEqual(40);
+    };
+
+    it('jugando sin más', () => between(playLevel(withEndless(load()), 'la-aldea', greedy(), { maxTime: 4 * 3600 })), 60_000);
+
+    it('jugando bien, en la dificultad más fácil y con todas las mejoras', () => {
+      const def = withEndless(load());
+      const all = Object.fromEntries(def.perks!.map(({ id, costs }) => [id, costs.length]));
+      const easy = withPerks(withDifficulty(def, 'escudero'), all);
+      between(playLevel(easy, 'tierra-de-nadie', withSpells(skilled({ ahead: 3, patience: 0.5 })), { maxTime: 4 * 3600 }));
+    }, 60_000);
   });
 
   it('el señor de la guerra es el único jefe, y solo sale en la última oleada de la campaña', () => {
@@ -356,6 +374,7 @@ function almenas({ game, problems }: AssembledGame): void {
     const victimsPerShot = (levelId: string, wave: number): number => {
       const def = load();
       for (const enemy of Object.values(def.enemies)) enemy.health = 1e9;
+      delete def.endless;
       const level = def.levels.find(({ id }) => id === levelId)!;
       level.waves = [level.waves[wave - 1]!];
       const game = new Game({ ...def, rules: { ...def.rules, startingLives: 1e6 } }, levelId);

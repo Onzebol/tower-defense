@@ -6,7 +6,7 @@ import type { Say } from '../strings';
 import { button, element } from './dom';
 import type { LoadedGames } from './loadGames';
 import { mechanicsChoice, mechanicsJson, showsMechanics, toggle, type MechanicsChange } from './mechanicsChoice';
-import { campaignSteps, pendingLevel, starTotal, type CampaignStep } from './progress';
+import { campaignSteps, endlessOpen, pendingLevel, starTotal, type CampaignStep } from './progress';
 import { applySkin } from './skin';
 import { soundButton, type SoundSwitch } from './soundButton';
 import { starCount, starRow } from './stars';
@@ -40,13 +40,16 @@ export interface MenuOptions {
   /** Las estrellas que quedan para mejoras, si el juego las tiene. */
   perksLeftOf(gameId: string): number | undefined;
   onPerks(gameId: string): void;
+  /** La oleada más alta del modo infinito de un mapa, en la dificultad elegida. */
+  recordOf(gameId: string, levelId: string): number;
+  onEndless(gameId: string, levelId: string): void;
   /** Todos los niveles abiertos, para probar. */
   free: boolean;
   onPlay(gameId: string, levelId: string): void;
 }
 
 /** El menú para elegir juego y nivel, y los juegos que no se han podido cargar. */
-export function createMenu({ games, art, failures }: LoadedGames, { title, sayFor, notice, sound, panel, artOf, packOf, onArt, mechanicsOf, onMechanics, beatenOf, starsOf, difficultyOf, onDifficulty, perksLeftOf, onPerks, free, onPlay }: MenuOptions): HTMLElement {
+export function createMenu({ games, art, failures }: LoadedGames, { title, sayFor, notice, sound, panel, artOf, packOf, onArt, mechanicsOf, onMechanics, beatenOf, starsOf, difficultyOf, onDifficulty, perksLeftOf, onPerks, recordOf, onEndless, free, onPlay }: MenuOptions): HTMLElement {
   const menu = element('div', 'menu');
   const head = element('div', 'menu-head');
   head.append(element('h1', '', title), soundButton('menu-button', sound, sayFor()));
@@ -91,7 +94,14 @@ export function createMenu({ games, art, failures }: LoadedGames, { title, sayFo
       const { id } = step.level;
       // Superado solo en otra dificultad, salen todas por conseguir.
       const stars = game.stars && beaten.has(id) ? { won: best.get(id) ?? 0, total: game.stars.length + 1 } : null;
-      card.append(levelButton(step, stars, say, () => onPlay(game.id, id)));
+      const play = levelButton(step, stars, say, () => onPlay(game.id, id));
+      if (!endlessOpen(game, beaten, id, free)) {
+        card.append(play);
+        continue;
+      }
+      const pair = element('div', 'menu-pair');
+      pair.append(play, endlessButton(step.level.name, recordOf(game.id, id), say, () => onEndless(game.id, id)));
+      card.append(pair);
     }
     if (showsMechanics(game, free)) card.append(mechanicsPicker(game, pack, say, mechanicsOf(game.id), (change) => onMechanics(game.id, change)));
     const packs = art[game.id] ?? [];
@@ -144,6 +154,15 @@ function levelButton({ level, state, after }: CampaignStep, stars: { won: number
   const waves = level.waves.length === 1 ? say('oneWave') : say('waves', { waves: level.waves.length });
   const about = after ? say('closedReason', { level: after.name }) : level.description;
   play.append(head, element('span', '', after ? about : about ? `${about} ${waves}.` : `${waves}.`));
+  return play;
+}
+
+/** Pegado debajo del nivel: es el mismo mapa. */
+function endlessButton(level: string, best: number, say: Say, onPlay: () => void): HTMLElement {
+  const record = best > 0 ? say('endlessRecord', { wave: best }) : say('endlessNoRecord');
+  const play = button('menu-endless', onPlay);
+  play.ariaLabel = say('endlessSpoken', { level, record });
+  play.append(element('strong', '', `∞ ${say('endless')}`), element('span', best > 0 ? 'menu-record' : '', record));
   return play;
 }
 

@@ -10,6 +10,8 @@ export const STRINGS = {
   money: 'Dinero',
   wave: 'Oleada',
   waveTitle: 'Oleada {wave} de {total}',
+  /** En el modo infinito no hay última. */
+  waveTitleEndless: 'Oleada {wave}',
   launch: 'Lanzar',
   /** Lo que lee un lector de pantalla cuando adelantar la oleada da dinero. */
   launchBonus: 'Lanzar, da {bonus}',
@@ -124,6 +126,16 @@ export const STRINGS = {
   perkRange: '{value} de alcance',
   perkMoney: '{value} de dinero inicial',
   perkCooldown: '{value} de recarga de los hechizos',
+  /** El modo infinito: su botón, lo que dice el final y por qué no se puede jugar. */
+  endless: 'Infinito',
+  endlessSpoken: '{level}, modo infinito. {record}',
+  endlessRecord: 'Récord: oleada {wave}',
+  endlessNoRecord: 'Sin récord',
+  endlessEnd: 'Has llegado a la oleada {wave}',
+  endlessNewRecord: '¡Nuevo récord!',
+  endlessBest: 'Tu récord es la oleada {wave}.',
+  endlessTrial: 'Con las mecánicas cambiadas no cuenta para el récord.',
+  endlessClosed: 'El modo infinito de «{level}» se abre al superar el nivel.',
   /** La campaña: el botón del nivel que toca y el estado de cada uno. */
   startLevel: 'Empezar: {level}',
   continueLevel: 'Continuar: {level}',

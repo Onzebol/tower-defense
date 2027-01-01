@@ -16,6 +16,11 @@
     { "id": "arcas", "name": "Arcas llenas", "description": "Empiezas cada nivel con más dinero.", "costs": [2, 3, 4], "each": { "startingMoney": 0.08 } },
     { "id": "grimorio", "name": "Grimorio", "description": "Los hechizos se recargan antes.", "costs": [2, 3, 4], "each": { "spellCooldown": -0.08 } }
   ],
+  "endless": {
+    "budget": 400, "growth": 1.2, "crowd": 5000, "reward": 25,
+    "enemies": ["peon", "jinete", "caballero", "murcielago", "ariete"],
+    "boss": { "enemy": "senor", "every": 10 }
+  },
   "rules": {
     "startingMoney": 200,
     "startingLives": 20,

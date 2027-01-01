@@ -34,9 +34,27 @@ export interface GameDefinition {
   difficulties?: DifficultyDef[];
   /** Mejoras para toda la campaña, que se compran con las estrellas ganadas. */
   perks?: PerkDef[];
+  /** El modo infinito, en los mapas ya superados. Sin este campo no lo hay. */
+  endless?: EndlessDef;
   /** Con `false`, el menú no enseña la lista para encender y apagar mecánicas. */
   mechanicsMenu?: boolean;
   levels: LevelDef[];
+}
+
+/** Oleadas que no dejan de crecer, hasta que se pierde. */
+export interface EndlessDef {
+  /** Vida total de los enemigos de la primera. */
+  budget: number;
+  /** Por cuánto se multiplica en cada oleada. Por defecto, 1,2. */
+  growth?: number;
+  /** Vida total a partir de la que no salen más enemigos, sino más fuertes. Por defecto, veinte veces `budget`. */
+  crowd?: number;
+  /** Dinero al superar cada una. */
+  reward?: number;
+  /** Qué enemigos salen, en el orden en que se estrenan. Por defecto, todos menos el jefe. */
+  enemies?: string[];
+  /** Un jefe delante de una oleada de cada `every`. */
+  boss?: { enemy: string; every: number };
 }
 
 /** Lo que puede subir una mejora permanente. */
@@ -121,6 +139,8 @@ export interface LevelDef {
   map: MapDef;
   /** En los datos puede ir también un generador (`AutoWavesDef`): al cargar se convierte en la lista. */
   waves: WaveDef[];
+  /** Es el modo infinito de este mapa. No se escribe: lo pone `withEndless`. */
+  endless?: boolean;
   /** Si se indican, sustituyen a los de `rules` en este nivel. */
   startingMoney?: number;
   startingLives?: number;
@@ -169,6 +189,8 @@ export interface TerrainDef {
 
 export interface WaveDef {
   groups: WaveGroupDef[];
+  /** Por cuánto se multiplica la vida de sus enemigos. Por defecto, 1. */
+  strength?: number;
   /** Dinero al superar la oleada. */
   reward?: number;
 }

@@ -12,7 +12,7 @@ import type { Say } from '../strings';
 import { ScreenAwake } from './awake';
 import { BossBars } from './bossBars';
 import { button, element, setText } from './dom';
-import { bossAhead, bossBars, buildBar, buildInfo, endScreen, refusalText, spellButtons, spellInfo, towerPanel, waveButton, wavePanel, type WaveButton } from './hud';
+import { bossAhead, bossBars, buildBar, buildInfo, endScreen, refusalText, spellButtons, spellInfo, towerPanel, waveButton, waveCount, wavePanel, type WaveButton } from './hud';
 import { IDLE, interact, type Interaction, type UserInput } from './interaction';
 import { layoutFor, SIDES, type Layout } from './layout';
 import { soundButton, type SoundSwitch } from './soundButton';
@@ -30,6 +30,8 @@ export interface PlayScreenOptions {
   notice?: string | undefined;
   /** El nombre de la dificultad, si el juego tiene varias. */
   difficulty?: string | undefined;
+  /** En el modo infinito, el récord que había al empezar. Sin él, la partida no cuenta. */
+  record?: number | undefined;
   onRetry(): void;
   /** Se llama una vez, al ganar. Dice qué se ofrece después. */
   onWin?: (() => WinOffer) | undefined;
@@ -193,7 +195,7 @@ export class PlayScreen {
     const { say } = this.options;
     setText(this.lives, String(game.lives));
     setText(this.money, formatNumber(game.money));
-    setText(this.wave, `${game.wave}/${game.level.waves.length}`);
+    setText(this.wave, waveCount(game));
     setText(this.pauseButton, this.paused ? '▶' : '❚❚');
     this.pauseButton.ariaLabel = say(this.paused ? 'resume' : 'pause');
     this.root.classList.toggle('play-paused', this.paused);
@@ -584,7 +586,7 @@ export class PlayScreen {
 
   private showEnd({ stars, text, onNext }: WinOffer): void {
     const { say } = this.options;
-    const end = endScreen(this.game, say);
+    const end = endScreen(this.game, say, this.options.record);
     if (!end) return;
     const retry = button(onNext ? 'play-button' : 'play-button play-launch', () => this.options.onRetry(), say('retry'));
     const main = onNext ? button('play-button play-launch', onNext, say('nextLevel')) : retry;

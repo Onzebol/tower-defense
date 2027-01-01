@@ -1,4 +1,5 @@
 import { expandLevels } from './autoLevels';
+import { scaled } from './difficulty';
 import { formatNumber } from './format';
 import { Hooks } from './hooks';
 import { gameInLevel } from './levelRules';
@@ -254,10 +255,9 @@ export class Game {
     return this.hooks.apply('statsInfo', lines, stats, def);
   }
 
-  /** La ficha de un enemigo. */
-  describeEnemy(enemyId: string): readonly StatLine[] {
-    const def = this.def.enemies[enemyId];
-    if (!def) throw new Error(`No existe el enemigo «${enemyId}».`);
+  /** La ficha de un enemigo, tal como sale en una oleada de esa fuerza. */
+  describeEnemy(enemyId: string, strength = 1): readonly StatLine[] {
+    const def = this.enemyDef(enemyId, strength);
     const { say } = this;
     const lives = def.damage ?? 1;
     const lines = [
@@ -298,10 +298,16 @@ export class Game {
     return true;
   }
 
-  /** Hace aparecer un enemigo al principio de un camino; por defecto, el primero del mapa. */
-  spawn(enemyId: string, pathId: string = this.map.defaultPath.id): Enemy {
+  /** Un enemigo con la vida multiplicada. */
+  private enemyDef(enemyId: string, strength: number): EnemyDef {
     const def = this.def.enemies[enemyId];
     if (!def) throw new Error(`No existe el enemigo «${enemyId}».`);
+    return strength === 1 ? def : { ...def, health: scaled(def.health, strength) };
+  }
+
+  /** Hace aparecer un enemigo al principio de un camino; por defecto, el primero del mapa. */
+  spawn(enemyId: string, pathId: string = this.map.defaultPath.id, strength = 1): Enemy {
+    const def = this.enemyDef(enemyId, strength);
     const path = this.map.paths.get(pathId);
     if (!path) throw new Error(`El nivel «${this.level.id}» no tiene el camino «${pathId}».`);
     const enemy: Enemy = {
@@ -415,7 +421,7 @@ export class Game {
     this.waveTime += dt;
     while (this.pending[0] && this.pending[0].at <= this.waveTime + ROUNDING) {
       const { enemy, path } = this.pending.shift()!;
-      this.spawn(enemy, path);
+      this.spawn(enemy, path, this.level.waves[this.wave - 1]?.strength);
     }
   }
 

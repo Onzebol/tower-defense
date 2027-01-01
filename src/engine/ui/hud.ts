@@ -29,8 +29,13 @@ export interface WaveButton {
   enabled: boolean;
 }
 
+/** «Oleada 3 de 10», o sin el total si no hay última. */
+const waveTitle = ({ level }: Game, wave: number, say: Say): string => (level.endless ? say('waveTitleEndless', { wave }) : say('waveTitle', { wave, total: level.waves.length }));
+
+/** La oleada en el marcador. */
+export const waveCount = ({ wave, level }: Game): string => (level.endless ? String(wave) : `${wave}/${level.waves.length}`);
+
 export function waveButton(game: Game, say: Say): WaveButton {
-  const total = game.level.waves.length;
   const next = game.nextWave;
   if (game.phase === 'build' && next) {
     const bonus = game.earlyBonus;
@@ -39,14 +44,14 @@ export function waveButton(game: Game, say: Say): WaveButton {
       label: say('launch'),
       bonus: bonus > 0 ? say('gain', { money: formatNumber(bonus) }) : '',
       spoken: bonus > 0 ? say('launchBonus', { bonus: formatNumber(bonus) }) : say('launch'),
-      title: say('waveTitle', { wave: game.wave + 1, total }),
+      title: waveTitle(game, game.wave + 1, say),
       countdown: seconds,
       content: '',
       enemies: waveEnemies(game, next),
       enabled: true,
     };
   }
-  const title = say('waveTitle', { wave: game.wave, total });
+  const title = waveTitle(game, game.wave, say);
   if (game.finished) {
     const label = say(game.phase === 'won' ? 'wonShort' : 'lostShort');
     return { label, bonus: '', spoken: label, title, countdown: '', content: '', enemies: [], enabled: false };
@@ -100,8 +105,8 @@ export function wavePanel(game: Game, say: Say): { title: string; enemies: Enemy
   const next = game.nextWave;
   if (!next || game.finished) return null;
   return {
-    title: say('waveTitle', { wave: game.wave + 1, total: game.level.waves.length }),
-    enemies: waveEnemies(game, next).map((enemy) => ({ ...enemy, lines: game.describeEnemy(enemy.id) })),
+    title: waveTitle(game, game.wave + 1, say),
+    enemies: waveEnemies(game, next).map((enemy) => ({ ...enemy, lines: game.describeEnemy(enemy.id, next.strength) })),
   };
 }
 
@@ -190,9 +195,17 @@ export function towerPanel(game: Game, tower: Tower, say: Say): TowerPanel {
   };
 }
 
-/** Cómo ha acabado la partida, o `null` si sigue. */
-export function endScreen(game: Game, say: Say): { title: string; detail: string } | null {
+/**
+ * Cómo ha acabado la partida, o `null` si sigue. En el modo infinito, `record`
+ * es el que había al empezarla; sin él, esta no cuenta.
+ */
+export function endScreen(game: Game, say: Say, record?: number): { title: string; detail: string } | null {
   if (!game.finished) return null;
+  if (game.level.endless) {
+    const title = say('endlessEnd', { wave: game.wave });
+    if (record === undefined) return { title, detail: say('endlessTrial') };
+    return { title, detail: game.wave > record ? say('endlessNewRecord') : say('endlessBest', { wave: record }) };
+  }
   const total = game.level.waves.length;
   if (game.phase === 'lost') return { title: say('lost'), detail: say('lostDetail', { wave: game.wave, total }) };
   const lives = game.lives === 1 ? say('oneLife') : say('manyLives', { lives: game.lives });

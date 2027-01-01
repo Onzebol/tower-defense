@@ -80,12 +80,11 @@ De esta tanda ya están la llamada anticipada (`earlyCall`), los hechizos (`spel
 
 ### Tanda 3 · Rejugabilidad con poco contenido nuevo
 
-De esta tanda ya está el interés (`interest`).
+De esta tanda ya están el interés (`interest`) y el modo infinito (`endless` en `game.json`, #52).
 
 | Candidata | Qué añade | Dónde aparece | Qué necesita del motor | Coste | Issue |
 |---|---|---|---|---|---|
 | Modificadores apilables | Retos opcionales que suben la recompensa | GemCraft, Sanctum 2, Dungeon Warfare 2 | Lista de transformaciones de datos | Bajo | #51 |
-| Modo infinito | Oleadas generadas, cada vez más duras | Bloons TD 6, GemCraft, Infinitode 2 | Generador por presupuesto y azar con semilla | Medio | #52 |
 | Equipo previo | Elegir unas pocas torres antes del nivel | Plants vs. Zombies, Sanctum 2, Clash Royale | Pantalla de selección | Bajo | #53 |
 | Recompensas entre oleadas | Elegir una de varias al azar tras cada oleada | Rogue Tower, Tower Dominion, Nordhold | Sistema de ofertas y azar con semilla | Medio | #54 |
 | Edificios de ingresos | Construcciones que dan dinero | Plants vs. Zombies, Bloons TD 6, Thronefall | Torres sin ataque | Bajo | #55 |

@@ -94,6 +94,49 @@ function improve(all: Map<string, Marks>, difficulty: string, levelId: string, s
   all.set(difficulty, marks);
 }
 
+const recordsKey = (gameId: string): string => `tower-defense/infinito/${gameId}`;
+
+/** La oleada más alta del modo infinito, por mapa y dificultad. Se guarda como el progreso. */
+export class Records {
+  private readonly games = new Map<string, Map<string, Marks>>();
+
+  constructor(private readonly open: () => ProgressStore) {}
+
+  /** La de ese mapa, o 0. */
+  of(gameId: string, levelId: string, difficulty = ''): number {
+    return this.load(gameId).get(difficulty)?.get(levelId) ?? 0;
+  }
+
+  reach(gameId: string, levelId: string, wave: number, difficulty = ''): void {
+    const all = this.load(gameId);
+    if (wave <= (all.get(difficulty)?.get(levelId) ?? 0)) return;
+    improve(all, difficulty, levelId, wave);
+    try {
+      this.open().setItem(recordsKey(gameId), JSON.stringify(Object.fromEntries([...all].map(([id, marks]) => [id, Object.fromEntries(marks)]))));
+    } catch {
+      // Queda en memoria.
+    }
+  }
+
+  private load(gameId: string): Map<string, Marks> {
+    const all = this.games.get(gameId) ?? new Map<string, Marks>();
+    this.games.set(gameId, all);
+    try {
+      const saved: unknown = JSON.parse(this.open().getItem(recordsKey(gameId)) ?? 'null');
+      for (const [difficulty, marks] of Object.entries(isObject(saved) ? saved : {})) {
+        for (const [id, mark] of Object.entries(isObject(marks) ? marks : {})) if (isMark(mark)) improve(all, difficulty, id, mark);
+      }
+    } catch {
+      // Sin permiso o estropeado: se sigue con lo de memoria.
+    }
+    return all;
+  }
+}
+
+/** El modo infinito se abre al superar el mapa. Sin campaña no se apunta lo superado: está abierto. */
+export const endlessOpen = ({ endless, campaign }: GameDefinition, beaten: ReadonlySet<string>, levelId: string, free = false): boolean =>
+  endless !== undefined && (free || !campaign || beaten.has(levelId));
+
 /** La dificultad elegida en cada juego. Se recuerda como el progreso. */
 export class ChosenDifficulty {
   private readonly chosen = new Map<string, string>();

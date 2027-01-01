@@ -15,7 +15,8 @@ export function withDifficulty(def: GameDefinition, id: string | undefined): Gam
   const { enemyHealth = 1, startingMoney = 1 } = difficulty;
   if (enemyHealth === 1 && startingMoney === 1) return def;
   // Antes de tocar la vida: las oleadas automáticas se reparten según la que tenga cada enemigo.
-  const { levels, rules, enemies, ...rest } = expandLevels(def);
+  // El modo infinito va fuera: sus números son para la vida de siempre, y sus oleadas ya están hechas o no se van a jugar.
+  const { levels, rules, enemies, endless: _, ...rest } = expandLevels(def);
   return {
     ...rest,
     rules: { ...rules, startingMoney: Math.round(rules.startingMoney * startingMoney) },
@@ -25,4 +26,4 @@ export function withDifficulty(def: GameDefinition, id: string | undefined): Gam
 }
 
 /** Entera, para que se lea bien en la ficha, pero nunca cero. */
-const scaled = (health: number, factor: number): number => Math.round(health * factor) || health * factor;
+export const scaled = (health: number, factor: number): number => Math.round(health * factor) || health * factor;

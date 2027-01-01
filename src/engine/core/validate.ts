@@ -1,5 +1,6 @@
 import { AUTO_PATH, checkAutoMap } from './autoMap';
 import { checkAutoWaves, MAX_ENEMIES } from './autoWaves';
+import { checkEndless } from './endless';
 import { rowLength, toGrid } from './isometric';
 import { MAP_VIEWS, PERK_EFFECTS, type GameDefinition } from './types';
 
@@ -126,6 +127,7 @@ export function validateGame(input: unknown, extensions: readonly GameValidator[
   if (input.perks !== undefined) checkPerks(input.perks, input.stars !== undefined, namesOf(towers), check);
   const enemies = check.entries(input.enemies, 'enemies', 'un enemigo');
   for (const [id, enemy] of enemies) checkEnemy(enemy, `enemies.${id}`, check);
+  if (input.endless !== undefined) checkEndless(input.endless, input.enemies, check);
   checkLevels(input.levels, namesOf(towers), namesOf(enemies), input.enemies, check);
 
   for (const extension of extensions) extension(input, check);
@@ -417,6 +419,7 @@ function checkWaves(
     const waveAt = `${where}[${w}]`;
     if (!check.object(wave, waveAt)) return;
     check.number(wave, 'reward', waveAt, { min: 0, optional: true });
+    check.number(wave, 'strength', waveAt, { above: 0, optional: true });
     let total = 0;
     check.list(wave.groups, `${waveAt}.groups`, 'un grupo de enemigos').forEach((group, g) => {
       const here = `${waveAt}.groups[${g}]`;

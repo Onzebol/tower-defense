@@ -68,9 +68,51 @@
 }
 
 .menu-level:focus-visible,
+.menu-endless:focus-visible,
 .menu-continue:focus-visible {
   outline: 3px solid var(--highlight);
   outline-offset: 2px;
+}
+
+/* El nivel y su modo infinito, en una sola pieza. */
+.menu-pair {
+  display: grid;
+}
+
+.menu-pair .menu-level {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.menu-endless {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 2px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: transparent;
+  color: var(--soft);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.menu-endless:hover {
+  background: var(--accent-hover);
+}
+
+.menu-endless strong {
+  color: var(--text);
+}
+
+.menu-endless .menu-record {
+  color: var(--highlight);
 }
 
 .menu-level strong {

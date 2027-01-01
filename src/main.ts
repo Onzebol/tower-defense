@@ -2,6 +2,7 @@ import appJson from '../app.json';
 import { listenCues } from './engine/audio/cues';
 import { Muted, SoundPlayer } from './engine/audio/player';
 import { findDifficulty, withDifficulty } from './engine/core/difficulty';
+import { withEndless } from './engine/core/endless';
 import { Game, STEP } from './engine/core/game';
 import { CATALOG, mechanicsCheck, type MechanicSettings } from './engine/core/mechanics';
 import { affordable, perksCost, withPerks, type Owned } from './engine/core/perks';
@@ -21,7 +22,7 @@ import { parseParams, perksUrl, playUrl } from './engine/ui/params';
 import { OwnedPerks, starsEarned } from './engine/ui/perks';
 import { createPerksScreen } from './engine/ui/perksScreen';
 import { PlayScreen, type WinOffer } from './engine/ui/playScreen';
-import { afterWin, campaignSteps, ChosenDifficulty, marksKey, Progress } from './engine/ui/progress';
+import { afterWin, campaignSteps, ChosenDifficulty, endlessOpen, marksKey, Progress, Records } from './engine/ui/progress';
 import { applySkin, loadFont } from './engine/ui/skin';
 import { withTexts } from './engine/ui/texts';
 import { createAppPanel } from './pwa/app';
@@ -39,6 +40,7 @@ const sayFor = (pack?: ArtPack): Say => createSay(config.texts, pack?.texts?.ui)
 const appPanel = createAppPanel(sayFor());
 const loaded = await loadGames(fetchJson);
 const progress = new Progress(() => localStorage);
+const records = new Records(() => localStorage);
 const chosenDifficulty = new ChosenDifficulty(() => localStorage);
 const sound = new SoundPlayer(new Muted(() => localStorage));
 const ownedPerks = new OwnedPerks(() => localStorage);
@@ -68,7 +70,9 @@ async function route(): Promise<void> {
   const choice = def && mechanicsChoice(def, CATALOG, params);
   const broken = choice?.changed ? validateGame(def, [mechanicsCheck(CATALOG, choice.overrides)]).find((problem) => problem.level === 'error') : undefined;
   if (def && choice) chosenMechanics.set(def.id, { on: choice.on, off: choice.off });
-  if (def && level && choice && !closed && !broken) {
+  const endless = params.endless && !measuring && def?.endless !== undefined;
+  const endlessClosed = endless && level && !closed && !endlessOpen(def, progress.of(def.id), level.id, free) ? level : undefined;
+  if (def && level && choice && !closed && !endlessClosed && !broken) {
     const { id, missing } = chooseArt(loaded.art[def.id] ?? [], params.art);
     chosenArt.set(def.id, id);
     const asked = findDifficulty(def, params.difficulty);
@@ -85,7 +89,8 @@ async function route(): Promise<void> {
     if (art.problems.some((problem) => problem.level === 'error')) notice = say('brokenLook', { look: id });
     applySkin(document.documentElement, art.pack);
     const perks = measuring ? {} : perksOf(def, free).owned;
-    return play(withTexts(withPerks(withDifficulty(def, difficulty), perks), art.pack), level.id, art, say, { notice, difficulty, overrides: choice.changed ? choice.overrides : undefined });
+    const base = endless ? withEndless(def) : def;
+    return play(withTexts(withPerks(withDifficulty(base, difficulty), perks), art.pack), level.id, art, say, { notice, difficulty, free, overrides: choice.changed ? choice.overrides : undefined });
   }
 
   const packs = await packsLoaded();
@@ -93,9 +98,10 @@ async function route(): Promise<void> {
   applySkin(document.documentElement, SHAPES_PACK);
 
   let notice: string | undefined;
-  if (closed) {
+  const locked = closed ? closed.after! : endlessClosed;
+  if (def && locked) {
     const dressed = withTexts(def, packs.get(`${def.id}/${currentArt(def.id)}`) ?? SHAPES_PACK);
-    notice = sayFor()('closedLevel', { level: dressed.levels.find(({ id }) => id === closed.after!.id)!.name });
+    notice = sayFor()(closed ? 'closedLevel' : 'endlessClosed', { level: dressed.levels.find(({ id }) => id === locked.id)!.name });
   } else if (broken) notice = sayFor()('brokenMechanics', { problem: `${broken.where}: ${broken.message}` });
   else if (params.game !== null) notice = sayFor()('missingGame');
   const menu = createMenu(loaded, {
@@ -120,8 +126,10 @@ async function route(): Promise<void> {
       return stars - perksCost(game, owned);
     },
     onPerks: (gameId) => goTo(perksUrl(gameId, { art: (loaded.art[gameId] ?? []).length > 0 ? currentArt(gameId) : undefined, free: params.free })),
+    recordOf: (gameId, levelId) => records.of(ownKey(gameId, params.free), levelId, marksKey(gameOf(gameId)!, difficultyOf(gameId))),
+    onEndless: (gameId, levelId) => goToLevel(gameId, levelId, true),
     free: params.free,
-    onPlay: goToLevel,
+    onPlay: (gameId, levelId) => goToLevel(gameId, levelId),
   });
   app!.append(menu);
   closeScreen = () => menu.remove();
@@ -134,14 +142,14 @@ const difficultyOf = (gameId: string): string | undefined => {
   return def && chosenDifficulty.of(def)?.id;
 };
 
-/** Con `&libre` se prueban con todas las estrellas, y aparte: no tocan las compradas de verdad. */
-const perksKey = (gameId: string, free: boolean): string => (free ? `${gameId}/libre` : gameId);
+/** Con `&libre` se juega con todas las estrellas, y aparte: ni las mejoras ni los récords tocan los de verdad. */
+const ownKey = (gameId: string, free: boolean): string => (free ? `${gameId}/libre` : gameId);
 
 /** Las mejoras que se tienen y se pueden pagar, y las estrellas para hacerlo. */
 function perksOf(def: GameDefinition, free: boolean): { owned: Owned; stars: number } {
   const { won, total } = starsEarned(def, progress);
   const stars = free ? total : won;
-  return { owned: affordable(def, ownedPerks.of(perksKey(def.id, free)), stars), stars };
+  return { owned: affordable(def, ownedPerks.of(ownKey(def.id, free)), stars), stars };
 }
 
 async function openPerks(def: GameDefinition, free: boolean, art: string | null, current: number): Promise<void> {
@@ -153,7 +161,7 @@ async function openPerks(def: GameDefinition, free: boolean, art: string | null,
   const screen = createPerksScreen(withTexts(def, pack), {
     say: sayFor(pack),
     ...perksOf(def, free),
-    onChange: (owned) => ownedPerks.set(perksKey(def.id, free), owned),
+    onChange: (owned) => ownedPerks.set(ownKey(def.id, free), owned),
     onBack: goToMenu,
   });
   app!.append(screen);
@@ -164,9 +172,9 @@ async function openPerks(def: GameDefinition, free: boolean, art: string | null,
 const goToMenu = (): void => goTo(location.pathname + (parseParams(location.search).free ? '?libre' : ''));
 
 /** Abre un nivel con el aspecto, la dificultad y las mecánicas elegidos para ese juego. */
-function goToLevel(gameId: string, levelId: string): void {
+function goToLevel(gameId: string, levelId: string, endless = false): void {
   const packs = loaded.art[gameId] ?? [];
-  goTo(playUrl(gameId, levelId, { art: packs.length > 0 ? currentArt(gameId) : undefined, difficulty: difficultyOf(gameId), free: parseParams(location.search).free, ...chosenMechanics.get(gameId) }));
+  goTo(playUrl(gameId, levelId, { art: packs.length > 0 ? currentArt(gameId) : undefined, difficulty: difficultyOf(gameId), free: parseParams(location.search).free, endless, ...chosenMechanics.get(gameId) }));
 }
 
 /** Apunta la victoria y dice qué viene después. Con las mecánicas cambiadas, una campaña no avanza. */
@@ -224,17 +232,25 @@ function goTo(url: string): void {
   void route();
 }
 
-function play(def: GameDefinition, levelId: string, art: LoadedArt, say: Say, { notice, difficulty, overrides }: { notice: string | undefined; difficulty: string | undefined; overrides: MechanicSettings | undefined }): void {
+function play(def: GameDefinition, levelId: string, art: LoadedArt, say: Say, { notice, difficulty, free, overrides }: { notice: string | undefined; difficulty: string | undefined; free: boolean; overrides: MechanicSettings | undefined }): void {
   const measuring = new URLSearchParams(location.search).has('medir');
   const game = measuring ? heavyGame(def, levelId) : new Game(def, levelId, { say, ...(overrides && { mechanics: overrides }) });
+  const { endless } = game.level;
+  // El de antes de empezar: durante la partida se va superando.
+  const counts = endless && !overrides;
+  const mine = [ownKey(def.id, free), levelId] as const;
+  const key = marksKey(def, difficulty);
+  const record = counts ? records.of(...mine, key) : undefined;
+  if (counts) game.hooks.on('waveStarted', (wave) => records.reach(...mine, wave, key));
   const screen = new PlayScreen(app!, game, {
     art,
     say,
     sound,
     notice,
     difficulty: findDifficulty(def, difficulty)?.name,
+    record,
     onRetry: () => void route(),
-    onWin: measuring ? undefined : () => win(def, game, say, overrides !== undefined, difficulty),
+    onWin: measuring || endless ? undefined : () => win(def, game, say, overrides !== undefined, difficulty),
     onMenu: goToMenu,
   });
   const stopSounds = measuring ? () => {} : listenCues(game, (cue) => sound.play(art.pack, cue));

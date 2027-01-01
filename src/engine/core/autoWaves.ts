@@ -29,20 +29,30 @@ const MAX_WAVES = 200;
 /** Más en una sola oleada no se puede jugar. */
 export const MAX_ENEMIES = 1000;
 /** Segundos entre el principio de un grupo y el del siguiente. */
-const GROUP_DELAY = 4;
+export const GROUP_DELAY = 4;
 /** Para que un reparto exacto no pierda un enemigo por el redondeo. */
 const ROUNDING = 1e-9;
 
-type Healths = Record<string, Pick<EnemyDef, 'health'>>;
+export type Healths = Record<string, Pick<EnemyDef, 'health'>>;
 
 export function autoWaves(def: AutoWavesDef, enemies: Healths, paths: readonly string[]): WaveDef[] {
+  return composeWaves({ ...def, budgetOf: (wave) => budgetOf(def, wave), debuts: debutsOf(def, enemies) }, enemies, paths);
+}
+
+export interface WavePlan extends Pick<AutoWavesDef, 'count' | 'reward' | 'seed'> {
+  /** Vida total de los enemigos de cada oleada, desde la 0. */
+  budgetOf(wave: number): number;
+  /** En qué oleada se estrena cada enemigo. */
+  debuts: ReadonlyMap<string, number>;
+}
+
+export function composeWaves({ debuts, ...def }: WavePlan, enemies: Healths, paths: readonly string[]): WaveDef[] {
   const random = randomFrom(def.seed ?? 1);
-  const debuts = debutsOf(def, enemies);
   const healthOf = (id: string) => enemies[id]!.health;
   let groupsMade = 0;
 
   return Array.from({ length: def.count }, (_, wave) => {
-    const budget = budgetOf(def, wave);
+    const budget = def.budgetOf(wave);
     const known = [...debuts].filter(([, debut]) => debut <= wave).map(([id]) => id);
     const fresh = known.find((id) => debuts.get(id) === wave);
     // El de menos vida sale siempre: con él se ajusta el total.
@@ -117,7 +127,7 @@ export function checkAutoWaves(waves: JsonObject, where: string, enemies: unknow
   });
 }
 
-function checkEnemyList(list: unknown, where: string, enemies: JsonObject, check: Checker): void {
+export function checkEnemyList(list: unknown, where: string, enemies: JsonObject, check: Checker): void {
   const seen = new Set<unknown>();
   check.list(list, where, 'un enemigo').forEach((id, i) => {
     const here = `${where}[${i}]`;
@@ -136,13 +146,17 @@ const budgetOf = ({ budget, growth = DEFAULT_GROWTH }: AutoWavesDef, wave: numbe
  */
 function debutsOf(def: AutoWavesDef, enemies: Healths): Map<string, number> {
   const ids = def.enemies ?? Object.keys(enemies);
-  const every = Math.max(1, Math.floor(def.count / ids.length));
+  return debutWaves(ids, enemies, def.count, Math.max(1, Math.floor(def.count / ids.length)), (wave) => budgetOf(def, wave));
+}
+
+/** Lo mismo, con un estreno cada `every` oleadas. */
+export function debutWaves(ids: readonly string[], enemies: Healths, count: number, every: number, budgetAt: (wave: number) => number): Map<string, number> {
   const debuts = new Map<string, number>();
   let next = 0;
   ids.forEach((id, i) => {
     let wave = Math.max(next, i * every);
-    while (i > 0 && wave < def.count && enemies[id]!.health * 2 > budgetOf(def, wave)) wave++;
-    if (wave >= def.count) return;
+    while (i > 0 && wave < count && enemies[id]!.health * 2 > budgetAt(wave)) wave++;
+    if (wave >= count) return;
     debuts.set(id, wave);
     next = wave + 1;
   });

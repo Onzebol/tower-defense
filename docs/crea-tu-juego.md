@@ -103,6 +103,21 @@ La campaña es la misma en todas, y las estrellas van aparte en cada una. Un est
 
 `costs` son las estrellas de cada nivel de la mejora, y `each`, lo que suma cada uno en partes (0,04 es un 4 %): `towerDamage`, `towerRange`, `startingMoney` o `spellCooldown`, que va en negativo para recargar antes. `towers` limita el daño y el alcance a esas torres. Se pueden gastar las estrellas de todas las dificultades. Un estilo les cambia el nombre con `texts.perks`, y con `?libre` se prueban con todas las estrellas, sin tocar las tuyas.
 
+**Modo infinito:** con `endless` en `game.json`, cada mapa superado se puede jugar también sin final, con oleadas cada vez más duras hasta perder. Las oleadas se generan, y en cada mapa son siempre las mismas.
+
+```jsonc
+"endless": {
+  "budget": 400,                    // vida total de los enemigos de la primera
+  "growth": 1.2,                    // cada una, 1,2 veces la anterior
+  "crowd": 5000,                    // desde aquí no salen más enemigos, sino más fuertes
+  "reward": 25,                     // dinero al superar cada una
+  "enemies": ["dron", "tanque"],    // cuáles, en el orden en que se estrenan
+  "boss": { "enemy": "nave", "every": 10 }  // un jefe cada diez oleadas
+}
+```
+
+Solo `budget` es obligatorio. El récord es la oleada más alta a la que se llega, por mapa y dificultad, y sale en el menú. No da estrellas ni abre niveles, y las mejoras permanentes cuentan. Si las partidas duran demasiado, sube `growth`. Con `&infinito` en la dirección se abre ese modo.
+
 **Probar mecánicas:** en el menú, «Mecánicas» las enciende y las apaga sin tocar ningún fichero, y «Copiar para game.json» da el campo `mechanics` con lo elegido. También por dirección: `&on=flying&off=selling,upgrades`. Ganar así no cuenta para la campaña. Para que tus jugadores no vean la lista, pon `"mechanicsMenu": false` en `game.json`; con `?libre` te sigue saliendo a ti. Sus nombres se cambian en `texts.mechanics` del estilo.
 
 **Reglas de cada nivel:** en su fichero se puede poner cualquiera de estos campos. `nivel-2` de la plantilla los usa todos.
