@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" font-family="Segoe UI, sans-serif">
+<rect width="960" height="540" fill="#8fb556"/>
+<g fill="none" stroke="#7a5230" stroke-width="58" stroke-linejoin="round"><path d="M0 90H330V270H600"/><path d="M0 450H330V270"/><path d="M570 270H820"/></g>
+<g fill="none" stroke="#d9ad72" stroke-width="48" stroke-linejoin="round"><path d="M0 90H330V270H600"/><path d="M0 450H330V270"/><path d="M570 270H820"/></g>
+<rect x="790" y="200" width="120" height="140" rx="10" fill="#c9ccd2" stroke="#3b3f49" stroke-width="5"/>
+<text x="850" y="278" font-size="22" text-anchor="middle" font-weight="700" fill="#22252d">Castillo</text>
+<g font-size="22" font-weight="700" fill="#22252d"><text x="20" y="48">Frente norte</text><text x="20" y="512">Frente sur</text></g>
+<g fill="#3b6fd1" stroke="#22252d" stroke-width="4"><circle cx="210" cy="160" r="26"/><circle cx="210" cy="380" r="26"/><circle cx="560" cy="190" r="26"/></g>
+<g font-size="19" fill="#22252d"><text x="250" y="166" visibility="hidden">x</text><text x="60" y="215">Cubre solo el norte</text><text x="60" y="335">Cubre solo el sur</text><text x="470" y="145">Cubre los dos, pero ya cerca de la puerta</text></g>
+</svg>
