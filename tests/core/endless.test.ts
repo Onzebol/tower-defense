@@ -69,6 +69,12 @@ describe('withEndless', () => {
     });
   });
 
+  it('el jefe crece con las oleadas: la primera vez no es un muro', () => {
+    const def = withEndless(definition());
+    const bosses = wavesOf(def).flatMap(({ groups }) => groups.filter(({ enemy }) => enemy === 'rey').map(({ strength }) => strength!));
+    bosses.slice(0, 12).forEach((strength, i) => expect(strength).toBeCloseTo((100 * 1.2 ** (i * 5 + 4)) / 1000, 6));
+  });
+
   it('usa todos los caminos y todos los enemigos, y paga lo que se dice', () => {
     const groups = wavesOf(withEndless(definition())).slice(0, 15).flatMap(({ groups }) => groups);
     expect(new Set(groups.map(({ path }) => path))).toEqual(new Set(['norte', 'sur']));
@@ -113,6 +119,15 @@ describe('una oleada más fuerte', () => {
     expect(played.def.enemies.peon!.health).toBe(20);
   });
 
+  it('la fuerza de un grupo manda sobre la de su oleada', () => {
+    const def = definition();
+    def.levels[0]!.waves = [{ strength: 3, groups: [{ enemy: 'peon', count: 1, strength: 0.5 }, { enemy: 'caballero', count: 1 }] }];
+    const played = new Game({ ...def, rules: { startingMoney: 1, startingLives: 9 } }, 'uno');
+    played.startNextWave();
+    played.step(STEP);
+    expect(played.enemies.map(({ health }) => health)).toEqual([10, 270]);
+  });
+
   it('la ficha de un enemigo lo dice', () => {
     expect(game().describeEnemy('peon', 2.5)[0]!.value).toBe('50');
     expect(game().describeEnemy('peon')[0]!.value).toBe('20');
@@ -122,6 +137,9 @@ describe('una oleada más fuerte', () => {
     const def = definition();
     def.levels[0]!.waves[0]!.strength = 0;
     expect(validateGame(def).map(({ where }) => where)).toEqual(['levels[0].waves[0].strength']);
+    delete def.levels[0]!.waves[0]!.strength;
+    def.levels[0]!.waves[0]!.groups[0]!.strength = -1;
+    expect(validateGame(def).map(({ where }) => where)).toEqual(['levels[0].waves[0].groups[0].strength']);
   });
 });
 

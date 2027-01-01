@@ -116,7 +116,7 @@ La campaña es la misma en todas, y las estrellas van aparte en cada una. Un est
 }
 ```
 
-Solo `budget` es obligatorio. El récord es la oleada más alta a la que se llega, por mapa y dificultad, y sale en el menú. No da estrellas ni abre niveles, y las mejoras permanentes cuentan. Si las partidas duran demasiado, sube `growth`. Con `&infinito` en la dirección se abre ese modo.
+El jefe también crece: llega a su vida normal en la oleada en la que se alcanza `crowd`. Antes sale con menos, y después, con más. Solo `budget` es obligatorio. El récord es la oleada más alta a la que se llega, por mapa y dificultad, y sale en el menú. No da estrellas ni abre niveles, y las mejoras permanentes cuentan. Si las partidas duran demasiado, sube `growth`. Con `&infinito` en la dirección se abre ese modo.
 
 **Probar mecánicas:** en el menú, «Mecánicas» las enciende y las apaga sin tocar ningún fichero, y «Copiar para game.json» da el campo `mechanics` con lo elegido. También por dirección: `&on=flying&off=selling,upgrades`. Ganar así no cuenta para la campaña. Para que tus jugadores no vean la lista, pon `"mechanicsMenu": false` en `game.json`; con `?libre` te sigue saliendo a ti. Sus nombres se cambian en `texts.mechanics` del estilo.
 

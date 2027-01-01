@@ -6,6 +6,8 @@ export interface Spawn {
   at: number;
   enemy: string;
   path: string;
+  /** Por cuánto se multiplica su vida. */
+  strength?: number | undefined;
 }
 
 /**
@@ -14,8 +16,8 @@ export interface Spawn {
  */
 export function scheduleWave(wave: WaveDef, defaultPath: string): Spawn[] {
   return wave.groups
-    .flatMap(({ enemy, count, interval = 1, delay = 0, path = defaultPath }) =>
-      Array.from({ length: count }, (_, i) => ({ at: delay + i * interval, enemy, path })),
+    .flatMap(({ enemy, count, interval = 1, delay = 0, path = defaultPath, strength = wave.strength }) =>
+      Array.from({ length: count }, (_, i) => ({ at: delay + i * interval, enemy, path, strength })),
     )
     .sort((a, b) => a.at - b.at);
 }

@@ -420,8 +420,8 @@ export class Game {
     if (this.phase !== 'wave') return;
     this.waveTime += dt;
     while (this.pending[0] && this.pending[0].at <= this.waveTime + ROUNDING) {
-      const { enemy, path } = this.pending.shift()!;
-      this.spawn(enemy, path, this.level.waves[this.wave - 1]?.strength);
+      const { enemy, path, strength } = this.pending.shift()!;
+      this.spawn(enemy, path, strength);
     }
   }
 

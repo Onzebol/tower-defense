@@ -37,9 +37,10 @@ function endlessWaves(endless: EndlessDef, enemies: Healths, { id, map }: LevelD
   const debuts = debutWaves(enemiesOf(endless, enemies), enemies, WAVES, DEBUT_EVERY, budgetOf);
   const waves = composeWaves({ count: WAVES, budgetOf, debuts, seed: seedOf(id), ...(reward !== undefined && { reward }) }, enemies, paths);
   return waves.map((wave, i) => {
+    // El jefe crece desde el principio, a la vez que los demás: con su vida entera, el primero sería un muro.
     const strength = wanted(i) / budgetOf(i);
     const turn = boss && (i + 1) % boss.every === 0 ? (i + 1) / boss.every - 1 : -1;
-    const leader = turn < 0 ? [] : [{ enemy: boss!.enemy, count: 1, ...(paths.length > 1 && { path: paths[turn % paths.length]! }) }];
+    const leader = turn < 0 ? [] : [{ enemy: boss!.enemy, count: 1, strength: wanted(i) / crowd, ...(paths.length > 1 && { path: paths[turn % paths.length]! }) }];
     return {
       ...wave,
       ...(strength > 1 && { strength }),

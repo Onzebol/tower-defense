@@ -198,6 +198,8 @@ export interface WaveDef {
 export interface WaveGroupDef {
   enemy: string;
   count: number;
+  /** Como el de la oleada, y en su lugar. */
+  strength?: number;
   /** Tiempo entre un enemigo y el siguiente. Por defecto, 1. */
   interval?: number;
   /** Tiempo desde el inicio de la oleada hasta el primero. Por defecto, 0. */

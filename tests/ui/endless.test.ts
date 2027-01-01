@@ -31,6 +31,12 @@ describe('los marcadores en infinito', () => {
     expect(wavePanel(game, say)!.enemies[0]!.lines[0]!.value).toBe('40');
   });
 
+  it('y con la de su grupo, si la tiene', () => {
+    const game = play(true);
+    game.level.waves[0]!.groups[0]!.strength = 5;
+    expect(wavePanel(game, say)!.enemies[0]!.lines[0]!.value).toBe('100');
+  });
+
   it('el final dice a cuál se ha llegado, y si es récord', () => {
     const game = play(true);
     game.startNextWave();

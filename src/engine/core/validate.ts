@@ -429,6 +429,7 @@ function checkWaves(
         check.error(`${here}.enemy`, `no existe el enemigo «${enemy}».`);
       }
       total += check.number(group, 'count', here, { above: 0, integer: true }) ?? 0;
+      check.number(group, 'strength', here, { above: 0, optional: true });
       check.number(group, 'interval', here, { min: 0, optional: true });
       check.number(group, 'delay', here, { min: 0, optional: true });
       const path = check.text(group, 'path', here, { optional: true });

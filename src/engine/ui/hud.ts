@@ -96,6 +96,9 @@ export function bossBars(game: Game): BossBar[] {
     .map(({ id, defId, def, health }) => ({ id, enemyId: defId, name: def.name, health, total: def.health }));
 }
 
+/** La de su grupo, o la de la oleada. */
+const strengthOf = ({ groups, strength }: WaveDef, id: string): number | undefined => groups.find(({ enemy }) => enemy === id)?.strength ?? strength;
+
 export interface EnemyInfo extends WaveEnemy {
   lines: readonly StatLine[];
 }
@@ -106,7 +109,7 @@ export function wavePanel(game: Game, say: Say): { title: string; enemies: Enemy
   if (!next || game.finished) return null;
   return {
     title: waveTitle(game, game.wave + 1, say),
-    enemies: waveEnemies(game, next).map((enemy) => ({ ...enemy, lines: game.describeEnemy(enemy.id, next.strength) })),
+    enemies: waveEnemies(game, next).map((enemy) => ({ ...enemy, lines: game.describeEnemy(enemy.id, strengthOf(next, enemy.id)) })),
   };
 }
 

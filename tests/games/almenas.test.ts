@@ -53,7 +53,20 @@ function almenas({ game, problems }: AssembledGame): void {
       expect(wave).toBeLessThanOrEqual(40);
     };
 
-    it('jugando sin más', () => between(playLevel(withEndless(load()), 'la-aldea', greedy(), { maxTime: 4 * 3600 })), 60_000);
+    it.each(['la-aldea', 'dos-frentes'])('jugando sin más, en «%s»', (id) => between(playLevel(withEndless(load()), id, greedy(), { maxTime: 4 * 3600 })), 60_000);
+
+    it.each(game.levels)('en «$name», el primer jefe no es un muro', ({ id }) => {
+      for (const { id: difficulty } of game.difficulties!) {
+        const def = withDifficulty(withEndless(load()), difficulty);
+        const level = def.levels.find((level) => level.id === id)!;
+        level.waves = level.waves.slice(0, 11);
+        expect(playLevel(def, id, withSpells(skilled())).wave, difficulty).toBe(11);
+      }
+      const def = withEndless(load());
+      const level = def.levels.find((level) => level.id === id)!;
+      level.waves = level.waves.slice(0, 11);
+      expect(playLevel(def, id, greedy()).wave, 'sin más').toBe(11);
+    });
 
     it('jugando bien, en la dificultad más fácil y con todas las mejoras', () => {
       const def = withEndless(load());
