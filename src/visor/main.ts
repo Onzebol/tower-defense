@@ -1,3 +1,4 @@
+import { SoundPlayer } from '../engine/audio/player';
 import { STEP, type Game } from '../engine/core/game';
 import type { GameDefinition } from '../engine/core/types';
 import { fetchImage, loadArt, SHAPES_PACK, type ArtPack, type LoadedArt, type SpriteDef } from '../engine/render/art';
@@ -7,7 +8,7 @@ import { button, element } from '../engine/ui/dom';
 import { fetchJson, loadGames } from '../engine/ui/loadGames';
 import { StepLoop } from '../engine/ui/loop';
 import type { ImageFile } from '../../scripts/imagenes.mjs';
-import { imageUses, labelOf, missingArt, type ImageUse } from './inventory';
+import { imageUses, labelOf, missingArt, soundList, type ImageUse } from './inventory';
 import { AIMS, Closeup, CLOSEUP_SIZE, DIRECTIONS, startShowcase, TowerCloseup, type Direction } from './showcase';
 import './visor.css';
 
@@ -34,6 +35,8 @@ const root = document.querySelector<HTMLElement>('#visor')!;
 const loaded = await loadGames(fetchJson);
 const files = (await fetchJson('/visor/imagenes.json').catch(() => null)) as ImageFile[] | null;
 
+/** Aquí suena siempre, aunque en el juego se haya quitado el sonido. */
+const sound = new SoundPlayer({ value: false });
 const playback = { paused: false, speed: 1 };
 const loop = new StepLoop();
 let scenes: Scene[] = [];
@@ -89,6 +92,7 @@ async function show(): Promise<void> {
     section('En movimiento', 'Una partida de verdad: todos dan vueltas y todas las torres disparan. Nadie muere.', track(def, art)),
     section('Enemigos de cerca', 'Andan en el sitio, a la velocidad que llevan en el juego.', ...closeups(def, art)),
     section('Torres de cerca', 'Disparan a su cadencia, sin proyectiles. Las que apuntan salen en sus ocho direcciones.', ...towerCloseups(def, art)),
+    section('Sonidos', 'Toca uno para oírlo.', sounds(def, art)),
     ...imageSections(def, art, folder),
   );
   scenes.forEach((scene) => scene.resize());
@@ -199,6 +203,12 @@ function towerCloseups(def: GameDefinition, art: LoadedArt): HTMLElement[] {
     card.append(heading, views);
     return card;
   });
+}
+
+function sounds(def: GameDefinition, { pack }: LoadedArt): HTMLElement {
+  const node = element('div', 'visor-sounds');
+  node.append(...soundList(def).map(({ label, cue }) => button('visor-button', () => sound.play(pack, cue), label)));
+  return node;
 }
 
 function addScene(game: Game, step: (dt: number) => void, canvas: HTMLCanvasElement, art: LoadedArt, width: () => number): void {

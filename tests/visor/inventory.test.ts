@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { GameDefinition } from '../../src/engine/core/types';
 import { imageFiles, SHAPES_PACK, type ArtPack } from '../../src/engine/render/art';
-import { imageUses, labelOf, missingArt } from '../../src/visor/inventory';
+import { imageUses, labelOf, missingArt, soundList } from '../../src/visor/inventory';
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(`../fixtures/${path}`, import.meta.url), 'utf8'));
 const sample: GameDefinition = read('game.json');
@@ -61,4 +61,16 @@ it('labelOf lo dice con los nombres del juego', () => {
   expect(labelOf('goal', sample)).toBe('Meta');
   expect(labelOf('towers.mago.levels.1', sample)).toBe('Mago, mejora 1');
   expect(labelOf('terrain.ground', sample)).toBe('terrain.ground');
+});
+
+it('soundList da todos los sonidos del juego, cada uno una vez', () => {
+  const def = {
+    towers: { arco: { attack: { projectile: 'flecha' } }, torre: { attack: { projectile: 'flecha' } }, bomba: { attack: { projectile: 'bala', splash: 1 } }, rayo: { attack: {} } },
+    spells: { helada: { attack: { projectile: 'hielo' } } },
+  } as unknown as GameDefinition;
+  const list = soundList(def).map(({ label }) => label);
+  expect(list.slice(0, 5)).toEqual(['Disparo de «flecha»', 'Disparo de «bala»', 'Disparo sin proyectil', 'Explosión de «bala»', 'Hechizo «hielo»']);
+  expect(list).toContain('Entra un jefe');
+  expect(new Set(list).size).toBe(list.length);
+  expect(list).toHaveLength(15);
 });

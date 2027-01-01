@@ -221,6 +221,25 @@
   pointer-events: none;
 }
 
+.play .play-sound {
+  min-width: 44px;
+}
+
+/* De pie está sobre el mapa, encima de «Pausa». */
+.play .play-map > .play-sound {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: 62px;
+  left: 0;
+  width: 56px;
+  margin: 0 auto;
+}
+
+.play-paused .play-map > .play-sound {
+  display: block;
+}
+
 .play-confirm {
   position: absolute;
   top: 0;

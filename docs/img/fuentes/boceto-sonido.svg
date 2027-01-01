@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" font-family="Segoe UI, sans-serif">
+  <rect width="960" height="420" fill="#1a1e26"/>
+  <g fill="#232a36" stroke="#4a566b" stroke-width="2">
+    <rect x="30" y="60" width="600" height="320" rx="10"/><rect x="700" y="60" width="200" height="320" rx="10"/>
+  </g>
+  <g fill="#f4f6fa" font-size="18">
+    <text x="30" y="40">Ordenador y móvil tumbado: siempre en la barra</text><text x="700" y="40">Móvil de pie: en pausa</text>
+    <text x="50" y="98">♥ 20   ● 340   3/9</text><text x="716" y="98">♥ 20 ● 340  ❚❚</text>
+  </g>
+  <rect x="44" y="120" width="572" height="246" fill="#6f9a45"/><rect x="714" y="120" width="172" height="200" fill="#6f9a45"/>
+  <g fill="#2f3949" stroke="#ffd84a" stroke-width="3"><rect x="386" y="72" width="50" height="36" rx="8"/><rect x="775" y="226" width="50" height="40" rx="8"/></g>
+  <g fill="#2f3949" stroke="#4a566b" stroke-width="2"><rect x="444" y="72" width="46" height="36" rx="8"/><rect x="498" y="72" width="46" height="36" rx="8"/><rect x="552" y="72" width="64" height="36" rx="8"/></g>
+  <g fill="#f4f6fa" font-size="16" text-anchor="middle"><text x="411" y="96">🔊</text><text x="467" y="96">❚❚</text><text x="521" y="96">×1</text><text x="584" y="96">Menú</text><text x="800" y="252">🔊</text><text x="800" y="296">Pausa</text></g>
+</svg>

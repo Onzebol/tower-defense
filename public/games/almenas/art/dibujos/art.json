@@ -119,6 +119,21 @@
     "arbusto": { "image": "arbusto.png", "size": 0.7, "anchor": [0.5, 0.65] }
   },
   "goal": { "image": "castillo.png", "size": 2.4, "anchor": [0.5, 0.74] },
+  "sounds": {
+    "shots": {
+      "flecha": [{ "wave": "noise", "from": 2600, "to": 1100, "time": 0.11, "volume": 1 }, { "wave": "triangle", "from": 480, "to": 300, "time": 0.08, "volume": 0.3 }],
+      "virote": [{ "wave": "noise", "from": 1500, "to": 500, "time": 0.16, "volume": 0.9 }, { "wave": "triangle", "from": 240, "to": 110, "time": 0.14, "volume": 0.45 }],
+      "hechizo": [{ "from": 520, "to": 1250, "time": 0.22, "volume": 0.25 }, { "wave": "triangle", "from": 780, "to": 1870, "time": 0.2, "volume": 0.12, "delay": 0.03 }],
+      "esquirla": [{ "from": 1900, "to": 1500, "time": 0.16, "volume": 0.2 }, { "wave": "noise", "from": 5000, "to": 3500, "time": 0.12, "volume": 0.4 }],
+      "bala": [{ "wave": "noise", "from": 420, "to": 120, "time": 0.2, "volume": 0.9 }, { "from": 150, "to": 50, "time": 0.22, "volume": 0.7 }]
+    },
+    "blasts": {
+      "bala": [{ "wave": "noise", "from": 900, "to": 90, "time": 0.45, "volume": 0.9 }, { "from": 110, "to": 38, "time": 0.4, "volume": 0.7 }],
+      "esquirla": [{ "wave": "noise", "from": 4500, "to": 2200, "time": 0.2, "volume": 0.6 }, { "from": 1400, "to": 900, "time": 0.18, "volume": 0.18 }],
+      "lluvia": [{ "wave": "noise", "from": 3200, "to": 900, "time": 0.3, "volume": 0.9 }, { "wave": "noise", "from": 700, "to": 250, "time": 0.12, "volume": 0.6, "delay": 0.2 }],
+      "helada": [{ "wave": "noise", "from": 6000, "to": 1500, "time": 0.8, "volume": 0.6 }, { "from": 1760, "to": 880, "time": 0.7, "volume": 0.2 }, { "from": 2637, "to": 1319, "time": 0.6, "volume": 0.14, "delay": 0.06 }]
+    }
+  },
   "ui": {
     "icons": {
       "lives": { "image": "corazon.png" },

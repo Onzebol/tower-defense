@@ -8,6 +8,7 @@ import type { LoadedGames } from './loadGames';
 import { mechanicsChoice, mechanicsJson, showsMechanics, toggle, type MechanicsChange } from './mechanicsChoice';
 import { campaignSteps, pendingLevel, starTotal, type CampaignStep } from './progress';
 import { applySkin } from './skin';
+import { soundButton, type SoundSwitch } from './soundButton';
 import { starCount, starRow } from './stars';
 import { withTexts } from './texts';
 import './menu.css';
@@ -18,6 +19,7 @@ export interface MenuOptions {
   sayFor(pack?: ArtPack): Say;
   /** Aviso que explica por qué se ha acabado aquí. */
   notice?: string;
+  sound: SoundSwitch;
   /** Algo que enseñar encima de los juegos. */
   panel?: HTMLElement;
   /** El aspecto elegido en un juego. */
@@ -44,9 +46,11 @@ export interface MenuOptions {
 }
 
 /** El menú para elegir juego y nivel, y los juegos que no se han podido cargar. */
-export function createMenu({ games, art, failures }: LoadedGames, { title, sayFor, notice, panel, artOf, packOf, onArt, mechanicsOf, onMechanics, beatenOf, starsOf, difficultyOf, onDifficulty, perksLeftOf, onPerks, free, onPlay }: MenuOptions): HTMLElement {
+export function createMenu({ games, art, failures }: LoadedGames, { title, sayFor, notice, sound, panel, artOf, packOf, onArt, mechanicsOf, onMechanics, beatenOf, starsOf, difficultyOf, onDifficulty, perksLeftOf, onPerks, free, onPlay }: MenuOptions): HTMLElement {
   const menu = element('div', 'menu');
-  menu.append(element('h1', '', title));
+  const head = element('div', 'menu-head');
+  head.append(element('h1', '', title), soundButton('menu-button', sound, sayFor()));
+  menu.append(head);
   if (notice) {
     const text = element('p', 'menu-notice', notice);
     text.role = 'alert';

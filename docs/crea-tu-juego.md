@@ -59,7 +59,18 @@ Lo que no tiene dibujo se pinta con una forma y su inicial, así que se puede ju
 - **Voladores:** pon `"flying": true` en el enemigo, y `"targets": ["ground"]` en las torres que no alcancen el aire (o `["air"]` en las que solo sirvan para eso). Sin `targets`, una torre ataca a todos. Se enciende con `"flying": true` en `mechanics`.
 - **Efectos:** `effects` en el `attack` de una torre frena, para o daña poco a poco: `[{ "type": "frío", "duration": 2, "speedFactor": 0.5 }]` deja al enemigo a la mitad de velocidad durante 2 s, y con `dps` pierde esa vida por segundo. `immune: ["frío"]` en un enemigo lo evita. Se encienden con `statusEffects` en `mechanics`.
 - **Mejoras:** `upgrades` en una torre lista lo que cuesta y lo que cambia cada una. Con dibujos propios van en `levels` de su arte, el primero sin mejoras. Se apagan, como la venta, en `mechanics`.
-- `npm run visor` abre una página con todas las torres, enemigos e imágenes, y dice qué falta por dibujar.
+- **Sonidos:** se hacen por código, y `sounds` en el `art.json` cambia los que quieras. Cada uno es una lista de capas que suenan juntas; vacía, es silencio:
+
+  ```json
+  "sounds": {
+    "shots": { "flecha": [{ "wave": "noise", "from": 2600, "to": 1100, "time": 0.11, "volume": 1 }], "*": [] },
+    "blasts": { "bala": [{ "wave": "noise", "from": 900, "to": 90, "time": 0.45 }, { "from": 110, "to": 38, "time": 0.4 }] },
+    "won": [{ "wave": "triangle", "from": 523, "time": 0.3 }, { "wave": "triangle", "from": 784, "time": 0.6, "delay": 0.2 }]
+  }
+  ```
+
+  `from` y `to` son el tono al empezar y al acabar, en hercios; `time` y `delay`, segundos; `volume` va de 0 a 1, y `wave` es `sine`, `triangle`, `square`, `sawtooth` o `noise` (ruido). `shots` y `blasts` van por `attack.projectile`, también los hechizos. Los demás son `kill`, `leak`, `wave`, `boss`, `clear`, `build`, `upgrade`, `sell`, `won` y `lost`.
+- `npm run visor` abre una página con todas las torres, enemigos, imágenes y sonidos, y dice qué falta por dibujar.
 - `npm test` comprueba los datos y dice qué está mal y dónde: un enemigo que no existe, una imagen que falta, un color con el que no se lee el texto.
 - Los textos con los que se generó el arte de «Almenas» están en [docs/arte](arte/), por si sirven de base.
 

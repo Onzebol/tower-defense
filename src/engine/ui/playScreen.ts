@@ -15,6 +15,7 @@ import { button, element, setText } from './dom';
 import { bossAhead, bossBars, buildBar, buildInfo, endScreen, refusalText, spellButtons, spellInfo, towerPanel, waveButton, wavePanel, type WaveButton } from './hud';
 import { IDLE, interact, type Interaction, type UserInput } from './interaction';
 import { layoutFor, SIDES, type Layout } from './layout';
+import { soundButton, type SoundSwitch } from './soundButton';
 import { starHint, starRow } from './stars';
 import { statSpans, TowerCard } from './towerCard';
 import { WaveCard } from './waveCard';
@@ -24,6 +25,7 @@ export interface PlayScreenOptions {
   art: LoadedArt;
   /** Los textos de la interfaz. */
   say: Say;
+  sound: SoundSwitch;
   /** Aviso que se enseña al empezar. */
   notice?: string | undefined;
   /** El nombre de la dificultad, si el juego tiene varias. */
@@ -78,6 +80,7 @@ export class PlayScreen {
   private readonly wave = element('strong');
   private readonly pauseButton: HTMLButtonElement;
   private readonly speedButton: HTMLButtonElement;
+  private readonly soundButton: HTMLButtonElement;
   private readonly waveTitle = element('span', 'play-wave-name');
   private readonly waveCountdown = element('span', 'play-wave-countdown');
   private readonly waveLead = element('span', 'play-wave-lead');
@@ -120,6 +123,7 @@ export class PlayScreen {
   ) {
     this.pauseButton = button('play-button', () => this.togglePause());
     this.speedButton = button('play-button', () => this.nextSpeed());
+    this.soundButton = soundButton('play-button play-sound', options.sound, options.say);
     this.waveInfo = button('play-wave', () => this.send({ type: 'wave' }));
     this.launchButton = button('play-button play-launch', () => this.game.startNextWave());
     this.launchButton.append(this.launchLabel, this.launchMoney);
@@ -267,7 +271,7 @@ export class PlayScreen {
       scores.append(score);
     }
     const bar = element('header', 'play-top');
-    bar.append(scores, this.spells, this.pauseButton, this.speedButton, button('play-button', () => this.options.onMenu(), say('menu')));
+    bar.append(scores, this.spells, this.soundButton, this.pauseButton, this.speedButton, button('play-button', () => this.options.onMenu(), say('menu')));
     return bar;
   }
 
@@ -463,8 +467,11 @@ export class PlayScreen {
     if (layout === this.layout) return;
     if (this.layout) this.root.classList.remove(`play-${this.layout}`);
     this.root.classList.add(`play-${layout}`);
-    // De pie no caben arriba: van junto a la oleada.
-    (layout === 'portrait' ? this.waveInfo : this.pauseButton)[layout === 'portrait' ? 'after' : 'before'](this.spells);
+    // De pie no cabe arriba: sale sobre el mapa, en pausa.
+    if (layout === 'portrait') this.map.append(this.soundButton);
+    else this.pauseButton.before(this.soundButton);
+    // Tampoco caben: van junto a la oleada.
+    (layout === 'portrait' ? this.waveInfo : this.soundButton)[layout === 'portrait' ? 'after' : 'before'](this.spells);
     this.layout = layout;
   }
 

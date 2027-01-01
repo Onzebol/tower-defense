@@ -1,3 +1,4 @@
+import { EVENTS, type Cue } from '../engine/audio/sounds';
 import type { GameDefinition } from '../engine/core/types';
 import { isObject } from '../engine/core/validate';
 import type { ArtPack } from '../engine/render/art';
@@ -49,6 +50,32 @@ export function missingArt(def: GameDefinition, pack: ArtPack): string[] {
   for (const prop of new Set(props)) need(pack.props?.[prop], `props.${prop}`);
   need(pack.goal, 'goal');
   return missing;
+}
+
+const EVENT_LABELS: Record<(typeof EVENTS)[number], string> = {
+  kill: 'Muere un enemigo',
+  leak: 'Un enemigo llega a la meta',
+  wave: 'Empieza una oleada',
+  boss: 'Entra un jefe',
+  clear: 'Oleada superada',
+  build: 'Construir',
+  upgrade: 'Mejorar',
+  sell: 'Vender',
+  won: 'Victoria',
+  lost: 'Derrota',
+};
+
+/** Todo lo que puede sonar en un juego. */
+export function soundList({ towers, spells = {} }: GameDefinition): { label: string; cue: Cue }[] {
+  const attacks = Object.values(towers).map(({ attack }) => attack);
+  const some = (kind: 'shot' | 'blast', keys: (string | undefined)[], name: string) =>
+    [...new Set(keys)].map((projectile) => ({ label: projectile === undefined ? `${name} sin proyectil` : `${name}${name === 'Hechizo' ? '' : ' de'} «${projectile}»`, cue: { kind, projectile } as Cue }));
+  return [
+    ...some('shot', attacks.map(({ projectile }) => projectile), 'Disparo'),
+    ...some('blast', attacks.filter(({ splash }) => splash).map(({ projectile }) => projectile), 'Explosión'),
+    ...some('blast', Object.values(spells).map(({ attack }) => attack.projectile), 'Hechizo'),
+    ...EVENTS.map((kind) => ({ label: EVENT_LABELS[kind], cue: { kind } })),
+  ];
 }
 
 const PARTS: Record<string, string> = { turret: 'pieza que apunta', over: 'pieza de encima', up: 'de espaldas', down: 'de frente' };

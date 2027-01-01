@@ -1,6 +1,7 @@
 import type { GameDefinition } from '../core/types';
 import { checkStrings, type Strings } from '../strings';
 import { isHex } from './colors';
+import { checkSounds, type ArtSounds } from '../audio/sounds';
 import { Checker, isObject, type JsonObject, type Problem } from '../core/validate';
 
 /**
@@ -34,6 +35,8 @@ export interface ArtPack {
   /** Por donde entran, al principio de cada camino. */
   spawn?: SpriteDef;
   ui?: UiArt;
+  /** Cómo suena la partida. Lo que falte suena como en el motor. */
+  sounds?: ArtSounds;
   /** Sustituyen a los del juego: las mismas reglas con otra ambientación. */
   texts?: ArtTexts;
 }
@@ -327,6 +330,7 @@ export function validateArt(input: unknown, game: GameDefinition): Problem[] {
     if (input[key] !== undefined) checkSprite(input[key], key, check);
   }
   checkUi(input.ui, check);
+  checkSounds(input.sounds, known.projectiles, check);
   checkArtTexts(input.texts, known, check);
   return check.problems;
 }

@@ -1,4 +1,6 @@
 import appJson from '../app.json';
+import { listenCues } from './engine/audio/cues';
+import { Muted, SoundPlayer } from './engine/audio/player';
 import { findDifficulty, withDifficulty } from './engine/core/difficulty';
 import { Game, STEP } from './engine/core/game';
 import { CATALOG, mechanicsCheck, type MechanicSettings } from './engine/core/mechanics';
@@ -38,6 +40,7 @@ const appPanel = createAppPanel(sayFor());
 const loaded = await loadGames(fetchJson);
 const progress = new Progress(() => localStorage);
 const chosenDifficulty = new ChosenDifficulty(() => localStorage);
+const sound = new SoundPlayer(new Muted(() => localStorage));
 const ownedPerks = new OwnedPerks(() => localStorage);
 let closeScreen = (): void => {};
 /** Cada visita a una dirección; si llega otra mientras se cargaba el arte, la primera se abandona. */
@@ -98,6 +101,7 @@ async function route(): Promise<void> {
   const menu = createMenu(loaded, {
     title: config.name,
     sayFor,
+    sound,
     ...(notice !== undefined && { notice }),
     panel: appPanel,
     artOf: currentArt,
@@ -226,12 +230,14 @@ function play(def: GameDefinition, levelId: string, art: LoadedArt, say: Say, { 
   const screen = new PlayScreen(app!, game, {
     art,
     say,
+    sound,
     notice,
     difficulty: findDifficulty(def, difficulty)?.name,
     onRetry: () => void route(),
     onWin: measuring ? undefined : () => win(def, game, say, overrides !== undefined, difficulty),
     onMenu: goToMenu,
   });
+  const stopSounds = measuring ? () => {} : listenCues(game, (cue) => sound.play(art.pack, cue));
   const measure = measuring ? startMeasure(game) : null;
   const loop = new StepLoop();
   let last: number | null = null;
@@ -255,6 +261,7 @@ function play(def: GameDefinition, levelId: string, art: LoadedArt, say: Say, { 
   closeScreen = () => {
     cancelAnimationFrame(frame);
     document.removeEventListener('visibilitychange', pauseIfHidden);
+    stopSounds();
     measure?.remove();
     screen.destroy();
   };
