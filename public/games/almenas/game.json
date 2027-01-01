@@ -83,5 +83,5 @@
     "ariete": { "name": "Ariete", "health": 800, "speed": 0.55, "reward": 30, "damage": 5, "immune": ["frío"], "resist": { "flechas": 0.5, "magia": 0.4, "explosión": -0.5 } },
     "senor": { "name": "Señor de la guerra", "health": 3500, "speed": 0.5, "reward": 100, "damage": 20 }
   },
-  "levels": ["la-aldea", "la-colina", "el-bosque", "tierra-de-nadie", "camino-real"]
+  "levels": ["la-aldea", "la-colina", "el-bosque", "dos-frentes", "tierra-de-nadie", "camino-real"]
 }
