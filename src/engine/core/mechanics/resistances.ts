@@ -22,7 +22,7 @@ export const resistances: Mechanic = {
   name: 'Resistencias',
   description: 'Cada ataque tiene un tipo de daño, y cada enemigo resiste unos y es débil a otros.',
   defaults: {},
-  data: ['towers.*.attack.damageType', 'towers.*.upgrades.*.attack.damageType', 'enemies.*.resist'],
+  data: ['towers.*.attack.damageType', 'towers.*.upgrades.*.attack.damageType', 'spells.*.attack.damageType', 'enemies.*.resist'],
 
   install(game) {
     const { say } = game;
@@ -45,6 +45,10 @@ export const resistances: Mechanic = {
 
   validate(game, check) {
     const used = isObject(game.towers) ? attackTypes(game.towers, check) : new Set<unknown>();
+    for (const [id, spell] of Object.entries(isObject(game.spells) ? game.spells : {})) {
+      if (!isObject(spell) || !isObject(spell.attack) || spell.attack.damageType === undefined) continue;
+      used.add(check.text(spell.attack, 'damageType', `spells.${id}.attack`));
+    }
     if (!isObject(game.enemies)) return;
     for (const [id, enemy] of Object.entries(game.enemies)) {
       if (!isObject(enemy) || enemy.resist === undefined) continue;
@@ -52,7 +56,7 @@ export const resistances: Mechanic = {
       if (!check.object(enemy.resist, where)) continue;
       for (const [type, value] of Object.entries(enemy.resist)) {
         if (typeof value !== 'number' || !(value <= 1)) check.expected(`${where}.${type}`, value, 'un número menor o igual que 1');
-        else if (!used.has(type)) check.note(`${where}.${type}`, 'no se usa: ninguna torre hace ese tipo de daño.');
+        else if (!used.has(type)) check.note(`${where}.${type}`, 'no se usa: nada hace ese tipo de daño.');
       }
     }
   },

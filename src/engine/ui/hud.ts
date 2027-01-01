@@ -121,6 +121,33 @@ export function buildBar(game: Game): BuildButton[] {
   }));
 }
 
+export interface SpellButton {
+  id: string;
+  name: string;
+  /** La clave de su dibujo en el estilo. */
+  projectile: string | undefined;
+  ready: boolean;
+  /** Segundos que le faltan, hacia arriba. */
+  seconds: number;
+  /** Parte de la recarga que le falta, de 0 a 1. */
+  left: number;
+  /** El botón entero, para los lectores de pantalla. Sin los segundos: lo leerían sin parar. */
+  spoken: string;
+}
+
+export function spellButtons({ spells }: Game, say: Say): SpellButton[] {
+  return (spells?.list ?? []).map(({ id, def: { name, cooldown, attack }, cooldownLeft }) => {
+    const refusal = spells!.refusal(id);
+    const spoken = cooldownLeft > 0 ? say('spellRecharging', { name }) : refusal ? say('spellNoWave', { name }) : name;
+    return { id, name, projectile: attack.projectile, ready: refusal === null, seconds: Math.max(0, Math.ceil(cooldownLeft - 1e-9)), left: cooldownLeft / cooldown, spoken };
+  });
+}
+
+/** Lo que se enseña de un hechizo mientras se apunta. */
+export function spellInfo(game: Game, id: string): { title: string; lines: readonly StatLine[] } {
+  return { title: game.def.spells?.[id]?.name ?? id, lines: game.spells?.describe(id) ?? [] };
+}
+
 /** Lo que se enseña de una torre antes de comprarla. */
 export function buildInfo(game: Game, towerId: string): { title: string; lines: readonly StatLine[] } {
   const def = game.def.towers[towerId]!;

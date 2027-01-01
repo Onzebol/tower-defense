@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game, type Hit } from '../../src/engine/core/game';
 import type { AttackDef, GameDefinition } from '../../src/engine/core/types';
-import { addEffect, DURATION, effectsFor, progressOf, type Effect } from '../../src/engine/render/effects';
+import { addEffect, DURATION, effectsFor, fallingOver, progressOf, type Effect } from '../../src/engine/render/effects';
 
 const definition: GameDefinition = {
   id: 'prueba',
@@ -35,6 +35,22 @@ describe('effectsFor', () => {
   it('un ataque de impacto directo pinta además su rayo', () => {
     expect(impact({ delivery: 'instant' }).map(({ kind }) => kind)).toEqual(['beam', 'hit']);
     expect(impact({ delivery: 'instant', splash: 1 }).map(({ kind }) => kind)).toEqual(['beam', 'blast']);
+  });
+
+  it('un golpe a una zona ocupa su radio, aunque no alcance a nadie ni haya daño en área', () => {
+    const strike: Hit = { tower: null, attack: { damage: 1, projectile: 'lluvia' }, x: 3, y: 1, target: null, radius: 2 };
+    expect(effectsFor({ type: 'impact', hit: strike, area: false })).toEqual([{ kind: 'strike', x: 3, y: 1, radius: 2, projectile: 'lluvia' }]);
+  });
+
+  it('lo que cae lo hace dentro de la zona, llega al suelo y se desvanece', () => {
+    const at = (progress: number) => fallingOver(9, progress, 1);
+    for (const progress of [0, 0.3, 0.6, 1]) {
+      expect(at(progress)).toHaveLength(9);
+      for (const { x, y } of at(progress)) expect(Math.hypot(x, y)).toBeLessThanOrEqual(1);
+    }
+    expect(at(0).every(({ height, alpha }) => height === 1 && alpha === 1)).toBe(true);
+    expect(at(0.6).every(({ height }) => height === 0)).toBe(true);
+    expect(at(1).every(({ alpha }) => alpha === 0)).toBe(true);
   });
 
   it('una baja enseña lo cobrado, y sin recompensa nada', () => {

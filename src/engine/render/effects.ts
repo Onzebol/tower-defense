@@ -15,6 +15,8 @@ export type Moment =
 export type Effect = Point &
   (
     | { kind: 'blast'; radius: number; projectile: string | undefined }
+    /** Un golpe a una zona, que no sale de ninguna torre. */
+    | { kind: 'strike'; radius: number; projectile: string | undefined }
     /** Un impacto sin área. */
     | { kind: 'hit'; projectile: string | undefined }
     /** De la torre a donde ha dado, si el ataque no tiene proyectil. */
@@ -26,7 +28,7 @@ export type Effect = Point &
   );
 
 /** Segundos de partida que se ve cada uno. */
-export const DURATION: Record<Effect['kind'], number> = { blast: BLAST_TIME, hit: 0.18, beam: 0.14, kill: 0.9, leak: 1.3 };
+export const DURATION: Record<Effect['kind'], number> = { blast: BLAST_TIME, strike: 0.6, hit: 0.18, beam: 0.14, kill: 0.9, leak: 1.3 };
 
 /** Segundos desde que acaba la partida hasta que se dice cómo: da tiempo a que terminen los efectos y a ver el mapa. */
 export const END_DELAY = 1.4;
@@ -37,8 +39,9 @@ export function effectsFor(moment: Moment): Effect[] {
     const amount = moment.type === 'kill' ? moment.reward : (enemy.def.damage ?? 1);
     return amount > 0 ? [{ kind, x: enemy.x, y: enemy.y, amount }] : [];
   }
-  const { x, y, tower, target, attack } = moment.hit;
+  const { x, y, tower, target, attack, radius } = moment.hit;
   const { projectile, splash, delivery } = attack;
+  if (radius !== undefined) return [{ kind: 'strike', x, y, radius, projectile }];
   const effects: Effect[] = [];
   if (delivery === 'instant' && tower) effects.push({ kind: 'beam', x, y, tower });
   if (moment.area && splash) effects.push({ kind: 'blast', x, y, radius: splash, projectile });
@@ -66,6 +69,29 @@ export function addEffect<T extends Effect & { start: number }>(effects: T[], ef
   // Las del mismo golpe la centran; después ya no se mueve.
   const middle = near.start === start ? { x: (near.x + x) / 2, y: (near.y + y) / 2 } : {};
   effects[i] = { ...near, ...middle, amount: near.amount + effect.amount };
+}
+
+/** Lo que tarda en caer algo sobre una zona, en partes de lo que dura el efecto. */
+const FALL_TIME = 0.35;
+
+/** Un proyectil de los que caen sobre una zona. */
+export interface Falling extends Point {
+  /** Lo que le falta para el suelo: de 1, recién salido, a 0. */
+  height: number;
+  /** De 1 a 0: se desvanece clavado en el suelo. */
+  alpha: number;
+}
+
+/** `count` proyectiles repartidos por un círculo de radio 1. `turn` los gira: dos tandas seguidas no caen igual. */
+export function fallingOver(count: number, progress: number, turn: number): Falling[] {
+  return Array.from({ length: count }, (_, i) => {
+    // El giro de un girasol: llena el círculo por igual sin azar.
+    const angle = i * 2.39996 + turn;
+    const distance = Math.sqrt((i + 0.5) / count) * 0.92;
+    const late = ((i * 7) % count) / count / 5;
+    const fallen = Math.min(1, Math.max(0, (progress - late) / FALL_TIME));
+    return { x: Math.cos(angle) * distance, y: Math.sin(angle) * distance, height: 1 - fallen, alpha: Math.min(1, (1 - progress) * 2.5) };
+  });
 }
 
 /** Por dónde va un efecto que empezó en `start`, de 0 a 1, o `null` si ya ha acabado. */

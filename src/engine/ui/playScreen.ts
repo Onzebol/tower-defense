@@ -1,17 +1,18 @@
 import { formatNumber } from '../core/format';
 import type { Game, StatLine, Tower } from '../core/game';
 import type { StarResult } from '../core/stars';
+import type { Point } from '../core/map';
 import type { Cell } from '../core/types';
 import type { IconDef, LoadedArt } from '../render/art';
 import { END_DELAY } from '../render/effects';
 import { Renderer, type RenderOptions } from '../render/renderer';
 import { colorFor, initial } from '../render/shapes';
-import { cellAt, toScreen } from '../render/view';
+import { cellAt, fromScreen, toScreen } from '../render/view';
 import type { Say } from '../strings';
 import { ScreenAwake } from './awake';
 import { BossBars } from './bossBars';
 import { button, element, setText } from './dom';
-import { bossAhead, bossBars, buildBar, buildInfo, endScreen, refusalText, towerPanel, waveButton, wavePanel, type WaveButton } from './hud';
+import { bossAhead, bossBars, buildBar, buildInfo, endScreen, refusalText, spellButtons, spellInfo, towerPanel, waveButton, wavePanel, type WaveButton } from './hud';
 import { IDLE, interact, type Interaction, type UserInput } from './interaction';
 import { layoutFor, SIDES, type Layout } from './layout';
 import { starHint, starRow } from './stars';
@@ -44,12 +45,16 @@ export interface WinOffer {
 
 /** Atajos para los botones de la ficha, en orden. */
 const ACTION_KEYS = ['q', 'w', 'e', 'r'];
+/** Y para los hechizos. */
+const SPELL_KEYS = ['z', 'x', 'c', 'v'];
 const SPEEDS = [1, 2, 3] as const;
 const MESSAGE_MS = 2500;
 /** Vibración al perder una vida, en milisegundos. */
 const LEAK_BUZZ_MS = 80;
 /** Lado de la miniatura de una torre, en píxeles CSS. */
 const ICON_SIZE = 44;
+/** La del botón de un hechizo. */
+const SPELL_ICON_SIZE = 28;
 /** Y del dibujo de un marcador. */
 const SCORE_ICON_SIZE = 26;
 /** Y de la moneda junto al precio de una torre. */
@@ -84,6 +89,8 @@ export class PlayScreen {
   private readonly launchBonus = element('span');
   private readonly launchMoney = element('span', 'play-money play-launch-bonus');
   private readonly towerButtons = new Map<string, HTMLButtonElement>();
+  private readonly spells = element('div', 'play-spells');
+  private readonly spellParts = new Map<string, { button: HTMLButtonElement; seconds: HTMLElement }>();
   private readonly confirmBox = element('div', 'play-confirm');
   private readonly confirmButton: HTMLButtonElement;
   private readonly card: TowerCard;
@@ -144,6 +151,7 @@ export class PlayScreen {
     top.append(this.bosses.root, this.message);
     this.map.append(this.canvas, top, this.card.root, this.waveCard.root, this.confirmBox);
     this.root.style.setProperty('--paused', JSON.stringify(options.say('paused')));
+    this.addSpells();
     this.root.append(this.topBar(), this.map, this.bottomBar());
     container.append(this.root);
 
@@ -177,6 +185,7 @@ export class PlayScreen {
     if (this.interaction.mode === 'selected' && (game.finished || !this.selected())) this.interaction = IDLE;
     const coming = !game.finished && game.nextWave !== undefined;
     if (this.interaction.mode === 'wave' && !coming) this.interaction = IDLE;
+    if (this.interaction.mode === 'aiming' && game.spells?.refusal(this.interaction.spellId) !== null) this.interaction = IDLE;
     const { say } = this.options;
     setText(this.lives, String(game.lives));
     setText(this.money, formatNumber(game.money));
@@ -194,7 +203,8 @@ export class PlayScreen {
     this.launchMoney.hidden = wave.bonus === '';
     if (this.launchButton.ariaLabel !== wave.spoken) this.launchButton.ariaLabel = wave.spoken;
     // Mientras se elige sitio, el hueco de la oleada dice cómo es la torre: así no se tapa el mapa.
-    const info = chosen === null ? null : buildInfo(game, chosen);
+    const aimed = this.interaction.mode === 'aiming' ? this.interaction.spellId : null;
+    const info = chosen !== null ? buildInfo(game, chosen) : aimed !== null ? spellInfo(game, aimed) : null;
     setText(this.waveTitle, info ? info.title : wave.title);
     setText(this.waveCountdown, info ? '' : wave.countdown);
     this.showWave(wave, info?.lines);
@@ -210,6 +220,15 @@ export class PlayScreen {
       towerButton.disabled = game.finished;
       towerButton.ariaDisabled = String(!affordable);
       towerButton.ariaPressed = String(id === chosen);
+    }
+
+    for (const { id, ready, seconds, left, spoken } of spellButtons(game, say)) {
+      const { button: spellButton, seconds: label } = this.spellParts.get(id)!;
+      spellButton.ariaDisabled = String(!ready);
+      spellButton.ariaPressed = String(id === aimed);
+      if (spellButton.ariaLabel !== spoken) spellButton.ariaLabel = spoken;
+      setText(label, seconds > 0 ? String(seconds) : '');
+      spellButton.style.setProperty('--left', left.toFixed(3));
     }
 
     // También en la cuenta atrás: la oleada va a salir sola.
@@ -248,8 +267,29 @@ export class PlayScreen {
       scores.append(score);
     }
     const bar = element('header', 'play-top');
-    bar.append(scores, this.pauseButton, this.speedButton, button('play-button', () => this.options.onMenu(), say('menu')));
+    bar.append(scores, this.spells, this.pauseButton, this.speedButton, button('play-button', () => this.options.onMenu(), say('menu')));
     return bar;
+  }
+
+  /** Un botón por hechizo. `arrange` decide en qué barra van. */
+  private addSpells(): void {
+    const { game } = this;
+    const all = spellButtons(game, this.options.say);
+    for (const { id, name, projectile } of all) {
+      const spellButton = button('play-spell', () => {
+        const refusal = game.spells?.refusal(id);
+        if (refusal) this.say(this.options.say(refusal === 'recharging' ? 'spellWait' : 'spellWaitWave'));
+        else this.send({ type: 'aim', spellId: id });
+      });
+      spellButton.title = name;
+      const icon = this.renderer.projectileIcon(projectile, Math.round(SPELL_ICON_SIZE * window.devicePixelRatio));
+      if (icon) icon.ariaHidden = 'true';
+      const seconds = element('strong');
+      spellButton.append(icon ?? initial(name), seconds);
+      this.spells.append(spellButton);
+      this.spellParts.set(id, { button: spellButton, seconds });
+    }
+    this.root.classList.toggle('play-casts', all.length > 0);
   }
 
   private coin(): HTMLCanvasElement | null {
@@ -346,7 +386,14 @@ export class PlayScreen {
     const { canvas } = this;
     const { signal } = this.listeners;
     canvas.addEventListener('pointermove', (event) => {
-      if (event.pointerType === 'mouse') this.send({ type: 'point', cell: this.cellOf(event) });
+      if (event.pointerType === 'mouse' || this.interaction.mode === 'aiming') this.send({ type: 'point', cell: this.cellOf(event), at: this.pointOf(event) });
+    }, { signal });
+    // Con el dedo, el área se ve desde que se apoya, y se lanza al levantarlo.
+    canvas.addEventListener('pointerdown', (event) => {
+      if (this.interaction.mode === 'aiming' && event.isPrimary) this.send({ type: 'point', cell: this.cellOf(event), at: this.pointOf(event) });
+    }, { signal });
+    canvas.addEventListener('pointercancel', () => {
+      if (this.interaction.mode === 'aiming') this.send({ type: 'point', cell: null, at: null });
     }, { signal });
     canvas.addEventListener('pointerleave', (event) => {
       if (event.pointerType === 'mouse') this.send({ type: 'point', cell: null });
@@ -356,7 +403,7 @@ export class PlayScreen {
       if (!event.isPrimary || event.button !== 0) return;
       // El lápiz va como el dedo: tampoco se ve lo que hay debajo.
       const pointer = event.pointerType === 'mouse' ? 'mouse' : 'touch';
-      this.send({ type: 'press', cell: this.cellOf(event), pointer, tower: this.towerUnder(event)?.id });
+      this.send({ type: 'press', cell: this.cellOf(event), at: this.pointOf(event), pointer, tower: this.towerUnder(event)?.id });
     }, { signal });
     canvas.addEventListener('contextmenu', (event) => {
       event.preventDefault();
@@ -368,6 +415,7 @@ export class PlayScreen {
       if (event.key === 'Escape') this.send({ type: 'cancel' });
       if (event.key.toLowerCase() === 'p') this.togglePause();
       [...this.towerButtons.values()][Number(event.key) - 1]?.click();
+      [...this.spellParts.values()][SPELL_KEYS.indexOf(event.key.toLowerCase())]?.button.click();
       this.card.press(ACTION_KEYS.indexOf(event.key.toLowerCase()));
     }, { signal });
   }
@@ -378,11 +426,13 @@ export class PlayScreen {
     const outcome = interact(this.interaction, input, (id, col, row) => game.canBuild(id, col, row));
     this.interaction = outcome.state;
     if (outcome.build) game.build(outcome.build.towerId, ...outcome.build.cell);
+    if (outcome.cast) game.spells?.cast(outcome.cast.spellId, outcome.cast.x, outcome.cast.y);
     if (outcome.refused !== undefined) this.say(refusalText(outcome.refused, this.options.say));
     else if (input.type === 'choose' && outcome.state.mode === 'placing') {
       const payable = game.def.towers[outcome.state.towerId]!.cost <= game.money;
       this.say(this.options.say(payable ? 'chooseCell' : 'refusedMoney'));
     }
+    else if (input.type === 'aim' && outcome.state.mode === 'aiming') this.say(this.options.say('spellAim'));
     else if (input.type !== 'point') this.say('');
   }
 
@@ -413,6 +463,8 @@ export class PlayScreen {
     if (layout === this.layout) return;
     if (this.layout) this.root.classList.remove(`play-${this.layout}`);
     this.root.classList.add(`play-${layout}`);
+    // De pie no caben arriba: van junto a la oleada.
+    (layout === 'portrait' ? this.waveInfo : this.pauseButton)[layout === 'portrait' ? 'after' : 'before'](this.spells);
     this.layout = layout;
   }
 
@@ -442,6 +494,10 @@ export class PlayScreen {
       const tower = this.selected();
       return tower ? { range: { x: tower.x, y: tower.y, range: tower.stats.range } } : {};
     }
+    if (interaction.mode === 'aiming') {
+      const spell = game.def.spells?.[interaction.spellId];
+      return interaction.at && spell ? { range: { ...interaction.at, range: spell.radius } } : {};
+    }
     const { towerId, cell } = interaction;
     return { placing: { towerId, cell, valid: cell !== null && game.canBuild(towerId, ...cell).ok } };
   }
@@ -462,6 +518,14 @@ export class PlayScreen {
     if (!view) return null;
     const box = this.canvas.getBoundingClientRect();
     return cellAt(view, (event.clientX - box.left) * view.density, (event.clientY - box.top) * view.density + lower * view.cell);
+  }
+
+  /** El punto exacto del mapa que se señala, o `null` si cae fuera. */
+  private pointOf(event: PointerEvent): Point | null {
+    const { view } = this.renderer;
+    if (!view || !this.cellOf(event)) return null;
+    const box = this.canvas.getBoundingClientRect();
+    return fromScreen(view, (event.clientX - box.left) * view.density, (event.clientY - box.top) * view.density);
   }
 
   /** La ficha va al lado contrario de su torre: de pie, arriba o abajo; en el resto, a un lado. */

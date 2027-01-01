@@ -47,6 +47,12 @@ export const STRINGS = {
   targetAir: 'aire',
   targetBoth: 'todos',
   flies: 'Vuela',
+  /** Los hechizos: su botón en los lectores de pantalla y lo que se dice al pulsarlo. */
+  spellRecharging: '{name}, se recarga',
+  spellNoWave: '{name}, sin oleada',
+  spellAim: 'Elige dónde lanzarlo.',
+  spellWait: 'Se está recargando.',
+  spellWaitWave: 'Se lanza cuando hay una oleada en curso.',
   /** Los jefes: en su ficha, en la oleada que viene, los avisos y su barra de vida. */
   boss: 'Jefe',
   bossWave: '¡Jefe!',

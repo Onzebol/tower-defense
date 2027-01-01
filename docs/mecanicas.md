@@ -35,7 +35,7 @@ Lo que tienen todos los juegos y no se puede apagar:
 
 ## Mecánicas básicas
 
-Las nueve mecánicas del hito 2 y los jefes. Son las que aparecen en casi cualquier tower defense de camino fijo.
+Las nueve mecánicas del hito 2, los jefes y los hechizos. Son las que aparecen en casi cualquier tower defense de camino fijo.
 
 | id | Qué añade | Configuración | En «Almenas» | Issue |
 |---|---|---|---|---|
@@ -49,6 +49,7 @@ Las nueve mecánicas del hito 2 y los jefes. Son las que aparecen en casi cualqu
 | `earlyCall` | Dinero por lanzar la oleada antes de que acabe la cuenta atrás, por cada segundo adelantado | `bonusPerSecond` | Encendida | #24 |
 | `interest` | Interés sobre el dinero ahorrado | `rate`, `max` | Apagada | #25 |
 | `bosses` | Jefes (`enemies.<id>.boss`): se anuncian antes de su oleada y al entrar, y tienen una barra de vida grande. Sus cifras son las de sus datos; para que no se les pueda frenar, `immune` | — | Encendida | #42 |
+| `spells` | Hechizos que el jugador lanza sobre una zona, sin gastar dinero. Se definen en `spells.<id>`: `name`, `cooldown`, `radius`, `attack` (como el de una torre: `damage`, `damageType`, `effects`) y, si golpea varias veces, `strikes` y `every`. En el estilo, su dibujo es el de `attack.projectile`, y con `falls` caen varios repartidos por la zona | — | Encendida | #46 |
 
 «Almenas» lleva datos preparados para las apagadas, de modo que se pueden encender desde el menú para probarlas.
 
@@ -69,11 +70,10 @@ De esta tanda ya están en el hito 2 las mejoras, la venta, el daño en área, l
 
 ### Tanda 2 · Unidades aliadas, hechizos y modos
 
-De esta tanda ya están la llamada anticipada (`earlyCall`) y los mapas con varias rutas (núcleo).
+De esta tanda ya están la llamada anticipada (`earlyCall`), los hechizos (`spells`, #46) y los mapas con varias rutas (núcleo).
 
 | Candidata | Qué añade | Dónde aparece | Qué necesita del motor | Coste | Issue |
 |---|---|---|---|---|---|
-| Hechizos con recarga | Habilidades que el jugador lanza sobre el mapa | Kingdom Rush, Defense Grid, GemCraft | Acciones del jugador que no cuelgan de una torre | Bajo-medio | #46 |
 | **Unidades aliadas** | Cuartel con soldados que bloquean y pelean; punto de reunión | Kingdom Rush, Arknights, Orcs Must Die! 2 | Piezas del jugador con vida y enemigos que atacan | Medio-alto | #47 |
 | Héroe | Un personaje que el jugador mueve | Kingdom Rush, Bloons TD 6, Nordhold | Las unidades aliadas, más órdenes y habilidades | Medio | #48 |
 | Mejoras permanentes | Árbol que se compra con estrellas y se reasigna gratis | Kingdom Rush, Bloons TD 6, Outhold | Transformar los datos antes de cada partida | Bajo en código | #49 |
