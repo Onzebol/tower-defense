@@ -1,4 +1,5 @@
-import type { GameDefinition, LevelDef } from '../core/types';
+import { defaultDifficulty, findDifficulty } from '../core/difficulty';
+import type { DifficultyDef, GameDefinition, LevelDef } from '../core/types';
 import { isObject } from '../core/validate';
 
 /** La campaña: qué niveles se han superado, cuáles se pueden jugar y cuál toca. */
@@ -9,51 +10,115 @@ export type ProgressStore = Pick<Storage, 'getItem' | 'setItem'>;
 const VERSION = 1;
 /** Con prefijo: la página comparte almacén con todo lo que haya en su dominio. */
 const keyOf = (gameId: string): string => `tower-defense/progreso/${gameId}`;
+const difficultyKey = (gameId: string): string => `tower-defense/dificultad/${gameId}`;
+
+/** La mejor marca de cada nivel, en una dificultad. */
+type Marks = Map<string, number>;
+
+interface Saved {
+  beaten: Set<string>;
+  /** Por dificultad. La de por defecto es `''`: así lo que se guardó antes de que hubiera sigue siendo suyo. */
+  marks: Map<string, Marks>;
+}
 
 /**
- * Los niveles superados de cada juego. Manda lo que hay en memoria, y el
- * almacén es una copia: si el navegador no deja guardar, se avanza igual hasta
- * que se cierra la página.
+ * Los niveles superados de cada juego, comunes a todas las dificultades, y las
+ * estrellas de cada una. Manda lo que hay en memoria, y el almacén es una
+ * copia: si el navegador no deja guardar, se avanza igual hasta que se cierra
+ * la página.
  */
 export class Progress {
-  private readonly best = new Map<string, Map<string, number>>();
+  private readonly games = new Map<string, Saved>();
 
   /** `open` puede lanzar: hay navegadores que prohíben hasta mirar el almacén. */
   constructor(private readonly open: () => ProgressStore) {}
 
   of(gameId: string): ReadonlySet<string> {
-    return new Set(this.starsOf(gameId).keys());
+    return this.load(gameId).beaten;
   }
 
-  /** La mejor marca de cada nivel superado: una estrella como poco. */
-  starsOf(gameId: string): ReadonlyMap<string, number> {
-    // Se relee cada vez: otra pestaña puede haber superado algo.
-    const all = this.read(gameId);
-    for (const [id, stars] of this.best.get(gameId) ?? []) all.set(id, Math.max(stars, all.get(id) ?? 0));
-    this.best.set(gameId, all);
-    return all;
+  /** La mejor marca de cada nivel superado en esa dificultad; sin decirla, en la de por defecto. */
+  starsOf(gameId: string, difficulty = ''): ReadonlyMap<string, number> {
+    return this.load(gameId).marks.get(difficulty) ?? new Map();
   }
 
-  win(gameId: string, levelId: string, stars = 1): void {
-    const all = new Map(this.starsOf(gameId));
-    all.set(levelId, Math.max(stars, all.get(levelId) ?? 0));
-    this.best.set(gameId, all);
+  win(gameId: string, levelId: string, stars = 1, difficulty = ''): void {
+    const all = this.load(gameId);
+    all.beaten.add(levelId);
+    improve(all.marks, difficulty, levelId, stars);
+    const { '': main = {}, ...difficulties } = Object.fromEntries([...all.marks].map(([id, marks]) => [id, Object.fromEntries(marks)]));
     try {
-      this.open().setItem(keyOf(gameId), JSON.stringify({ version: VERSION, beaten: [...all.keys()], stars: Object.fromEntries(all) }));
+      this.open().setItem(keyOf(gameId), JSON.stringify({ version: VERSION, beaten: [...all.beaten], stars: main, difficulties }));
     } catch {
       // Sin sitio o sin permiso: queda en memoria.
     }
   }
 
-  private read(gameId: string): Map<string, number> {
+  /** Lo de memoria y lo guardado, juntos. Se relee cada vez: otra pestaña puede haber superado algo. */
+  private load(gameId: string): Saved {
+    const all = this.read(gameId);
+    const known = this.games.get(gameId);
+    for (const id of known?.beaten ?? []) all.beaten.add(id);
+    for (const [difficulty, marks] of known?.marks ?? []) for (const [id, stars] of marks) improve(all.marks, difficulty, id, stars);
+    this.games.set(gameId, all);
+    return all;
+  }
+
+  private read(gameId: string): Saved {
+    const all: Saved = { beaten: new Set(), marks: new Map() };
     try {
-      const saved = JSON.parse(this.open().getItem(keyOf(gameId)) ?? 'null') as { version?: unknown; beaten?: unknown; stars?: unknown } | null;
-      if (saved?.version !== VERSION || !Array.isArray(saved.beaten)) return new Map();
-      const stars = isObject(saved.stars) ? saved.stars : {};
-      const marked = (id: string): number => (Object.hasOwn(stars, id) && Number.isInteger(stars[id]) ? Math.max(1, Number(stars[id])) : 1);
-      return new Map(saved.beaten.filter((id): id is string => typeof id === 'string').map((id) => [id, marked(id)]));
+      const saved: unknown = JSON.parse(this.open().getItem(keyOf(gameId)) ?? 'null');
+      if (!isObject(saved) || saved.version !== VERSION || !Array.isArray(saved.beaten)) return all;
+      for (const id of saved.beaten) if (typeof id === 'string') all.beaten.add(id);
+      const { stars, difficulties } = saved;
+      for (const id of all.beaten) {
+        // Antes de las estrellas solo se guardaba qué se había superado: vale una. Después, lo que no está es de otra dificultad.
+        if (!isObject(stars)) improve(all.marks, '', id, 1);
+        else if (Object.hasOwn(stars, id)) improve(all.marks, '', id, isMark(stars[id]) ? stars[id] : 1);
+      }
+      for (const [difficulty, marks] of Object.entries(isObject(difficulties) ? difficulties : {})) {
+        for (const [id, mark] of Object.entries(isObject(marks) ? marks : {})) if (isMark(mark)) improve(all.marks, difficulty, id, mark);
+      }
     } catch {
-      return new Map();
+      // Sin permiso o estropeado: se sigue con lo de memoria.
+    }
+    return all;
+  }
+}
+
+const isMark = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 1;
+
+function improve(all: Map<string, Marks>, difficulty: string, levelId: string, stars: number): void {
+  const marks = all.get(difficulty) ?? new Map<string, number>();
+  marks.set(levelId, Math.max(stars, marks.get(levelId) ?? 0));
+  all.set(difficulty, marks);
+}
+
+/** La dificultad elegida en cada juego. Se recuerda como el progreso. */
+export class ChosenDifficulty {
+  private readonly chosen = new Map<string, string>();
+
+  constructor(private readonly open: () => ProgressStore) {}
+
+  /** La elegida, o la de por defecto si no hay o ya no existe. */
+  of(def: GameDefinition): DifficultyDef | undefined {
+    return findDifficulty(def, this.chosen.get(def.id) ?? this.read(def.id)) ?? defaultDifficulty(def);
+  }
+
+  set(gameId: string, id: string): void {
+    this.chosen.set(gameId, id);
+    try {
+      this.open().setItem(difficultyKey(gameId), id);
+    } catch {
+      // Queda en memoria.
+    }
+  }
+
+  private read(gameId: string): string | null {
+    try {
+      return this.open().getItem(difficultyKey(gameId));
+    } catch {
+      return null;
     }
   }
 }

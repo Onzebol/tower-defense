@@ -24,6 +24,8 @@ export interface PlayScreenOptions {
   say: Say;
   /** Aviso que se enseña al empezar. */
   notice?: string | undefined;
+  /** El nombre de la dificultad, si el juego tiene varias. */
+  difficulty?: string | undefined;
   onRetry(): void;
   /** Se llama una vez, al ganar. Dice qué se ofrece después. */
   onWin?: (() => WinOffer) | undefined;
@@ -500,6 +502,7 @@ export class PlayScreen {
     box.append(title);
     if (stars) box.append(starRow(stars, say));
     box.append(element('p', '', end.detail));
+    if (this.options.difficulty) box.append(element('p', 'play-end-difficulty', say('playedOn', { difficulty: this.options.difficulty })));
     if (stars?.next) box.append(element('p', '', starHint(stars.next, say)));
     if (text) box.append(element('p', '', text));
     box.append(actions);

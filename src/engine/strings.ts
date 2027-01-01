@@ -90,6 +90,9 @@ export const STRINGS = {
   starsWon: '{won} de {total} estrellas',
   starsNext: 'Con {lives} te llevas {stars} estrellas.',
   starsTotal: '{won} de {total}',
+  /** La dificultad: el título en el menú y lo que dice la ventana del final. */
+  difficulty: 'Dificultad',
+  playedOn: 'Dificultad: {difficulty}',
   /** La campaña: el botón del nivel que toca y el estado de cada uno. */
   startLevel: 'Empezar: {level}',
   continueLevel: 'Continuar: {level}',

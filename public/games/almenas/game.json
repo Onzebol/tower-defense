@@ -4,6 +4,11 @@
   "description": "El ejército rojo marcha sobre el castillo. Levanta torres junto al camino y que no pase nadie.",
   "campaign": true,
   "stars": [0.5, 0.9],
+  "difficulties": [
+    { "id": "escudero", "name": "Escudero", "description": "Enemigos más débiles y más dinero para empezar.", "enemyHealth": 0.8, "startingMoney": 1.25 },
+    { "id": "caballero", "name": "Caballero", "description": "Como está pensado el juego.", "default": true },
+    { "id": "leyenda", "name": "Leyenda", "description": "Enemigos más duros y algo menos de dinero. Para quien ya lo ha ganado.", "enemyHealth": 1.2, "startingMoney": 0.95 }
+  ],
   "rules": {
     "startingMoney": 200,
     "startingLives": 20,

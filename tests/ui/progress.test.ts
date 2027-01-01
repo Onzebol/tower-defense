@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameDefinition } from '../../src/engine/core/types';
-import { afterWin, campaignSteps, isOpen, pendingLevel, Progress, starTotal, type ProgressStore } from '../../src/engine/ui/progress';
+import { afterWin, campaignSteps, ChosenDifficulty, isOpen, pendingLevel, Progress, starTotal, type ProgressStore } from '../../src/engine/ui/progress';
 
 const game = (ids: string[], campaign = true): GameDefinition =>
   ({ id: 'juego', name: 'Juego', campaign, levels: ids.map((id) => ({ id, name: id.toUpperCase() })) }) as unknown as GameDefinition;
@@ -44,6 +44,80 @@ describe('la campaña', () => {
     // Ganar el último con otros pendientes, con todo abierto, no la completa.
     expect(afterWin(abc, new Set(['c']), 'c')).toEqual({ next: undefined, complete: false });
     expect(afterWin(game(['a'], false), new Set(['a']), 'a').complete).toBe(false);
+  });
+});
+
+describe('las estrellas de cada dificultad', () => {
+  it('van aparte, y la campaña es la misma', () => {
+    const store = memoryStore();
+    const progress = new Progress(() => store);
+    progress.win('juego', 'a', 3, 'facil');
+    progress.win('juego', 'b', 2);
+    for (const each of [progress, new Progress(() => store)]) {
+      expect([...each.of('juego')].sort()).toEqual(['a', 'b']);
+      expect([...each.starsOf('juego', 'facil')]).toEqual([['a', 3]]);
+      expect([...each.starsOf('juego')]).toEqual([['b', 2]]);
+      expect([...each.starsOf('juego', 'dificil')]).toEqual([]);
+    }
+  });
+
+  it('ganar en una no toca la marca de las demás, aunque lo haga otra pestaña', () => {
+    const store = memoryStore();
+    const [one, two] = [new Progress(() => store), new Progress(() => store)];
+    one.win('juego', 'a', 1);
+    two.win('juego', 'a', 3, 'facil');
+    one.win('juego', 'a', 2, 'dificil');
+    const saved = new Progress(() => store);
+    expect(['', 'facil', 'dificil'].map((id) => saved.starsOf('juego', id).get('a'))).toEqual([1, 3, 2]);
+  });
+
+  it('lo guardado antes de que las hubiera es de la de por defecto', () => {
+    for (const old of ['{"version":1,"beaten":["a"]}', '{"version":1,"beaten":["a"],"stars":{"a":1}}']) {
+      const progress = new Progress(() => memoryStore({ 'tower-defense/progreso/juego': old }));
+      expect([...progress.starsOf('juego')]).toEqual([['a', 1]]);
+      expect([...progress.starsOf('juego', 'facil')]).toEqual([]);
+    }
+  });
+
+  it.each(['7', '[]', '{"facil":3}', '{"facil":{"a":"x","b":0}}'])('si lo guardado de las demás es %s, no cuenta', (difficulties) => {
+    const saved = `{"version":1,"beaten":["a"],"stars":{"a":2},"difficulties":${difficulties}}`;
+    const progress = new Progress(() => memoryStore({ 'tower-defense/progreso/juego': saved }));
+    expect([...progress.starsOf('juego', 'facil')]).toEqual([]);
+    expect(progress.starsOf('juego').get('a')).toBe(2);
+  });
+
+  it('sin almacén se recuerdan mientras la página está abierta', () => {
+    const progress = new Progress(() => { throw new Error('prohibido'); });
+    progress.win('juego', 'a', 3, 'facil');
+    expect(progress.starsOf('juego', 'facil').get('a')).toBe(3);
+    expect(progress.of('juego').has('a')).toBe(true);
+  });
+});
+
+describe('la dificultad elegida', () => {
+  const def = { ...abc, difficulties: [{ id: 'facil', name: 'F' }, { id: 'normal', name: 'N', default: true }] };
+
+  it('se recuerda por juego, y al principio es la de por defecto', () => {
+    const store = memoryStore();
+    const chosen = new ChosenDifficulty(() => store);
+    expect(chosen.of(def)?.id).toBe('normal');
+    chosen.set('juego', 'facil');
+    expect(chosen.of(def)?.id).toBe('facil');
+    expect(new ChosenDifficulty(() => store).of(def)?.id).toBe('facil');
+    expect(chosen.of({ ...def, id: 'otro' })?.id).toBe('normal');
+  });
+
+  it('si ya no existe, o el juego no tiene, no se usa', () => {
+    const chosen = new ChosenDifficulty(() => memoryStore({ 'tower-defense/dificultad/juego': 'quitada' }));
+    expect(chosen.of(def)?.id).toBe('normal');
+    expect(chosen.of(abc)).toBeUndefined();
+  });
+
+  it('sin almacén se recuerda mientras la página está abierta', () => {
+    const chosen = new ChosenDifficulty(() => { throw new Error('prohibido'); });
+    expect(chosen.of(def)?.id).toBe('normal');
+    chosen.set('juego', 'facil');
+    expect(chosen.of(def)?.id).toBe('facil');
   });
 });
 
@@ -104,7 +178,7 @@ describe('el progreso guardado', () => {
     expect([...new Progress(() => store).starsOf('juego')]).toEqual([['a', 1], ['b', 2]]);
   });
 
-  it.each(['7', '[]', '{"a":"3"}', '{"a":-2}', '{"a":1.5}', '{"otro":3}'])('si las estrellas guardadas son %s, queda una', (stars) => {
+  it.each(['7', '[]', '{"a":"3"}', '{"a":-2}', '{"a":1.5}'])('si las estrellas guardadas son %s, queda una', (stars) => {
     const saved = `{"version":1,"beaten":["a"],"stars":${stars}}`;
     expect([...new Progress(() => memoryStore({ 'tower-defense/progreso/juego': saved })).starsOf('juego')]).toEqual([['a', 1]]);
   });

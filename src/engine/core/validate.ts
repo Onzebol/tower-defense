@@ -118,6 +118,7 @@ export function validateGame(input: unknown, extensions: readonly GameValidator[
     check.expected('stars', input.stars, 'una lista de números de menor a mayor, mayores que 0 y hasta 1');
   }
   if (input.mechanicsMenu !== undefined && typeof input.mechanicsMenu !== 'boolean') check.error('mechanicsMenu', 'debe ser true o false.');
+  if (input.difficulties !== undefined) checkDifficulties(input.difficulties, check);
   checkRules(input.rules, check);
   checkMechanics(input.mechanics, 'mechanics', check);
   const towers = check.entries(input.towers, 'towers', 'una torre');
@@ -149,6 +150,25 @@ export function assertValidGame(
  */
 function namesOf(entries: [id: string, value: unknown][]): Set<string> | undefined {
   return entries.length > 0 ? new Set(entries.map(([id]) => id)) : undefined;
+}
+
+function checkDifficulties(list: unknown, check: Checker): void {
+  const ids = new Set<unknown>();
+  let chosen = false;
+  check.list(list, 'difficulties', 'una dificultad').forEach((difficulty, i) => {
+    const where = `difficulties[${i}]`;
+    if (!check.object(difficulty, where)) return;
+    const id = check.text(difficulty, 'id', where);
+    if (id !== undefined && ids.has(id)) check.error(`${where}.id`, `«${id}» está repetido.`);
+    ids.add(id);
+    check.text(difficulty, 'name', where);
+    check.text(difficulty, 'description', where, { optional: true });
+    check.number(difficulty, 'enemyHealth', where, { above: 0, optional: true });
+    check.number(difficulty, 'startingMoney', where, { above: 0, optional: true });
+    if (difficulty.default !== undefined && typeof difficulty.default !== 'boolean') check.error(`${where}.default`, 'debe ser true o false.');
+    else if (difficulty.default && chosen) check.error(`${where}.default`, 'ya hay otra dificultad por defecto.');
+    chosen ||= difficulty.default === true;
+  });
 }
 
 const areStarLimits = (value: unknown): boolean =>
