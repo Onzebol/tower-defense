@@ -134,12 +134,12 @@ function almenas({ game, problems }: AssembledGame): void {
     const levels = def.levels.map(({ id }) => id);
 
     it('los niveles van en este orden', () => {
-      expect(levels).toEqual(['la-aldea', 'la-colina', 'el-bosque', 'tierra-de-nadie', 'camino-real']);
+      expect(levels).toEqual(['la-aldea', 'la-colina', 'el-bosque', 'dos-frentes', 'tierra-de-nadie', 'camino-real']);
     });
 
     it('es una campaña que va de básico a experto', () => {
       expect(def.campaign).toBe(true);
-      expect(def.levels.map(({ difficulty }) => difficulty)).toEqual(['Básico', 'Fácil', 'Medio', 'Difícil', 'Experto']);
+      expect(def.levels.map(({ difficulty }) => difficulty)).toEqual(['Básico', 'Fácil', 'Medio', 'Avanzado', 'Difícil', 'Experto']);
     });
 
     it('«Tierra de nadie» es automático: el mapa y las oleadas', () => {
@@ -147,6 +147,36 @@ function almenas({ game, problems }: AssembledGame): void {
       expect(written.map.auto).toBeDefined();
       expect(written.map.paths).toBeUndefined();
       expect(written.waves.count).toBe(def.levels.find(({ id }) => id === 'tierra-de-nadie')!.waves.length);
+    });
+
+    it('«Dos frentes» tiene dos caminos que acaban en la misma meta: primero ataca uno, luego el otro y después los dos a la vez', () => {
+      const { map, waves } = def.levels.find(({ id }) => id === 'dos-frentes')!;
+      const paths = Object.entries(map.paths);
+      expect(paths).toHaveLength(2);
+      expect(new Set(paths.map(([, cells]) => String(cells[0]))).size).toBe(2);
+      expect(new Set(paths.map(([, cells]) => String(cells.at(-1)))).size).toBe(1);
+      const fronts = waves.map(({ groups }) => [...new Set(groups.map(({ path }) => path))].sort());
+      const [north, south] = paths.map(([id]) => id);
+      expect(fronts.slice(0, 2)).toEqual([[north], [south]]);
+      for (const both of fronts.slice(2)) expect(both).toEqual([north, south].sort());
+    });
+
+    it('en «Dos frentes», defender solo un camino no basta', () => {
+      const { map } = def.levels.find(({ id }) => id === 'dos-frentes')!;
+      for (const open of Object.keys(map.paths)) {
+        const game = new Game({ ...def, rules: { ...def.rules, startingMoney: 1e4 } }, 'dos-frentes');
+        const other = [...game.map.paths.values()].find(({ id }) => id !== open)!;
+        // Arqueros pegados al otro camino, en el tramo de antes de juntarse.
+        const row = other.points[0]!.y - 0.5;
+        for (const beside of [row - 1, row + 1]) for (let col = 0; col < 4; col++) game.build('arqueros', col, beside);
+        expect(game.towers.length).toBeGreaterThanOrEqual(6);
+        game.startNextWave();
+        while (!game.finished) {
+          game.step(STEP);
+          game.startNextWave();
+        }
+        expect(game.phase, open).toBe('lost');
+      }
     });
 
     it.each(def.levels)('«$name»: sin construir nada se pierde', ({ id }) => {
@@ -157,7 +187,8 @@ function almenas({ game, problems }: AssembledGame): void {
     it.each([
       ['la-aldea', 3, 4.5],
       ['la-colina', 1.7, 3],
-      ['el-bosque', 1.4, 1.7],
+      ['el-bosque', 1.6, 1.7],
+      ['dos-frentes', 1.4, 1.6],
       ['tierra-de-nadie', 1.2, 1.4],
       ['camino-real', 1, 1.2],
     ])('«%s»: el bot gana con la vida de los enemigos ×%d y pierde con ×%d', (id, wins, loses) => {
