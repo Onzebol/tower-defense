@@ -1,7 +1,7 @@
 {
   "id": "tierra-de-nadie",
   "name": "Tierra de nadie",
-  "description": "Un camino corto y los caballeros llegan pronto.",
+  "description": "Un camino corto, los caballeros llegan pronto y detrás vienen los arietes.",
   "difficulty": "Difícil",
   "map": {
     "cols": 16,
@@ -16,7 +16,7 @@
   },
   "waves": {
     "count": 10,
-    "enemies": ["peon", "caballero", "jinete"],
+    "enemies": ["peon", "caballero", "jinete", "ariete"],
     "budget": 450,
     "growth": 1.4,
     "reward": 20,

@@ -24,6 +24,8 @@ Genera **trece hojas de dibujos** con tu herramienta de generación de imágenes
 | `hechicera-angulos.png` | La hechicera en 5 ángulos, con 3 fotogramas de disparo | 3 filas × 5 columnas | Verde `#00FF00` |
 | `estallido.png` | El estallido de hielo en 4 fotogramas | 1 fila × 4 columnas | Verde `#00FF00` |
 | `murcielago.png` | El murciélago volando de lado, de frente y de espaldas, con 4 fotogramas de aleteo | 3 filas × 4 columnas | Verde `#00FF00` |
+| `ariete.png` | El ariete rodando de lado, de frente y de espaldas, con 4 fotogramas | 3 filas × 4 columnas | Verde `#00FF00` |
+| `senor.png` | El señor de la guerra andando de lado, de frente y de espaldas, con 4 fotogramas | 3 filas × 4 columnas | Verde `#00FF00` |
 | `mago-angulos.png` | El mago en 5 ángulos, con 3 fotogramas de hechizo | 3 filas × 5 columnas | Verde `#00FF00` |
 | `enemigos.png` | 6 enemigos quietos | 2 filas × 3 columnas | Verde `#00FF00` |
 | `adornos.png` | 4 adornos del terreno | 2 filas × 2 columnas | Magenta `#FF00FF` |
@@ -575,6 +577,58 @@ Within a row the body stays at the same size and in the same position inside its
 Art style: identical to the reference. Vibrant stylized cartoon art for a casual mobile strategy game, thick dark outlines, bold clean shapes, smooth cel shading, saturated colors. It must read clearly at 48 pixels.
 
 Background: one perfectly uniform flat pure green #00FF00 across the whole image. No green on the bat. No shadows, no ground, no glow, no motion lines, no text, no numbers, no grid lines. Every drawing is fully visible, with generous empty margin, and none of them touch. Aspect ratio 4:3.
+```
+
+### 26. `ariete.png` — fondo `green #00FF00`
+
+Con el lancero de `enemigos-andar.png`, `enemigos-frente.png` y `enemigos-espalda.png` de referencia, en una sola imagen.
+
+```
+Game asset animation sprite sheet: ONE medieval battering ram, an enemy siege machine for a medieval tower defense game, rolling forward. Clean grid of 3 rows by 4 columns, 12 drawings, evenly spaced. The attached image is ONLY a reference for art style, outlines, colors and camera angle: do not draw the soldier.
+
+The battering ram: a chunky, heavy wooden siege cart on four big solid wooden wheels with iron rims, covered by a small pitched roof of thick planks reinforced with dark steel plates. A thick tree-trunk ram hangs under the roof, and its big dark iron ram's head with curled horns sticks out at the front. A small torn red banner on the roof. No people, no horses: it moves on its own. Exactly the same machine, same size and same colors in all 12 drawings.
+
+Row 1: seen from the SIDE, rolling to the RIGHT; the iron ram's head points right.
+Row 2: seen from the FRONT, rolling straight toward the viewer, slightly from above; the iron ram's head points at the viewer.
+Row 3: seen from BEHIND, rolling straight away from the viewer, slightly from above; the ram's head is not visible.
+The machine has the same height from the ground to the top of the roof in all three rows.
+
+The 4 columns are the rolling cycle, the same in every row:
+Column 1: trunk pulled back, wheels in their starting position.
+Column 2: trunk in the middle, wheels turned a little forward.
+Column 3: trunk swung forward, wheels turned further.
+Column 4: trunk in the middle, wheels turned further still.
+Each wheel has thick, clearly visible spokes or planks, so its rotation can be seen. Within a row the cart stays at the same size and in the same position inside its cell; only the wheels and the trunk move.
+
+Art style: identical to the reference. Vibrant stylized cartoon art for a casual mobile strategy game, thick dark outlines, bold clean shapes, smooth cel shading, saturated colors. It must read clearly at 64 pixels: big simple shapes, few small details.
+
+Background: one perfectly uniform flat pure green #00FF00 across the whole image, also visible between the wheels. No green on the machine. No shadows, no ground, no dust, no glow, no motion lines, no text, no numbers, no grid lines. Every drawing is fully visible, with generous empty margin, and none of them touch. Aspect ratio 4:3.
+```
+
+### 27. `senor.png` — fondo `green #00FF00`
+
+Con el caballero de `enemigos-andar.png`, `enemigos-frente.png` y `enemigos-espalda.png` de referencia, en una sola imagen.
+
+```
+Game asset animation sprite sheet: ONE huge warlord, the final boss of a medieval tower defense game, walking. Clean grid of 3 rows by 4 columns, 12 drawings, evenly spaced. The attached image is the reference for art style, outlines, colors, camera angle and layout: the same 3 views and the same 4 walking steps. The warlord commands that knight's army: same dark steel and red, but a different, much bigger and more imposing character. Do not draw the knight.
+
+The warlord: a giant, very broad commander with huge shoulders and short sturdy legs, heavy black steel armor with gold trim, big spiked shoulder plates, a closed helmet with two large curved horns and glowing orange eyes, a long torn red cape, and a giant two-handed sword resting upright against one shoulder, close to the body. No shield, no plume. Intimidating but cartoonish, no blood. Exactly the same character, same size, colors and equipment in all 12 drawings, always with the sword on the same shoulder.
+
+Row 1: seen from the SIDE, walking to the RIGHT.
+Row 2: seen from the FRONT, walking straight toward the viewer, slightly from above.
+Row 3: seen from BEHIND, walking straight away from the viewer, slightly from above; the red cape covers the back and the face is not visible.
+The character has the same height from the feet to the tip of the horns in all three rows.
+
+The 4 columns are a slow, heavy walk cycle, the same in every row:
+Column 1: left leg forward.
+Column 2: legs together, body slightly higher.
+Column 3: right leg forward.
+Column 4: legs together, body slightly higher.
+Within a row the body stays at the same size and in the same position inside its cell; only the legs, the arms and the cape move.
+
+Art style: identical to the reference. Vibrant stylized cartoon art for a casual mobile strategy game, chunky exaggerated proportions, thick dark outlines, bold clean shapes, smooth cel shading, saturated colors. It must read clearly at 64 pixels: big simple shapes, few small details.
+
+Background: one perfectly uniform flat pure green #00FF00 across the whole image, also visible between the legs. No green on the character. No shadows, no ground, no glow around the character, no motion lines, no text, no numbers, no grid lines. Every drawing is fully visible, with generous empty margin, and none of them touch. Aspect ratio 4:3.
 ```
 
 ## Revisa cada hoja antes de darla por buena

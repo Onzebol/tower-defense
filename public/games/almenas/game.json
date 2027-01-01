@@ -79,7 +79,9 @@
     "peon": { "name": "Lancero", "health": 35, "speed": 1.05, "reward": 5 },
     "jinete": { "name": "Jinete", "health": 45, "speed": 1.9, "reward": 5, "resist": { "flechas": -0.25, "magia": 0.5, "explosión": 0.5 } },
     "caballero": { "name": "Caballero", "health": 260, "speed": 0.75, "reward": 11, "damage": 2, "resist": { "flechas": 0.5, "magia": -0.5 } },
-    "murcielago": { "name": "Murciélago", "health": 45, "speed": 1.4, "reward": 6, "flying": true }
+    "murcielago": { "name": "Murciélago", "health": 45, "speed": 1.4, "reward": 6, "flying": true },
+    "ariete": { "name": "Ariete", "health": 800, "speed": 0.55, "reward": 30, "damage": 5, "immune": ["frío"], "resist": { "flechas": 0.5, "magia": 0.4, "explosión": -0.5 } },
+    "senor": { "name": "Señor de la guerra", "health": 3500, "speed": 0.5, "reward": 100, "damage": 20 }
   },
   "levels": ["la-aldea", "la-colina", "el-bosque", "tierra-de-nadie", "camino-real"]
 }
