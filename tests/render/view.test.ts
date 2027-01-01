@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gridSize, rowLength, toGrid } from '../../src/engine/core/isometric';
 import type { Cell } from '../../src/engine/core/types';
-import { cellAt, fitView, screenDirection, toScreen, type Viewport } from '../../src/engine/render/view';
+import { cellAt, fitView, fromScreen, screenDirection, toScreen, type Viewport } from '../../src/engine/render/view';
 
 const fit = (width: number, height: number, extra: Partial<Viewport> = {}) =>
   fitView({ width, height, cols: 16, rows: 9, ...extra });
@@ -88,6 +88,16 @@ describe('toScreen y cellAt', () => {
   it('la trasposición intercambia los ejes', () => {
     expect(toScreen(wide, 2, 1)).toEqual({ x: 5 + 160, y: 10 + 80 });
     expect(toScreen(tall, 2, 1)).toEqual({ x: 1 + 43, y: 6 + 86 });
+  });
+
+  it('fromScreen deshace toScreen en cualquier punto, también en isométrica', () => {
+    for (const frame of [undefined, { across: 9, down: 19 }]) {
+      const size = frame ? gridSize(frame) : 6;
+      const view = fitView({ width: 700, height: 500, cols: size, rows: size, ...(frame && { frame }) });
+      const { x, y } = toScreen(view, 2.3, 1.8);
+      const back = fromScreen(view, x, y);
+      expect([back.x, back.y].map((n) => Number(n.toFixed(6)))).toEqual([2.3, 1.8]);
+    }
   });
 
   it('cellAt deshace toScreen en todas las casillas', () => {

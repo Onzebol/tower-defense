@@ -9,7 +9,7 @@ import { starResult } from '../../src/engine/core/stars';
 import type { GameDefinition } from '../../src/engine/core/types';
 import { validateArt, type ArtPack, type SpriteDef } from '../../src/engine/render/art';
 import { loaderOf } from './disk';
-import { skilled } from './skilled';
+import { skilled, withSpells } from './skilled';
 
 /** Lo que se le exige a «Almenas» y no a cualquier juego. En una copia del repo sin él, no hay nada que probar. */
 
@@ -179,6 +179,17 @@ function almenas({ game, problems }: AssembledGame): void {
         expect(simple('leyenda', 'camino-real').phase).toBe('lost');
         expect(simple('leyenda', 'dos-frentes').lives).toBeLessThan(simple('caballero', 'dos-frentes').lives);
       });
+    });
+
+    it.each(levels)('en «%s», solo con hechizos no se pasa de la oleada 3, ni en Escudero', (id) => {
+      const { phase, wave } = playLevel(withDifficulty(def, 'escudero'), id, withSpells(passive));
+      expect(phase).toBe('lost');
+      expect(wave).toBeLessThanOrEqual(3);
+    });
+
+    it('los hechizos salvan un nivel que sin ellos se pierde por poco', () => {
+      const play = (strategy: ReturnType<typeof greedy>) => playLevel(withDifficulty(def, 'leyenda'), 'camino-real', strategy).phase;
+      expect([play(greedy()), play(withSpells(greedy()))]).toEqual(['lost', 'won']);
     });
 
     it('da tres estrellas con 18 vidas de 20 y dos con 10', () => {

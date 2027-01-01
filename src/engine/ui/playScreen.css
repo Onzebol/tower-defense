@@ -114,6 +114,69 @@
   height: 26px;
 }
 
+.play-spells {
+  display: flex;
+  gap: 6px;
+}
+
+.play-spells:empty {
+  display: none;
+}
+
+.play .play-spell {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 48px;
+  height: 44px;
+  padding: 0;
+  overflow: hidden;
+  border-color: var(--good);
+  font-weight: 700;
+}
+
+.play .play-spell[aria-pressed='true'] {
+  border-color: var(--highlight);
+  background: var(--selected);
+}
+
+/* En recarga se ve de otra forma, pero se lee: quién es y cuánto le falta. */
+.play button.play-spell[aria-disabled='true']:not([aria-pressed='true']) {
+  border-color: var(--border);
+  opacity: 1;
+}
+
+.play-spell > canvas {
+  width: 28px;
+  height: 28px;
+  /* Como cae: en diagonal llena más el botón. */
+  transform: rotate(45deg) scale(1.3);
+}
+
+.play-spell[aria-disabled='true'] > canvas {
+  opacity: 0.45;
+}
+
+.play-spell:has(strong:not(:empty)) > canvas {
+  opacity: 0.2;
+}
+
+/* La sombra se retira como la aguja de un reloj. */
+.play-spell::before {
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(transparent calc(360deg * (1 - var(--left, 0))), var(--overlay) 0);
+  content: '';
+}
+
+.play-spell strong {
+  position: absolute;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
 .play-hidden {
   position: absolute;
   width: 1px;
@@ -705,6 +768,41 @@
   white-space: nowrap;
 }
 
+.play-portrait .play-spells {
+  grid-row: 1;
+  grid-column: 2;
+  justify-content: flex-end;
+}
+
+/* Con hechizos al lado, los enemigos van debajo del título. */
+.play.play-portrait.play-casts .play-wave {
+  flex-direction: column;
+  grid-column: 1;
+  gap: 0;
+  align-items: flex-start;
+  height: 48px;
+  padding: 0 8px;
+}
+
+.play.play-portrait.play-casts .play-wave-choice {
+  display: block;
+  font-size: 12px;
+  line-height: 14px;
+  white-space: normal;
+}
+
+.play-portrait.play-casts .play-wave-choice :is(.play-wave-title, .play-wave-content, .play-stat) {
+  display: inline;
+  margin-right: 6px;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* En bloque, para que pueda saltar de línea entre un dato y el siguiente. */
+.play-portrait.play-casts .play-wave-choice .play-stat {
+  display: inline-block;
+}
+
 .play-portrait .play-wave-content {
   gap: 8px;
   min-height: 0;
@@ -822,6 +920,12 @@
 .play-compact .play-scores {
   flex-direction: column;
   gap: 2px;
+}
+
+.play-compact .play-spells {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
 }
 
 .play-compact .play-score {

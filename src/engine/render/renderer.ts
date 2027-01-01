@@ -5,7 +5,7 @@ import type { Cell } from '../core/types';
 import { borderPieces, inset, pathCells } from './border';
 import { SHAPES_PACK, type LoadedArt, type PathArt, type SpriteDef, type TerrainArt } from './art';
 import { enemyView, facesLeft, projectileSprite, terrainArt, towerSprite } from './look';
-import { addEffect, effectsFor, progressOf, type Effect, type Moment } from './effects';
+import { addEffect, effectsFor, fallingOver, progressOf, type Effect, type Moment } from './effects';
 import { blastFrame, BODY, flightOffset, recoilAt, shotFrame, turnToward, TURN_SPEED, walkFrame } from './motion';
 import { incomingMarks, type IncomingMark } from './incoming';
 import { colorFor, drawOrder, healthBar, initial } from './shapes';
@@ -77,6 +77,9 @@ const AIR_SHADOW = 0.25;
 /** Lo que recorre un volador mientras aparece, en casillas: por arriba no hay borde que lo vaya descubriendo. */
 const FADE_IN = 0.8;
 
+/** Desde cuánto caen los proyectiles de un golpe a una zona, y hacia dónde, en casillas. */
+const FALL = { height: 3, drift: 0.7 } as const;
+
 /** Alto de una explosión respecto a su ancho en isométrica: el área es la mitad de alta, pero el fuego sube. */
 const BLAST_TILT = 0.7;
 
@@ -140,6 +143,12 @@ export class Renderer {
     return this.painter.usable(sprite) ? this.painter.icon(sprite, { shape: 'circle', color: colorFor(id), size: 0.6 }, size) : null;
   }
 
+  /** El dibujo de un proyectil, para el botón de un hechizo, o `null` si el paquete no lo tiene. */
+  projectileIcon(id: string | undefined, size: number): HTMLCanvasElement | null {
+    const sprite = projectileSprite(this.art.pack, id);
+    return this.painter.usable(sprite) ? this.painter.icon(sprite, PROJECTILE, size) : null;
+  }
+
   /** Lo que sobresale por arriba de su casilla la torre más alta del paquete, en casillas. */
   get headroom(): number {
     const above = Object.keys(this.game.def.towers).flatMap((id) => {
@@ -171,6 +180,7 @@ export class Renderer {
     this.background ??= this.paintBackground(view);
     ctx.drawImage(this.background, 0, 0);
     if (placing) onFloor(ctx, view, (floor) => this.paintCells(placing.cell, placing.valid, floor));
+    for (const { x, y, spell } of game.spells?.active ?? []) this.paintRange({ x, y, range: spell.def.radius }, view);
 
     const standing: Standing[] = [...this.scenery];
     for (const tower of game.towers) {
@@ -196,6 +206,7 @@ export class Renderer {
     this.effects = this.effects.filter(({ kind, start }) => progressOf(kind, start, this.now) !== null);
     for (const effect of this.effects) {
       if (effect.kind === 'blast') this.paintBlast(effect, view);
+      else if (effect.kind === 'strike') this.paintStrike(effect, view);
       else if (effect.kind === 'beam') this.paintBeam(effect, view);
       else if (effect.kind === 'hit') this.paintHit(effect, view);
     }
@@ -518,7 +529,7 @@ export class Renderer {
     const { pack } = this.art;
     const altitude = enemy ? this.altitudeOf(enemy) : 0;
     for (const effect of effectsFor(moment)) {
-      if (effect.kind !== 'blast' && pack.effects?.[effect.kind] === false) continue;
+      if (effect.kind !== 'blast' && effect.kind !== 'strike' && pack.effects?.[effect.kind] === false) continue;
       const above =
         effect.kind === 'leak'
           ? this.painter.heightAbove(pack.goal, GOAL, 1) / 2
@@ -659,6 +670,25 @@ export class Renderer {
     if (icon) ctx.drawImage(icon, margin + width, margin, size, size);
     this.labels.set(key, canvas);
     return canvas;
+  }
+
+  /** Con `falls`, una lluvia de proyectiles; si no, la misma explosión que un disparo con área. */
+  private paintStrike(effect: RunningOf<'strike'>, view: View): void {
+    const { kind, x, y, radius, start, projectile } = effect;
+    const sprite = projectileSprite(this.art.pack, projectile);
+    const { falls } = sprite ?? {};
+    if (!falls) {
+      this.paintBlast({ ...effect, kind: 'blast' }, view);
+      return;
+    }
+    const angle = Math.atan2(FALL.height, FALL.drift);
+    for (const fall of fallingOver(falls, progressOf(kind, start, this.now) ?? 1, start * 5)) {
+      const at = toScreen(view, x + fall.x * radius, y + fall.y * radius);
+      this.ctx.save();
+      this.ctx.globalAlpha = fall.alpha;
+      this.paintSprite(sprite, PROJECTILE, { x: at.x - fall.height * FALL.drift * view.cell, y: at.y - fall.height * FALL.height * view.cell }, { angle, left: false });
+      this.ctx.restore();
+    }
   }
 
   /** Ocupa justo el área a la que daña. */

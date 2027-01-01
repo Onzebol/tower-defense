@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game, STEP } from '../../src/engine/core/game';
 import type { GameDefinition } from '../../src/engine/core/types';
-import { bossAhead, bossBars, buildBar, buildInfo, endScreen, refusalText, towerPanel, waveButton, wavePanel } from '../../src/engine/ui/hud';
+import { bossAhead, bossBars, buildBar, buildInfo, endScreen, refusalText, spellButtons, towerPanel, waveButton, wavePanel } from '../../src/engine/ui/hud';
 import { createSay } from '../../src/engine/strings';
 
 const say = createSay();
@@ -57,6 +57,31 @@ describe('wavePanel', () => {
     clearWave(game);
     game.startNextWave();
     expect(wavePanel(game, say)).toBeNull();
+  });
+});
+
+describe('los botones de los hechizos', () => {
+  const withSpell = (on = true) => {
+    const def = definition();
+    def.mechanics = { spells: on };
+    def.spells = { rayo: { name: 'Rayo', cooldown: 10, radius: 1, attack: { damage: 1, projectile: 'chispa' } } };
+    return new Game(def, 'uno');
+  };
+
+  it('dicen si se puede lanzar y lo que falta', () => {
+    const game = withSpell();
+    expect(spellButtons(game, say)).toEqual([{ id: 'rayo', name: 'Rayo', projectile: 'chispa', ready: false, seconds: 0, left: 0, spoken: 'Rayo, sin oleada' }]);
+    game.startNextWave();
+    expect(spellButtons(game, say)).toMatchObject([{ ready: true, spoken: 'Rayo' }]);
+    game.spells!.cast('rayo', 1, 0.5);
+    for (let i = 0; i < 2.5 / STEP; i++) game.step(STEP);
+    const [button] = spellButtons(game, say);
+    expect(button).toMatchObject({ ready: false, seconds: 8, spoken: 'Rayo, se recarga' });
+    expect(button!.left).toBeCloseTo(0.75, 1);
+  });
+
+  it('con la mecánica apagada no hay', () => {
+    expect(spellButtons(withSpell(false), say)).toEqual([]);
   });
 });
 

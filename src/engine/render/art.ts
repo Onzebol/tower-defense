@@ -119,6 +119,8 @@ export interface ProjectileArt extends SpriteDef {
   blast?: SpriteDef;
   /** Su impacto, si no daña en área: el color del destello o un dibujo. */
   hit?: string | SpriteDef;
+  /** En un golpe a una zona, cuántos caen repartidos por ella en vez de explotar. */
+  falls?: number;
 }
 
 /** De perfil. Las otras vistas son dibujos completos; la que falte se pinta de perfil. */
@@ -206,6 +208,7 @@ export interface ArtTexts {
   enemies?: Record<string, { name?: string; description?: string }>;
   levels?: Record<string, { name?: string; description?: string }>;
   difficulties?: Record<string, { name?: string; description?: string }>;
+  spells?: Record<string, { name?: string; description?: string }>;
   /** Las que se ven en el menú. */
   mechanics?: Record<string, { name?: string; description?: string }>;
 }
@@ -303,7 +306,8 @@ export function validateArt(input: unknown, game: GameDefinition): Problem[] {
     enemies: Object.keys(game.enemies),
     levels: game.levels.map(({ id }) => id),
     difficulties: (game.difficulties ?? []).map(({ id }) => id),
-    projectiles: ['*', ...Object.values(game.towers).map(({ attack }) => attack.projectile)],
+    spells: Object.keys(game.spells ?? {}),
+    projectiles: ['*', ...[...Object.values(game.towers), ...Object.values(game.spells ?? {})].map(({ attack }) => attack.projectile)],
     props: legend.map(({ prop }) => prop),
     statuses: ['*', ...Object.values(game.towers).flatMap(({ attack, upgrades = [] }) => [attack, ...upgrades.map((upgrade) => upgrade.attack)]).flatMap((attack) => attack?.effects ?? []).map(({ type }) => type)],
   };
@@ -395,6 +399,7 @@ function checkTower(value: unknown, where: string, check: Checker): void {
 function checkProjectile(value: unknown, where: string, check: Checker): void {
   checkSprite(value, where, check);
   if (!isObject(value)) return;
+  check.number(value, 'falls', where, { min: 1, integer: true, optional: true });
   if (value.blast !== undefined) checkSprite(value.blast, `${where}.blast`, check);
   if (value.hit === undefined || (typeof value.hit === 'string' && value.hit !== '')) return;
   if (isObject(value.hit)) checkSprite(value.hit, `${where}.hit`, check);
@@ -490,7 +495,7 @@ function checkUi(ui: unknown, check: Checker): void {
   }
 }
 
-function checkArtTexts(texts: unknown, known: { towers: string[]; enemies: string[]; levels: string[]; difficulties: string[] }, check: Checker): void {
+function checkArtTexts(texts: unknown, known: { towers: string[]; enemies: string[]; levels: string[]; difficulties: string[]; spells: string[] }, check: Checker): void {
   if (texts === undefined || !check.object(texts, 'texts')) return;
   const keys = ['name', 'description'];
   if (texts.ui !== undefined) checkStrings(texts.ui, 'texts.ui', check);
@@ -501,6 +506,7 @@ function checkArtTexts(texts: unknown, known: { towers: string[]; enemies: strin
   checkGroup(texts, 'towers', known.towers, check, part, 'texts.towers');
   checkGroup(texts, 'enemies', known.enemies, check, part, 'texts.enemies');
   checkGroup(texts, 'levels', known.levels, check, part, 'texts.levels');
+  checkGroup(texts, 'spells', known.spells, check, part, 'texts.spells');
   checkGroup(texts, 'difficulties', known.difficulties, check, part, 'texts.difficulties');
   // Sin mirar los ids: este fichero también lo usa la compilación, que no puede leer el catálogo.
   if (isObject(texts.mechanics)) checkGroup(texts, 'mechanics', Object.keys(texts.mechanics), check, part, 'texts.mechanics');

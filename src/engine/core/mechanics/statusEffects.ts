@@ -53,7 +53,7 @@ export const statusEffects: Mechanic = {
   name: 'Efectos',
   description: 'Algunos ataques frenan, paran o dañan poco a poco.',
   defaults: {},
-  data: ['towers.*.attack.effects', 'towers.*.upgrades.*.attack.effects', 'enemies.*.immune'],
+  data: ['towers.*.attack.effects', 'towers.*.upgrades.*.attack.effects', 'spells.*.attack.effects', 'enemies.*.immune'],
 
   install(game) {
     game.hooks.on('hit', ({ attack, tower }, victim) => {
@@ -80,13 +80,16 @@ export const statusEffects: Mechanic = {
         tower.upgrades.forEach((upgrade: unknown, i) => isObject(upgrade) && checkAttack(upgrade, `towers.${id}.upgrades[${i}]`, check, used));
       }
     }
+    for (const [id, spell] of Object.entries(isObject(game.spells) ? game.spells : {})) {
+      if (isObject(spell)) checkAttack(spell, `spells.${id}`, check, used);
+    }
     if (!isObject(game.enemies)) return;
     for (const [id, enemy] of Object.entries(game.enemies)) {
       if (!isObject(enemy) || enemy.immune === undefined) continue;
       const where = `enemies.${id}.immune`;
       check.list(enemy.immune, where, 'un tipo de efecto').forEach((type, i) => {
         if (typeof type !== 'string' || type === '') check.expected(`${where}[${i}]`, type, 'un texto no vacío');
-        else if (!used.has(type)) check.note(`${where}[${i}]`, 'no se usa: ninguna torre hace ese efecto.');
+        else if (!used.has(type)) check.note(`${where}[${i}]`, 'no se usa: nada hace ese efecto.');
       });
     }
   },

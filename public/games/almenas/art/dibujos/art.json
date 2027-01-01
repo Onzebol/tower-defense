@@ -104,6 +104,8 @@
     }
   },
   "projectiles": {
+    "lluvia": { "image": "flecha.png", "size": 0.5, "rotate": true, "falls": 9 },
+    "helada": { "image": "esquirla.png", "size": 0.42, "anchor": [0.7, 0.5], "rotate": true, "blast": { "image": "estallido.png", "frames": 4, "size": 1.4 } },
     "flecha": { "image": "flecha.png", "size": 0.42, "rotate": true },
     "virote": { "image": "virote.png", "size": 0.52, "rotate": true },
     "hechizo": { "image": "hechizo.png", "size": 0.5, "anchor": [0.72, 0.5], "rotate": true, "hit": "#d3a6ff" },

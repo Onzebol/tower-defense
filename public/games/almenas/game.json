@@ -14,7 +14,23 @@
     "startingLives": 20,
     "timeBetweenWaves": 20
   },
-  "mechanics": { "areaDamage": true, "bosses": true, "earlyCall": { "bonusPerSecond": 1 }, "flying": true, "resistances": true, "selling": true, "statusEffects": true, "targeting": true, "upgrades": true },
+  "mechanics": { "areaDamage": true, "bosses": true, "earlyCall": { "bonusPerSecond": 1 }, "flying": true, "resistances": true, "selling": true, "spells": true, "statusEffects": true, "targeting": true, "upgrades": true },
+  "spells": {
+    "lluvia": {
+      "name": "Lluvia de flechas",
+      "cooldown": 40,
+      "radius": 1.4,
+      "strikes": 5,
+      "every": 0.4,
+      "attack": { "damage": 12, "damageType": "flechas", "projectile": "lluvia" }
+    },
+    "helada": {
+      "name": "Helada",
+      "cooldown": 45,
+      "radius": 1.7,
+      "attack": { "damage": 0, "projectile": "helada", "effects": [{ "type": "frío", "duration": 4, "speedFactor": 0.4 }] }
+    }
+  },
   "towers": {
     "arqueros": {
       "name": "Arqueros",

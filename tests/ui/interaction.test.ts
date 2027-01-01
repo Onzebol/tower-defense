@@ -12,6 +12,33 @@ const placing: Interaction = { mode: 'placing', towerId: 'arco', cell: null };
 const confirming: Interaction = { mode: 'confirming', towerId: 'arco', cell: [1, 0] };
 const press = (cell: Cell | null, pointer: 'mouse' | 'touch'): UserInput => ({ type: 'press', cell, pointer });
 
+describe('apuntar un hechizo', () => {
+  const aiming: Interaction = { mode: 'aiming', spellId: 'rayo', at: null };
+  const here = { x: 3.2, y: 1.7 };
+
+  it('su botón empieza a apuntar, y volver a pulsarlo cancela', () => {
+    for (const state of [IDLE, placing, confirming, { mode: 'selected', tower: 1 } as const, { ...aiming, spellId: 'otro' }]) {
+      expect(send(state, { type: 'aim', spellId: 'rayo' })).toEqual({ state: aiming });
+    }
+    expect(send({ ...aiming, at: here }, { type: 'aim', spellId: 'rayo' })).toEqual({ state: IDLE });
+    expect(send(aiming, { type: 'cancel' })).toEqual({ state: IDLE });
+    expect(send(aiming, { type: 'choose', towerId: 'arco' })).toEqual({ state: placing });
+  });
+
+  it('el área sigue al puntero, y al pulsar se lanza justo ahí, con ratón y con dedo', () => {
+    expect(send(aiming, { type: 'point', cell: [3, 1], at: here })).toEqual({ state: { ...aiming, at: here } });
+    expect(send({ ...aiming, at: here }, { type: 'point', cell: null, at: null })).toEqual({ state: aiming });
+    for (const pointer of ['mouse', 'touch'] as const) {
+      expect(send(aiming, { type: 'press', cell: [3, 1], at: here, pointer, tower: 4 })).toEqual({ state: IDLE, cast: { spellId: 'rayo', ...here } });
+    }
+  });
+
+  it('fuera del mapa no se lanza, y se sigue apuntando', () => {
+    expect(send({ ...aiming, at: here }, { type: 'press', cell: null, at: null, pointer: 'touch' })).toEqual({ state: aiming });
+    expect(send(aiming, { type: 'wave' })).toEqual({ state: aiming });
+  });
+});
+
 describe('interact', () => {
   it('elegir una torre en la barra pasa a «colocando»; elegir otra la cambia', () => {
     expect(send(IDLE, { type: 'choose', towerId: 'arco' })).toEqual({ state: placing });

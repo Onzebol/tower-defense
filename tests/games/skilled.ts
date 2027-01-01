@@ -76,3 +76,23 @@ function power(game: Game, towerId: string, attack: AttackDef, { ahead = 1, spla
   }
   return (health > 0 ? dealt / health : attack.damage) * (attack.splash ? splash : 1);
 }
+
+/** La misma estrategia, lanzando cada hechizo en cuanto puede donde más vida de enemigos coge. */
+export function withSpells(strategy: Strategy): Strategy {
+  let next = 0;
+  return (game) => {
+    strategy(game);
+    if (!game.spells || game.time < next) return;
+    // Mirar cuatro veces por segundo basta.
+    next = game.time + 0.25;
+    for (const { id, def } of game.spells.list) {
+      if (game.spells.refusal(id) !== null) continue;
+      const inside = (x: number, y: number) => game.enemies.filter((enemy) => Math.hypot(enemy.x - x, enemy.y - y) <= def.radius);
+      const best = game.enemies
+        .map(({ x, y }) => ({ x, y, worth: inside(x, y).reduce((sum, { health }) => sum + Math.min(health, 100), 0) }))
+        .sort((a, b) => b.worth - a.worth)[0];
+      // No lo gasta en uno suelto, salvo que sea grande.
+      if (best && best.worth >= 100) game.spells.cast(id, best.x, best.y);
+    }
+  };
+}

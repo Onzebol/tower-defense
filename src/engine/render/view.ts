@@ -139,12 +139,18 @@ export function screenDirection({ colAxis, rowAxis, cell }: View, dirX: number, 
   return { x: (dirX * colAxis.x + dirY * rowAxis.x) / cell, y: (dirX * colAxis.y + dirY * rowAxis.y) / cell };
 }
 
-/** Casilla que hay en un punto del lienzo, o `null` si cae fuera del mapa. */
-export function cellAt({ originX, originY, colAxis, rowAxis, cols, rows, frame }: View, px: number, py: number): Cell | null {
+/** Punto del mapa, en casillas, que hay en uno del lienzo. Puede caer fuera. */
+export function fromScreen({ originX, originY, colAxis, rowAxis }: View, px: number, py: number): Point {
   const [dx, dy] = [px - originX, py - originY];
   const area = colAxis.x * rowAxis.y - colAxis.y * rowAxis.x;
-  const col = Math.floor((dx * rowAxis.y - dy * rowAxis.x) / area);
-  const row = Math.floor((dy * colAxis.x - dx * colAxis.y) / area);
+  return { x: (dx * rowAxis.y - dy * rowAxis.x) / area, y: (dy * colAxis.x - dx * colAxis.y) / area };
+}
+
+/** Casilla que hay en un punto del lienzo, o `null` si cae fuera del mapa. */
+export function cellAt(view: View, px: number, py: number): Cell | null {
+  const { cols, rows, frame } = view;
+  const at = fromScreen(view, px, py);
+  const [col, row] = [Math.floor(at.x), Math.floor(at.y)];
   const inside = frame ? isInside(frame, [col, row]) : col >= 0 && row >= 0 && col < cols && row < rows;
   return inside ? [col, row] : null;
 }
