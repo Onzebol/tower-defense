@@ -105,6 +105,23 @@ export const STRINGS = {
   /** La dificultad: el título en el menú y lo que dice la ventana del final. */
   difficulty: 'Dificultad',
   playedOn: 'Dificultad: {difficulty}',
+  /** Las mejoras permanentes: su pantalla y el botón del menú. */
+  perks: 'Mejoras',
+  perksToSpend: '{left} ★ por gastar',
+  perksLeft: '★ {left} por gastar de {stars} ganadas',
+  perksAbout: 'Valen para todos los niveles. Cuentan las estrellas de todas las dificultades, y deshacer una las devuelve.',
+  perksReset: 'Deshacer todas',
+  perksBack: 'Volver al menú',
+  perkLevel: 'Nivel {level} de {levels}',
+  perkBuy: 'Comprar {name} por {cost} estrellas',
+  perkTooDear: '{name} cuesta {cost} estrellas: no te llegan',
+  perkUndo: 'Deshacer un nivel de {name}',
+  perkNone: 'Sin comprar',
+  perkFull: 'Completa',
+  perkDamage: '{value} de daño',
+  perkRange: '{value} de alcance',
+  perkMoney: '{value} de dinero inicial',
+  perkCooldown: '{value} de recarga de los hechizos',
   /** La campaña: el botón del nivel que toca y el estado de cada uno. */
   startLevel: 'Empezar: {level}',
   continueLevel: 'Continuar: {level}',

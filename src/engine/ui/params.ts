@@ -7,6 +7,8 @@ export interface Params {
   difficulty: string | null;
   /** Con `&libre` se abren todos los niveles de una campaña, para probarlos. */
   free: boolean;
+  /** Con `&mejoras`, la pantalla de las mejoras permanentes de ese juego. */
+  perks: boolean;
   /** Mecánicas que se encienden y se apagan para esta partida. */
   on: string[];
   off: string[];
@@ -16,7 +18,7 @@ export interface Params {
 export function parseParams(search: string): Params {
   const params = new URLSearchParams(search);
   const list = (key: string): string[] => (params.get(key) ?? '').split(',').map((id) => id.trim()).filter((id) => id !== '');
-  return { game: params.get('game'), level: params.get('level'), art: params.get('art'), difficulty: params.get('difficulty'), free: params.has('libre'), on: list('on'), off: list('off') };
+  return { game: params.get('game'), level: params.get('level'), art: params.get('art'), difficulty: params.get('difficulty'), free: params.has('libre'), perks: params.has('mejoras'), on: list('on'), off: list('off') };
 }
 
 export interface PlayOptions {
@@ -34,3 +36,6 @@ export function playUrl(game: string, level: string, { art, difficulty, free = f
   // Las comas valen en una dirección, y así se lee.
   return `?${params.toString().replaceAll('%2C', ',')}${free ? '&libre' : ''}`;
 }
+
+export const perksUrl = (game: string, { art, free = false }: Pick<PlayOptions, 'art' | 'free'> = {}): string =>
+  `?${new URLSearchParams({ game, ...(art !== undefined && { art }) }).toString()}&mejoras${free ? '&libre' : ''}`;

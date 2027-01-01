@@ -123,6 +123,9 @@ export class ChosenDifficulty {
   }
 }
 
+/** Con qué nombre se guardan las estrellas de una dificultad: la de por defecto no lleva. */
+export const marksKey = (def: GameDefinition, difficulty: string | undefined): string => (difficulty === defaultDifficulty(def)?.id ? '' : (difficulty ?? ''));
+
 export interface CampaignStep {
   level: LevelDef;
   state: 'open' | 'beaten' | 'closed';

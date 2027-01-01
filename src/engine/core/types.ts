@@ -32,9 +32,28 @@ export interface GameDefinition {
   stars?: number[];
   /** Las dificultades que se pueden elegir, de menos a más. Sin este campo no hay nada que elegir. */
   difficulties?: DifficultyDef[];
+  /** Mejoras para toda la campaña, que se compran con las estrellas ganadas. */
+  perks?: PerkDef[];
   /** Con `false`, el menú no enseña la lista para encender y apagar mecánicas. */
   mechanicsMenu?: boolean;
   levels: LevelDef[];
+}
+
+/** Lo que puede subir una mejora permanente. */
+export const PERK_EFFECTS = ['towerDamage', 'towerRange', 'startingMoney', 'spellCooldown'] as const;
+export type PerkEffect = (typeof PERK_EFFECTS)[number];
+
+/** Una mejora permanente. No confundir con `upgrades`, las de una torre durante la partida. */
+export interface PerkDef {
+  id: string;
+  name: string;
+  description?: string;
+  /** Las estrellas que cuesta cada nivel. */
+  costs: number[];
+  /** Lo que suma cada nivel, en partes: 0,05 es un 5 % más, y −0,1, un 10 % menos. */
+  each: Partial<Record<PerkEffect, number>>;
+  /** Las torres a las que sube el daño o el alcance. Sin este campo, todas. */
+  towers?: string[];
 }
 
 /** Una manera de jugar todo el juego. La etiqueta de cada nivel es otra cosa: `LevelDef.difficulty`. */

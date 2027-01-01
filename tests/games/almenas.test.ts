@@ -5,6 +5,7 @@ import { defaultDifficulty, withDifficulty } from '../../src/engine/core/difficu
 import { Game, STEP } from '../../src/engine/core/game';
 import type { AssembledGame } from '../../src/engine/core/levels';
 import { GameMap } from '../../src/engine/core/map';
+import { perksCost, withPerks } from '../../src/engine/core/perks';
 import { starResult } from '../../src/engine/core/stars';
 import type { GameDefinition } from '../../src/engine/core/types';
 import { validateArt, type ArtPack, type SpriteDef } from '../../src/engine/render/art';
@@ -187,6 +188,25 @@ function almenas({ game, problems }: AssembledGame): void {
       expect(wave).toBeLessThanOrEqual(3);
     });
 
+    describe('las mejoras permanentes', () => {
+      const all = Object.fromEntries(def.perks!.map(({ id, costs }) => [id, costs.length]));
+
+      it('una dificultad completa no las paga todas, y las tres sí', () => {
+        const stars = def.levels.length * (def.stars!.length + 1);
+        expect(perksCost(def, all)).toBeGreaterThan(stars * 2);
+        expect(perksCost(def, all)).toBeLessThanOrEqual(stars * def.difficulties!.length);
+      });
+
+      it.each([
+        ['el bot sencillo', () => withSpells(greedy())],
+        ['uno hábil', () => withSpells(skilled({ ahead: 3, splash: 3, slow: 20 }))],
+      ])('con todas, «El camino real» en Leyenda se gana, pero cuesta vidas: %s', (_, make) => {
+        const { phase, lives } = playLevel(withPerks(withDifficulty(def, 'leyenda'), all), 'camino-real', make());
+        expect(phase).toBe('won');
+        expect(lives).toBeLessThan(def.rules.startingLives);
+      });
+    });
+
     it('los hechizos salvan un nivel que sin ellos se pierde por poco', () => {
       const play = (strategy: ReturnType<typeof greedy>) => playLevel(withDifficulty(def, 'leyenda'), 'camino-real', strategy).phase;
       expect([play(greedy()), play(withSpells(greedy()))]).toEqual(['lost', 'won']);
@@ -261,7 +281,7 @@ function almenas({ game, problems }: AssembledGame): void {
     });
 
     it.each(Object.keys(def.towers))('en «El camino real» no basta con una sola clase de torre: solo con «%s» se pierde', (id) => {
-      expect(play('camino-real', { towers: { [id]: def.towers[id]! } }).phase).toBe('lost');
+      expect(play('camino-real', { towers: { [id]: def.towers[id]! }, perks: undefined } as never).phase).toBe('lost');
     });
 
     it('el ariete no se frena con el frío, y la bombarda es lo que más daño le hace por moneda', () => {
