@@ -30,9 +30,24 @@ export interface GameDefinition {
    * Sin este campo no hay estrellas.
    */
   stars?: number[];
+  /** Las dificultades que se pueden elegir, de menos a más. Sin este campo no hay nada que elegir. */
+  difficulties?: DifficultyDef[];
   /** Con `false`, el menú no enseña la lista para encender y apagar mecánicas. */
   mechanicsMenu?: boolean;
   levels: LevelDef[];
+}
+
+/** Una manera de jugar todo el juego. La etiqueta de cada nivel es otra cosa: `LevelDef.difficulty`. */
+export interface DifficultyDef {
+  id: string;
+  name: string;
+  description?: string;
+  /** Por cuánto se multiplica la vida de los enemigos. Por defecto, 1. */
+  enemyHealth?: number;
+  /** Por cuánto se multiplica el dinero inicial. Por defecto, 1. */
+  startingMoney?: number;
+  /** La que viene elegida. Si no lo dice ninguna, la primera. */
+  default?: boolean;
 }
 
 export interface RulesDef {

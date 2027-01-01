@@ -176,6 +176,60 @@
   accent-color: var(--highlight);
 }
 
+.menu-difficulty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.menu-difficulty legend {
+  margin-bottom: 6px;
+  color: var(--soft);
+}
+
+.menu-difficulty label {
+  position: relative;
+  display: grid;
+  flex: 1 0 86px;
+  place-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.menu-difficulty label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-fill);
+  font-weight: 700;
+}
+
+.menu-difficulty label:has(:focus-visible) {
+  outline: 3px solid var(--highlight);
+  outline-offset: 2px;
+}
+
+/* La casilla entera es el botón: el círculo no se ve, pero sigue ahí para el teclado y los lectores. */
+.menu-difficulty input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.menu-difficulty p {
+  flex-basis: 100%;
+}
+
 .menu-mechanics {
   border: 2px solid var(--border);
   border-radius: var(--radius);

@@ -1,7 +1,7 @@
 import type { ArtPack } from '../render/art';
 import { artChoices } from '../render/look';
 import { CATALOG } from '../core/mechanics';
-import type { GameDefinition } from '../core/types';
+import type { DifficultyDef, GameDefinition } from '../core/types';
 import type { Say } from '../strings';
 import { button, element } from './dom';
 import type { LoadedGames } from './loadGames';
@@ -28,15 +28,20 @@ export interface MenuOptions {
   /** Las mecánicas cambiadas en un juego. */
   mechanicsOf(gameId: string): MechanicsChange;
   onMechanics(gameId: string, change: MechanicsChange): void;
-  /** Los niveles superados de un juego, con su mejor marca de estrellas. */
+  /** Los niveles superados de un juego, en cualquier dificultad. */
+  beatenOf(gameId: string): ReadonlySet<string>;
+  /** La mejor marca de cada nivel en la dificultad elegida. */
   starsOf(gameId: string): ReadonlyMap<string, number>;
+  /** La dificultad elegida, si el juego tiene varias. */
+  difficultyOf(gameId: string): string | undefined;
+  onDifficulty(gameId: string, id: string): void;
   /** Todos los niveles abiertos, para probar. */
   free: boolean;
   onPlay(gameId: string, levelId: string): void;
 }
 
 /** El menú para elegir juego y nivel, y los juegos que no se han podido cargar. */
-export function createMenu({ games, art, failures }: LoadedGames, { title, sayFor, notice, panel, artOf, packOf, onArt, mechanicsOf, onMechanics, starsOf, free, onPlay }: MenuOptions): HTMLElement {
+export function createMenu({ games, art, failures }: LoadedGames, { title, sayFor, notice, panel, artOf, packOf, onArt, mechanicsOf, onMechanics, beatenOf, starsOf, difficultyOf, onDifficulty, free, onPlay }: MenuOptions): HTMLElement {
   const menu = element('div', 'menu');
   menu.append(element('h1', '', title));
   if (notice) {
@@ -57,15 +62,29 @@ export function createMenu({ games, art, failures }: LoadedGames, { title, sayFo
     card.replaceChildren(element('h2', '', game.name));
     if (game.description) card.append(element('p', '', game.description));
     const best = starsOf(game.id);
-    const beaten = new Set(best.keys());
+    const beaten = beatenOf(game.id);
+    if (game.difficulties) {
+      card.append(
+        difficultyPicker(game.id, game.difficulties, difficultyOf(game.id), say, (chosen) => {
+          onDifficulty(game.id, chosen);
+          fill(card, def);
+          card.querySelector<HTMLInputElement>('.menu-difficulty :checked')?.focus();
+        }),
+      );
+    }
     if (game.stars) card.append(starCount(starTotal(game, best), say));
     if (game.campaign) card.append(campaignHead(game, beaten, say, (levelId) => onPlay(game.id, levelId)));
-    for (const step of campaignSteps(game, beaten, free)) card.append(levelButton(step, game.stars && best.has(step.level.id) ? { won: best.get(step.level.id)!, total: game.stars.length + 1 } : null, say, () => onPlay(game.id, step.level.id)));
+    for (const step of campaignSteps(game, beaten, free)) {
+      const { id } = step.level;
+      // Superado solo en otra dificultad, salen todas por conseguir.
+      const stars = game.stars && beaten.has(id) ? { won: best.get(id) ?? 0, total: game.stars.length + 1 } : null;
+      card.append(levelButton(step, stars, say, () => onPlay(game.id, id)));
+    }
     if (showsMechanics(game, free)) card.append(mechanicsPicker(game, pack, say, mechanicsOf(game.id), (change) => onMechanics(game.id, change)));
     const packs = art[game.id] ?? [];
     if (packs.length > 0) {
       const choices = artChoices(packs).map((id) => ({ id, name: packOf(def.id, id).name }));
-      const picker = artPicker(say('look'), def.id, choices, artOf(def.id), (chosen) => {
+      const picker = radioPicker('menu-art', say('look'), `aspecto-${def.id}`, choices, artOf(def.id), (chosen) => {
         onArt(def.id, chosen);
         fill(card, def);
         card.querySelector<HTMLInputElement>('.menu-art :checked')?.focus();
@@ -180,13 +199,20 @@ function mechanicsPicker(game: GameDefinition, pack: ArtPack, say: Say, initial:
   return picker;
 }
 
-function artPicker(title: string, gameId: string, choices: { id: string; name: string }[], current: string, onChange: (art: string) => void): HTMLElement {
-  const picker = element('fieldset', 'menu-art');
+function difficultyPicker(gameId: string, difficulties: readonly DifficultyDef[], current: string | undefined, say: Say, onChange: (id: string) => void): HTMLElement {
+  const picker = radioPicker('menu-difficulty', say('difficulty'), `dificultad-${gameId}`, difficulties, current, onChange);
+  const about = difficulties.find(({ id }) => id === current)?.description;
+  if (about) picker.append(element('p', '', about));
+  return picker;
+}
+
+function radioPicker(className: string, title: string, group: string, choices: readonly { id: string; name: string }[], current: string | undefined, onChange: (id: string) => void): HTMLElement {
+  const picker = element('fieldset', className);
   picker.append(element('legend', '', title));
   for (const { id, name } of choices) {
     const option = element('input');
     option.type = 'radio';
-    option.name = `aspecto-${gameId}`;
+    option.name = group;
     option.checked = id === current;
     option.addEventListener('change', () => onChange(id));
     const label = element('label', '', name);

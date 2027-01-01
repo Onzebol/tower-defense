@@ -543,6 +543,10 @@
   text-align: center;
 }
 
+.play-end-box .play-end-difficulty {
+  color: var(--soft);
+}
+
 .play-end-actions {
   display: flex;
   flex-wrap: wrap;

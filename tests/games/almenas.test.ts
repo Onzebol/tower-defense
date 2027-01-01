@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bestCell, greedy, passive, playLevel } from '../../src/engine/core/bot';
+import { defaultDifficulty, withDifficulty } from '../../src/engine/core/difficulty';
 import { Game, STEP } from '../../src/engine/core/game';
 import type { AssembledGame } from '../../src/engine/core/levels';
 import { GameMap } from '../../src/engine/core/map';
@@ -8,6 +9,7 @@ import { starResult } from '../../src/engine/core/stars';
 import type { GameDefinition } from '../../src/engine/core/types';
 import { validateArt, type ArtPack, type SpriteDef } from '../../src/engine/render/art';
 import { loaderOf } from './disk';
+import { skilled } from './skilled';
 
 /** Lo que se le exige a «Almenas» y no a cualquier juego. En una copia del repo sin él, no hay nada que probar. */
 
@@ -141,6 +143,34 @@ function almenas({ game, problems }: AssembledGame): void {
     it('es una campaña que va de básico a experto', () => {
       expect(def.campaign).toBe(true);
       expect(def.levels.map(({ difficulty }) => difficulty)).toEqual(['Básico', 'Fácil', 'Medio', 'Avanzado', 'Difícil', 'Experto']);
+    });
+
+    describe('en cada dificultad', () => {
+      const on = (id: string) => withDifficulty(def, id);
+
+      it('son Escudero, Caballero y Leyenda, y la de siempre es Caballero', () => {
+        expect(def.difficulties?.map(({ name }) => name)).toEqual(['Escudero', 'Caballero', 'Leyenda']);
+        expect(defaultDifficulty(def)?.id).toBe('caballero');
+        expect(on('caballero')).toEqual(def);
+      });
+
+      it.each(levels)('en Escudero, hasta el bot sencillo gana «%s» con 18 vidas o más', (id) => {
+        const { phase, lives } = playLevel(on('escudero'), id, greedy());
+        expect(phase).toBe('won');
+        expect(lives).toBeGreaterThanOrEqual(18);
+      });
+
+      it.each(levels)('en Leyenda, «%s» se puede ganar jugando bien', (id) => {
+        const { phase } = playLevel(on('leyenda'), id, skilled(id === 'el-bosque' ? { ahead: 1, patience: 1 } : { ahead: 3, splash: 3, slow: 20, patience: 1 }));
+        expect(phase).toBe('won');
+      });
+
+      it('en Leyenda, al bot sencillo no le basta con lo que le basta en Caballero', () => {
+        const simple = (id: string, level: string) => playLevel(on(id), level, greedy());
+        expect(simple('caballero', 'camino-real').phase).toBe('won');
+        expect(simple('leyenda', 'camino-real').phase).toBe('lost');
+        expect(simple('leyenda', 'dos-frentes').lives).toBeLessThan(simple('caballero', 'dos-frentes').lives);
+      });
     });
 
     it('da tres estrellas con 18 vidas de 20 y dos con 10', () => {

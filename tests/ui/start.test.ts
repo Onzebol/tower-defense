@@ -35,7 +35,7 @@ describe('StepLoop', () => {
 });
 
 describe('parámetros de la URL', () => {
-  const none = { game: null, level: null, art: null, free: false, on: [], off: [] };
+  const none = { game: null, level: null, art: null, difficulty: null, free: false, on: [], off: [] };
 
   it('da el juego y el nivel, e ignora lo que no conoce', () => {
     expect(parseParams('?game=castillos&level=camino-real')).toEqual({ ...none, game: 'castillos', level: 'camino-real' });
@@ -52,7 +52,7 @@ describe('parámetros de la URL', () => {
 
   it('playUrl hace el camino contrario', () => {
     expect(parseParams(playUrl('a&b', 'uno dos'))).toEqual({ ...none, game: 'a&b', level: 'uno dos' });
-    const full = { art: 'dibujos', free: true, on: ['x', 'y'], off: ['z'] };
+    const full = { art: 'dibujos', difficulty: 'leyenda', free: true, on: ['x', 'y'], off: ['z'] };
     expect(parseParams(playUrl('a', 'b', full))).toEqual({ game: 'a', level: 'b', ...full });
   });
 

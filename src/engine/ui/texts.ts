@@ -3,10 +3,10 @@ import type { ArtPack } from '../render/art';
 
 /** Los nombres de las cosas de un juego, que el estilo puede cambiar sin tocar las reglas. */
 
-type Kind = 'towers' | 'enemies' | 'levels';
+type Kind = 'towers' | 'enemies' | 'levels' | 'difficulties';
 
 export function displayName(game: GameDefinition, pack: ArtPack, kind: Kind, id: string): string {
-  const own = kind === 'levels' ? game.levels.find((level) => level.id === id) : game[kind][id];
+  const own = kind === 'levels' || kind === 'difficulties' ? game[kind]?.find((item) => item.id === id) : game[kind][id];
   return pack.texts?.[kind]?.[id]?.name ?? own?.name ?? id;
 }
 
@@ -28,5 +28,6 @@ export function withTexts(game: GameDefinition, pack: ArtPack): GameDefinition {
     towers: dressAll('towers', game.towers),
     enemies: dressAll('enemies', game.enemies),
     levels: game.levels.map((level) => dress('levels', level.id, level)),
+    ...(game.difficulties && { difficulties: game.difficulties.map((difficulty) => dress('difficulties', difficulty.id, difficulty)) }),
   };
 }

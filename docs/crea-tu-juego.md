@@ -69,6 +69,18 @@ Lo que no tiene dibujo se pinta con una forma y su inicial, así que se puede ju
 
 **Estrellas:** con `"stars": [0.5, 0.9]` en `game.json`, ganar un nivel da una estrella, y otra por cada límite alcanzado: aquí, acabar con la mitad de las vidas iniciales y con el 90 %. Puede haber más o menos límites. Se guarda la mejor marca, y el menú enseña las de cada nivel y el total. Las partidas de prueba no las dan.
 
+**Dificultades:** con `difficulties` en `game.json`, el menú deja elegir cómo jugar todo el juego. Cada una multiplica la vida de los enemigos y el dinero inicial; lo que no se dice queda como está:
+
+```json
+"difficulties": [
+  { "id": "facil", "name": "Fácil", "description": "Para empezar.", "enemyHealth": 0.8, "startingMoney": 1.25 },
+  { "id": "normal", "name": "Normal", "default": true },
+  { "id": "dificil", "name": "Difícil", "enemyHealth": 1.2 }
+]
+```
+
+La campaña es la misma en todas, y las estrellas van aparte en cada una. Un estilo les puede cambiar el nombre con `texts.difficulties`, y `&difficulty=dificil` en la dirección abre una partida en esa. No es lo mismo que `difficulty` en un nivel, que solo es su etiqueta.
+
 **Probar mecánicas:** en el menú, «Mecánicas» las enciende y las apaga sin tocar ningún fichero, y «Copiar para game.json» da el campo `mechanics` con lo elegido. También por dirección: `&on=flying&off=selling,upgrades`. Ganar así no cuenta para la campaña. Para que tus jugadores no vean la lista, pon `"mechanicsMenu": false` en `game.json`; con `?libre` te sigue saliendo a ti. Sus nombres se cambian en `texts.mechanics` del estilo.
 
 **Reglas de cada nivel:** en su fichero se puede poner cualquiera de estos campos. `nivel-2` de la plantilla los usa todos.

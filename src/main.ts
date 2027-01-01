@@ -1,4 +1,5 @@
 import appJson from '../app.json';
+import { defaultDifficulty, findDifficulty, withDifficulty } from './engine/core/difficulty';
 import { Game, STEP } from './engine/core/game';
 import { CATALOG, mechanicsCheck, type MechanicSettings } from './engine/core/mechanics';
 import type { GameDefinition } from './engine/core/types';
@@ -15,7 +16,7 @@ import { mechanicsChoice, type MechanicsChange } from './engine/ui/mechanicsChoi
 import { createMenu } from './engine/ui/menu';
 import { parseParams, playUrl } from './engine/ui/params';
 import { PlayScreen, type WinOffer } from './engine/ui/playScreen';
-import { afterWin, campaignSteps, Progress } from './engine/ui/progress';
+import { afterWin, campaignSteps, ChosenDifficulty, Progress } from './engine/ui/progress';
 import { applySkin, loadFont } from './engine/ui/skin';
 import { withTexts } from './engine/ui/texts';
 import { createAppPanel } from './pwa/app';
@@ -33,6 +34,7 @@ const sayFor = (pack?: ArtPack): Say => createSay(config.texts, pack?.texts?.ui)
 const appPanel = createAppPanel(sayFor());
 const loaded = await loadGames(fetchJson);
 const progress = new Progress(() => localStorage);
+const chosenDifficulty = new ChosenDifficulty(() => localStorage);
 let closeScreen = (): void => {};
 /** Cada visita a una dirección; si llega otra mientras se cargaba el arte, la primera se abandona. */
 let visit = 0;
@@ -52,7 +54,8 @@ async function route(): Promise<void> {
   // Con el juego solo, se abre su primer nivel.
   const level = def?.levels.find(({ id }) => params.level === null || id === params.level);
   // Al medir se juega cualquiera: no es una partida de verdad.
-  const free = params.free || new URLSearchParams(location.search).has('medir');
+  const measuring = new URLSearchParams(location.search).has('medir');
+  const free = params.free || measuring;
   const closed = def && level && campaignSteps(def, progress.of(def.id), free).find((step) => step.level === level && step.state === 'closed');
   const choice = def && mechanicsChoice(def, CATALOG, params);
   const broken = choice?.changed ? validateGame(def, [mechanicsCheck(CATALOG, choice.overrides)]).find((problem) => problem.level === 'error') : undefined;
@@ -60,6 +63,10 @@ async function route(): Promise<void> {
   if (def && level && choice && !closed && !broken) {
     const { id, missing } = chooseArt(loaded.art[def.id] ?? [], params.art);
     chosenArt.set(def.id, id);
+    const asked = findDifficulty(def, params.difficulty);
+    if (asked && !measuring) chosenDifficulty.set(def.id, asked.id);
+    // Las medidas se comparan entre sí: siempre con la misma.
+    const difficulty = measuring ? undefined : chosenDifficulty.of(def)?.id;
     const art = await artOf(def, id);
     if (current !== visit) return;
     const say = sayFor(art.pack);
@@ -69,7 +76,7 @@ async function route(): Promise<void> {
     if (missing) notice = say('missingLook', { look: params.art!, used: id });
     if (art.problems.some((problem) => problem.level === 'error')) notice = say('brokenLook', { look: id });
     applySkin(document.documentElement, art.pack);
-    return play(withTexts(def, art.pack), level.id, art, say, { notice, overrides: choice.changed ? choice.overrides : undefined });
+    return play(withTexts(withDifficulty(def, difficulty), art.pack), level.id, art, say, { notice, difficulty, overrides: choice.changed ? choice.overrides : undefined });
   }
 
   const packs = await packsLoaded();
@@ -92,7 +99,10 @@ async function route(): Promise<void> {
     onArt: (gameId, art) => chosenArt.set(gameId, art),
     mechanicsOf: (gameId) => chosenMechanics.get(gameId) ?? { on: [], off: [] },
     onMechanics: (gameId, change) => chosenMechanics.set(gameId, change),
-    starsOf: (gameId) => progress.starsOf(gameId),
+    beatenOf: (gameId) => progress.of(gameId),
+    starsOf: (gameId) => progress.starsOf(gameId, marksKey(gameId, difficultyOf(gameId))),
+    difficultyOf,
+    onDifficulty: (gameId, id) => chosenDifficulty.set(gameId, id),
     free: params.free,
     onPlay: goToLevel,
   });
@@ -100,22 +110,33 @@ async function route(): Promise<void> {
   closeScreen = () => menu.remove();
 }
 
-/** Abre un nivel con el aspecto y las mecánicas elegidos para ese juego. */
+const difficultyOf = (gameId: string): string | undefined => {
+  const def = loaded.games.find(({ id }) => id === gameId);
+  return def && chosenDifficulty.of(def)?.id;
+};
+
+/** Con qué nombre se guardan las estrellas de una dificultad: la de por defecto no lleva. */
+const marksKey = (gameId: string, difficulty: string | undefined): string => {
+  const def = loaded.games.find(({ id }) => id === gameId);
+  return def && difficulty !== defaultDifficulty(def)?.id ? (difficulty ?? '') : '';
+};
+
+/** Abre un nivel con el aspecto, la dificultad y las mecánicas elegidos para ese juego. */
 function goToLevel(gameId: string, levelId: string): void {
   const packs = loaded.art[gameId] ?? [];
-  goTo(playUrl(gameId, levelId, { art: packs.length > 0 ? currentArt(gameId) : undefined, free: parseParams(location.search).free, ...chosenMechanics.get(gameId) }));
+  goTo(playUrl(gameId, levelId, { art: packs.length > 0 ? currentArt(gameId) : undefined, difficulty: difficultyOf(gameId), free: parseParams(location.search).free, ...chosenMechanics.get(gameId) }));
 }
 
 /** Apunta la victoria y dice qué viene después. Con las mecánicas cambiadas, una campaña no avanza. */
-function win(def: GameDefinition, game: Game, say: Say, trial: boolean): WinOffer {
+function win(def: GameDefinition, game: Game, say: Say, trial: boolean, difficulty: string | undefined): WinOffer {
   const levelId = game.level.id;
   if (def.campaign && trial) return { text: say('trialWon') };
   const stars = def.stars && !trial ? starResult(def.stars, game.lives, game.def.rules.startingLives) : undefined;
-  if (def.campaign || stars) progress.win(def.id, levelId, stars?.won);
+  if (def.campaign || stars) progress.win(def.id, levelId, stars?.won, marksKey(def.id, difficulty));
   const { next, complete } = afterWin(def, progress.of(def.id), levelId);
   if (!next) return { stars, ...(complete && { text: say('campaignDone') }) };
-  const { name: level, difficulty } = next;
-  const text = difficulty ? say('nextUpDifficulty', { level, difficulty: difficulty.toLowerCase() }) : say('nextUp', { level });
+  const { name: level, difficulty: tag } = next;
+  const text = tag ? say('nextUpDifficulty', { level, difficulty: tag.toLowerCase() }) : say('nextUp', { level });
   return { stars, text, onNext: () => goToLevel(def.id, next.id) };
 }
 
@@ -161,15 +182,16 @@ function goTo(url: string): void {
   void route();
 }
 
-function play(def: GameDefinition, levelId: string, art: LoadedArt, say: Say, { notice, overrides }: { notice: string | undefined; overrides: MechanicSettings | undefined }): void {
+function play(def: GameDefinition, levelId: string, art: LoadedArt, say: Say, { notice, difficulty, overrides }: { notice: string | undefined; difficulty: string | undefined; overrides: MechanicSettings | undefined }): void {
   const measuring = new URLSearchParams(location.search).has('medir');
   const game = measuring ? heavyGame(def, levelId) : new Game(def, levelId, { say, ...(overrides && { mechanics: overrides }) });
   const screen = new PlayScreen(app!, game, {
     art,
     say,
     notice,
+    difficulty: findDifficulty(def, difficulty)?.name,
     onRetry: () => void route(),
-    onWin: measuring ? undefined : () => win(def, game, say, overrides !== undefined),
+    onWin: measuring ? undefined : () => win(def, game, say, overrides !== undefined, difficulty),
     onMenu: () => goTo(location.pathname + (parseParams(location.search).free ? '?libre' : '')),
   });
   const measure = measuring ? startMeasure(game) : null;
