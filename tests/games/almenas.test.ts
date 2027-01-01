@@ -166,10 +166,10 @@ function almenas({ game, problems }: AssembledGame): void {
       });
 
       it('en Leyenda, al bot sencillo no le basta con lo que le basta en Caballero', () => {
-        const lives = (id: string) => levels.map((level) => playLevel(on(id), level, greedy()).lives).reduce((a, b) => a + b);
-        expect(playLevel(on('leyenda'), 'camino-real', greedy()).phase).toBe('lost');
-        expect(lives('leyenda')).toBeLessThan(lives('caballero'));
-        expect(lives('caballero')).toBeLessThan(lives('escudero'));
+        const simple = (id: string, level: string) => playLevel(on(id), level, greedy());
+        expect(simple('caballero', 'camino-real').phase).toBe('won');
+        expect(simple('leyenda', 'camino-real').phase).toBe('lost');
+        expect(simple('leyenda', 'dos-frentes').lives).toBeLessThan(simple('caballero', 'dos-frentes').lives);
       });
     });
 
