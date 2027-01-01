@@ -28,6 +28,9 @@ export type Effect = Point &
 /** Segundos de partida que se ve cada uno. */
 export const DURATION: Record<Effect['kind'], number> = { blast: BLAST_TIME, hit: 0.18, beam: 0.14, kill: 0.9, leak: 1.3 };
 
+/** Segundos desde que acaba la partida hasta que se dice cómo: da tiempo a que terminen los efectos y a ver el mapa. */
+export const END_DELAY = 1.4;
+
 export function effectsFor(moment: Moment): Effect[] {
   if (moment.type !== 'impact') {
     const { type: kind, enemy } = moment;

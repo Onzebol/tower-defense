@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/engine/core/game';
 import type { AttackDef, GameDefinition } from '../../src/engine/core/types';
 import type { ArtEffects, EnemyArt, LoadedArt, ProjectileArt, TowerArt } from '../../src/engine/render/art';
-import { DURATION } from '../../src/engine/render/effects';
+import { DURATION, END_DELAY } from '../../src/engine/render/effects';
 import { Renderer } from '../../src/engine/render/renderer';
 import { toGrid } from '../../src/engine/core/isometric';
 import { toScreen } from '../../src/engine/render/view';
@@ -705,9 +705,9 @@ describe('los efectos de la partida', () => {
     renderer.resize(800, 400);
     const enemy = Object.assign(game.spawn('peon'), { x: 3.5, y: 1.5 });
     const tower = game.build('torre', 4, 0)!;
-    const draw = () => {
+    const draw = (sinceEnd = 0) => {
       canvas.calls.length = 0;
-      renderer.render();
+      renderer.render({ sinceEnd });
       return structuredClone(canvas.calls.map(({ name, args }) => [name, args.filter((arg) => typeof arg === 'number')]));
     };
     const hit = () => game.hooks.emit('impact', { tower, attack: def.towers.torre!.attack, x: enemy.x, y: enemy.y, target: enemy });
@@ -770,11 +770,21 @@ describe('los efectos de la partida', () => {
     expect(draw().length).toBe(quiet);
   });
 
-  it('con la partida acabada no queda ninguno a medias', () => {
+  it('con la partida acabada siguen hasta su final, aunque su tiempo se haya parado', () => {
     const { game, enemy, draw } = scene();
-    const quiet = draw();
+    const quiet = draw(0);
     game.hooks.emit('enemyLeaked', enemy);
     game.phase = 'lost';
-    expect(draw()).toEqual(quiet);
+    const first = draw(0);
+    expect(first).not.toEqual(quiet);
+    const later = draw(DURATION.leak / 2);
+    expect(later).not.toEqual(quiet);
+    expect(later).not.toEqual(first);
+    expect(draw(END_DELAY)).toEqual(quiet);
+  });
+
+  it('la ventana del final espera a que acabe el más largo', () => {
+    expect(END_DELAY).toBeGreaterThanOrEqual(Math.max(...Object.values(DURATION)));
+    expect(END_DELAY).toBeLessThan(2);
   });
 });
