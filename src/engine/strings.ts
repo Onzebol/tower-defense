@@ -83,6 +83,8 @@ export const STRINGS = {
   menu: 'Menú',
   pause: 'Pausa',
   resume: 'Continuar',
+  soundOff: 'Quitar el sonido',
+  soundOn: 'Poner el sonido',
   paused: 'En pausa',
   speed: 'Velocidad ×{speed}',
   towerCost: '{name}, cuesta {cost}',

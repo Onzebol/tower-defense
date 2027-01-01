@@ -1,0 +1,14 @@
+.sound-button svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: 0 auto;
+  fill: currentcolor;
+}
+
+.sound-button .sound-line {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
