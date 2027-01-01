@@ -1,7 +1,7 @@
 {
   "id": "camino-real",
   "name": "El camino real",
-  "description": "El ejército entero, en oleadas cada vez mayores.",
+  "description": "El ejército entero, y al final su jefe: el señor de la guerra.",
   "difficulty": "Experto",
   "map": {
     "cols": 16,
@@ -37,8 +37,8 @@
     { "reward": 25, "groups": [{ "enemy": "caballero", "count": 3, "interval": 2.1 }, { "enemy": "peon", "count": 11, "interval": 0.6, "delay": 4 }] },
     { "reward": 30, "groups": [{ "enemy": "jinete", "count": 29, "interval": 0.4 }, { "enemy": "peon", "count": 14, "interval": 0.5, "delay": 4 }, { "enemy": "murcielago", "count": 8, "interval": 0.7, "delay": 7 }] },
     { "reward": 30, "groups": [{ "enemy": "peon", "count": 41, "interval": 0.3 }, { "enemy": "caballero", "count": 6, "interval": 1.25, "delay": 5 }] },
-    { "reward": 35, "groups": [{ "enemy": "caballero", "count": 13, "interval": 0.9 }, { "enemy": "jinete", "count": 19, "interval": 0.35, "delay": 6 }, { "enemy": "murcielago", "count": 12, "interval": 0.5, "delay": 8 }] },
-    { "reward": 40, "groups": [{ "enemy": "caballero", "count": 12, "interval": 0.85 }, { "enemy": "peon", "count": 36, "interval": 0.3, "delay": 4 }, { "enemy": "jinete", "count": 26, "interval": 0.3, "delay": 8 }] },
-    { "groups": [{ "enemy": "caballero", "count": 18, "interval": 0.8 }, { "enemy": "peon", "count": 36, "interval": 0.3, "delay": 4 }, { "enemy": "murcielago", "count": 24, "interval": 0.35, "delay": 10 }] }
+    { "reward": 35, "groups": [{ "enemy": "ariete", "count": 2, "interval": 5 }, { "enemy": "caballero", "count": 7, "interval": 1.2, "delay": 2 }, { "enemy": "jinete", "count": 19, "interval": 0.35, "delay": 6 }, { "enemy": "murcielago", "count": 12, "interval": 0.5, "delay": 8 }] },
+    { "reward": 40, "groups": [{ "enemy": "ariete", "count": 2, "interval": 5 }, { "enemy": "caballero", "count": 6, "interval": 1.2, "delay": 2 }, { "enemy": "peon", "count": 36, "interval": 0.3, "delay": 4 }, { "enemy": "jinete", "count": 26, "interval": 0.3, "delay": 8 }] },
+    { "groups": [{ "enemy": "senor", "count": 1 }, { "enemy": "caballero", "count": 10, "interval": 1, "delay": 3 }, { "enemy": "peon", "count": 36, "interval": 0.3, "delay": 5 }, { "enemy": "murcielago", "count": 20, "interval": 0.4, "delay": 10 }] }
   ]
 }

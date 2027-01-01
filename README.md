@@ -8,7 +8,7 @@ Motor de juegos tower defense configurable por datos. Un juego nuevo se crea con
 
 ## Estado
 
-Ya se puede jugar a «Almenas», el primer juego, con sus cuatro niveles, tres torres y tres enemigos dibujados y animados. El trabajo está repartido en [hitos](https://github.com/Onzebol/tower-defense/milestones) e [issues](https://github.com/Onzebol/tower-defense/issues).
+Ya se puede jugar a «Almenas», el primer juego, con sus cinco niveles, cinco torres y seis enemigos dibujados y animados. El trabajo está repartido en [hitos](https://github.com/Onzebol/tower-defense/milestones) e [issues](https://github.com/Onzebol/tower-defense/issues).
 
 ## Instalar y actualizar
 

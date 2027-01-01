@@ -26,6 +26,8 @@
 | `hechicera-angulos.png` | Gemini, en la web | 2026-12-31 | El de `hechicera-angulos.png`, en el mismo encargo, con `mago-angulos.png` de referencia |
 | `estallido.png` | Gemini, en la web | 2026-12-31 | El de `estallido.png`, en el mismo encargo, con `explosion.png` de referencia |
 | `murcielago.png` | Gemini, en la web | 2026-12-31 | El de `murcielago.png`, en el mismo encargo, con el lancero de los tres `enemigos-*.png` de referencia |
+| `ariete.png` | Gemini, en la web | 2027-01-01 | El de `ariete.png`, en el mismo encargo, con el lancero de los tres `enemigos-*.png` de referencia |
+| `senor.png` | Gemini, en la web | 2027-01-01 | El de `senor.png`, en el mismo encargo, con el caballero de los tres `enemigos-*.png` de referencia |
 
 Los dibujos sueltos salen de estas hojas con [`scripts/preparar-imagenes.mjs`](../../scripts/README.md):
 
@@ -84,6 +86,12 @@ node scripts/preparar-imagenes.mjs arte-original/almenas/estallido.png \
 node scripts/preparar-imagenes.mjs arte-original/almenas/murcielago.png \
   --salida public/games/almenas/art/dibujos --interior --rejilla 4x3 \
   --nombres murcielago,murcielago,murcielago,murcielago,murcielago-frente,murcielago-frente,murcielago-frente,murcielago-frente,murcielago-espalda,murcielago-espalda,murcielago-espalda,murcielago-espalda
+node scripts/preparar-imagenes.mjs arte-original/almenas/ariete.png \
+  --salida public/games/almenas/art/dibujos --interior --rejilla 4x3 \
+  --nombres ariete,ariete,ariete,ariete,ariete-frente,ariete-frente,ariete-frente,ariete-frente,ariete-espalda,ariete-espalda,ariete-espalda,ariete-espalda
+node scripts/preparar-imagenes.mjs arte-original/almenas/senor.png \
+  --salida public/games/almenas/art/dibujos --interior --rejilla 4x3 \
+  --nombres senor,senor,senor,senor,senor-frente,senor-frente,senor-frente,senor-frente,senor-espalda,senor-espalda,senor-espalda,senor-espalda
 ```
 
 La explosión es la hoja entera sin fondo: sus cuatro fotogramas ya vienen centrados en celdas iguales.

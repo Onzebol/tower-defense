@@ -178,6 +178,30 @@ function almenas({ game, problems }: AssembledGame): void {
       expect(play('camino-real', { towers: { [id]: def.towers[id]! } }).phase).toBe('lost');
     });
 
+    it('el ariete no se frena con el frío, y la bombarda es lo que más daño le hace por moneda', () => {
+      const ram = def.enemies.ariete!;
+      expect(ram.immune).toContain('frío');
+      const perCoin = Object.entries(def.towers).map(([id, { cost, cooldown, attack }]): [string, number] => [
+        id,
+        (attack.damage * (1 - (ram.resist?.[attack.damageType!] ?? 0))) / cooldown / cost,
+      ]);
+      expect(perCoin.sort(([, a], [, b]) => b - a)[0]![0]).toBe('bombarda');
+    });
+
+    it('el señor de la guerra es el jefe final: sale una vez, en la última oleada, y si llega a la meta se pierde', () => {
+      const appearances = def.levels.flatMap(({ id, waves }) =>
+        waves.flatMap(({ groups }, i) => groups.filter(({ enemy }) => enemy === 'senor').map(({ count }) => ({ id, left: waves.length - 1 - i, count }))),
+      );
+      expect(appearances).toEqual([{ id: 'camino-real', left: 0, count: 1 }]);
+      const { health, damage } = def.enemies.senor!;
+      expect(damage).toBeGreaterThanOrEqual(def.rules.startingLives);
+      for (const [id, enemy] of Object.entries(def.enemies)) if (id !== 'senor') expect(health / enemy.health, id).toBeGreaterThan(3);
+    });
+
+    it('con todas las mecánicas apagadas, el primer nivel se puede superar', () => {
+      expect(play('la-aldea', { mechanics: {} }).phase).toBe('won');
+    });
+
     it('cada enemigo con resistencias tiene también un punto débil, y ninguno es inmune', () => {
       for (const [id, { resist }] of Object.entries(def.enemies)) {
         if (!resist) continue;
