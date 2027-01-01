@@ -209,6 +209,7 @@ export interface ArtTexts {
   levels?: Record<string, { name?: string; description?: string }>;
   difficulties?: Record<string, { name?: string; description?: string }>;
   spells?: Record<string, { name?: string; description?: string }>;
+  perks?: Record<string, { name?: string; description?: string }>;
   /** Las que se ven en el menú. */
   mechanics?: Record<string, { name?: string; description?: string }>;
 }
@@ -307,6 +308,7 @@ export function validateArt(input: unknown, game: GameDefinition): Problem[] {
     levels: game.levels.map(({ id }) => id),
     difficulties: (game.difficulties ?? []).map(({ id }) => id),
     spells: Object.keys(game.spells ?? {}),
+    perks: (game.perks ?? []).map(({ id }) => id),
     projectiles: ['*', ...[...Object.values(game.towers), ...Object.values(game.spells ?? {})].map(({ attack }) => attack.projectile)],
     props: legend.map(({ prop }) => prop),
     statuses: ['*', ...Object.values(game.towers).flatMap(({ attack, upgrades = [] }) => [attack, ...upgrades.map((upgrade) => upgrade.attack)]).flatMap((attack) => attack?.effects ?? []).map(({ type }) => type)],
@@ -495,7 +497,7 @@ function checkUi(ui: unknown, check: Checker): void {
   }
 }
 
-function checkArtTexts(texts: unknown, known: { towers: string[]; enemies: string[]; levels: string[]; difficulties: string[]; spells: string[] }, check: Checker): void {
+function checkArtTexts(texts: unknown, known: { towers: string[]; enemies: string[]; levels: string[]; difficulties: string[]; spells: string[]; perks: string[] }, check: Checker): void {
   if (texts === undefined || !check.object(texts, 'texts')) return;
   const keys = ['name', 'description'];
   if (texts.ui !== undefined) checkStrings(texts.ui, 'texts.ui', check);
@@ -507,6 +509,7 @@ function checkArtTexts(texts: unknown, known: { towers: string[]; enemies: strin
   checkGroup(texts, 'enemies', known.enemies, check, part, 'texts.enemies');
   checkGroup(texts, 'levels', known.levels, check, part, 'texts.levels');
   checkGroup(texts, 'spells', known.spells, check, part, 'texts.spells');
+  checkGroup(texts, 'perks', known.perks, check, part, 'texts.perks');
   checkGroup(texts, 'difficulties', known.difficulties, check, part, 'texts.difficulties');
   // Sin mirar los ids: este fichero también lo usa la compilación, que no puede leer el catálogo.
   if (isObject(texts.mechanics)) checkGroup(texts, 'mechanics', Object.keys(texts.mechanics), check, part, 'texts.mechanics');

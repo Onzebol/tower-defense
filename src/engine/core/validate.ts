@@ -1,7 +1,7 @@
 import { AUTO_PATH, checkAutoMap } from './autoMap';
 import { checkAutoWaves, MAX_ENEMIES } from './autoWaves';
 import { rowLength, toGrid } from './isometric';
-import { MAP_VIEWS, type GameDefinition } from './types';
+import { MAP_VIEWS, PERK_EFFECTS, type GameDefinition } from './types';
 
 /** `error`: el juego no puede arrancar. `note`: dato que no se va a usar. */
 export interface Problem {
@@ -123,6 +123,7 @@ export function validateGame(input: unknown, extensions: readonly GameValidator[
   checkMechanics(input.mechanics, 'mechanics', check);
   const towers = check.entries(input.towers, 'towers', 'una torre');
   for (const [id, tower] of towers) checkTower(tower, `towers.${id}`, check);
+  if (input.perks !== undefined) checkPerks(input.perks, input.stars !== undefined, namesOf(towers), check);
   const enemies = check.entries(input.enemies, 'enemies', 'un enemigo');
   for (const [id, enemy] of enemies) checkEnemy(enemy, `enemies.${id}`, check);
   checkLevels(input.levels, namesOf(towers), namesOf(enemies), input.enemies, check);
@@ -168,6 +169,37 @@ function checkDifficulties(list: unknown, check: Checker): void {
     if (difficulty.default !== undefined && typeof difficulty.default !== 'boolean') check.error(`${where}.default`, 'debe ser true o false.');
     else if (difficulty.default && chosen) check.error(`${where}.default`, 'ya hay otra dificultad por defecto.');
     chosen ||= difficulty.default === true;
+  });
+}
+
+function checkPerks(list: unknown, hasStars: boolean, towers: Set<string> | undefined, check: Checker): void {
+  if (!hasStars) check.error('perks', 'se pagan con estrellas: falta `stars`.');
+  const ids = new Set<unknown>();
+  check.list(list, 'perks', 'una mejora').forEach((perk, i) => {
+    const where = `perks[${i}]`;
+    if (!check.object(perk, where)) return;
+    const id = check.text(perk, 'id', where);
+    if (id !== undefined && ids.has(id)) check.error(`${where}.id`, `«${id}» está repetido.`);
+    ids.add(id);
+    check.text(perk, 'name', where);
+    check.text(perk, 'description', where, { optional: true });
+    const { costs, each } = perk;
+    const priced = Array.isArray(costs) && costs.length > 0 && costs.every((cost) => Number.isInteger(cost) && cost >= 1);
+    if (!priced) check.expected(`${where}.costs`, costs, 'una lista de números enteros mayores que 0');
+    if (check.object(each, `${where}.each`)) {
+      if (Object.keys(each).length === 0) check.error(`${where}.each`, 'no hace nada.');
+      for (const effect of Object.keys(each)) {
+        if (!PERK_EFFECTS.some((known) => known === effect)) {
+          check.error(`${where}.each.${effect}`, `no se conoce. Puede ser: ${PERK_EFFECTS.join(', ')}.`);
+          continue;
+        }
+        const value = check.number(each, effect, `${where}.each`);
+        if (value !== undefined && priced && 1 + value * costs.length <= 0) check.error(`${where}.each.${effect}`, 'con todos sus niveles lo deja a cero o menos.');
+      }
+    }
+    if (perk.towers === undefined) return;
+    const missing = check.list(perk.towers, `${where}.towers`, 'una torre').find((tower) => towers && !towers.has(tower as string));
+    if (missing !== undefined) check.error(`${where}.towers`, `«${String(missing)}» no es ninguna torre.`);
   });
 }
 

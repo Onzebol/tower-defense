@@ -35,13 +35,16 @@ export interface MenuOptions {
   /** La dificultad elegida, si el juego tiene varias. */
   difficultyOf(gameId: string): string | undefined;
   onDifficulty(gameId: string, id: string): void;
+  /** Las estrellas que quedan para mejoras, si el juego las tiene. */
+  perksLeftOf(gameId: string): number | undefined;
+  onPerks(gameId: string): void;
   /** Todos los niveles abiertos, para probar. */
   free: boolean;
   onPlay(gameId: string, levelId: string): void;
 }
 
 /** El menú para elegir juego y nivel, y los juegos que no se han podido cargar. */
-export function createMenu({ games, art, failures }: LoadedGames, { title, sayFor, notice, panel, artOf, packOf, onArt, mechanicsOf, onMechanics, beatenOf, starsOf, difficultyOf, onDifficulty, free, onPlay }: MenuOptions): HTMLElement {
+export function createMenu({ games, art, failures }: LoadedGames, { title, sayFor, notice, panel, artOf, packOf, onArt, mechanicsOf, onMechanics, beatenOf, starsOf, difficultyOf, onDifficulty, perksLeftOf, onPerks, free, onPlay }: MenuOptions): HTMLElement {
   const menu = element('div', 'menu');
   menu.append(element('h1', '', title));
   if (notice) {
@@ -73,6 +76,12 @@ export function createMenu({ games, art, failures }: LoadedGames, { title, sayFo
       );
     }
     if (game.stars) card.append(starCount(starTotal(game, best), say));
+    const perksLeft = perksLeftOf(game.id);
+    if (perksLeft !== undefined) {
+      const open = button('menu-button menu-perks', () => onPerks(game.id), say('perks'));
+      open.append(element('span', perksLeft > 0 ? 'menu-perks-left' : '', say('perksToSpend', { left: perksLeft })));
+      card.append(open);
+    }
     if (game.campaign) card.append(campaignHead(game, beaten, say, (levelId) => onPlay(game.id, levelId)));
     for (const step of campaignSteps(game, beaten, free)) {
       const { id } = step.level;

@@ -366,6 +366,24 @@
   touch-action: manipulation;
 }
 
+.menu-perks {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+}
+
+.menu-perks span {
+  color: var(--soft);
+  font-weight: 400;
+}
+
+.menu-perks .menu-perks-left {
+  color: var(--highlight);
+  font-weight: 700;
+}
+
 .menu-button:disabled {
   opacity: 0.5;
   cursor: default;

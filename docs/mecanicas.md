@@ -59,7 +59,7 @@ Salen del [estudio de mercado](estudio-de-mercado.md), que las ordena en cuatro 
 
 ### Tanda 1 · Baratas y casi universales
 
-De esta tanda ya están en el hito 2 las mejoras, la venta, el daño en área, la ralentización, los modos de objetivo, la armadura, los voladores y el bono de oleada. Después se han añadido las estrellas y las dificultades (`stars` y `difficulties` en `game.json`, #178 y #181) y los jefes (`bosses`, #42).
+De esta tanda ya están en el hito 2 las mejoras, la venta, el daño en área, la ralentización, los modos de objetivo, la armadura, los voladores y el bono de oleada. Después se han añadido las estrellas y las dificultades (`stars` y `difficulties` en `game.json`, #178 y #181), las mejoras permanentes que se pagan con ellas (`perks`, #49) y los jefes (`bosses`, #42).
 
 | Candidata | Qué añade | Dónde aparece | Qué necesita del motor | Coste | Issue |
 |---|---|---|---|---|---|
@@ -76,7 +76,6 @@ De esta tanda ya están la llamada anticipada (`earlyCall`), los hechizos (`spel
 |---|---|---|---|---|---|
 | **Unidades aliadas** | Cuartel con soldados que bloquean y pelean; punto de reunión | Kingdom Rush, Arknights, Orcs Must Die! 2 | Piezas del jugador con vida y enemigos que atacan | Medio-alto | #47 |
 | Héroe | Un personaje que el jugador mueve | Kingdom Rush, Bloons TD 6, Nordhold | Las unidades aliadas, más órdenes y habilidades | Medio | #48 |
-| Mejoras permanentes | Árbol que se compra con estrellas y se reasigna gratis | Kingdom Rush, Bloons TD 6, Outhold | Transformar los datos antes de cada partida | Bajo en código | #49 |
 | Modos por reglas | Un modo es un conjunto de reglas con nombre | Kingdom Rush 6, Bloons TD 6 (CHIMPS) | `modes` en el `game.json` | Bajo | #50 |
 
 ### Tanda 3 · Rejugabilidad con poco contenido nuevo

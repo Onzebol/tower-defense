@@ -1,7 +1,8 @@
 import appJson from '../app.json';
-import { defaultDifficulty, findDifficulty, withDifficulty } from './engine/core/difficulty';
+import { findDifficulty, withDifficulty } from './engine/core/difficulty';
 import { Game, STEP } from './engine/core/game';
 import { CATALOG, mechanicsCheck, type MechanicSettings } from './engine/core/mechanics';
+import { affordable, perksCost, withPerks, type Owned } from './engine/core/perks';
 import type { GameDefinition } from './engine/core/types';
 import { starResult } from './engine/core/stars';
 import { validateGame } from './engine/core/validate';
@@ -14,9 +15,11 @@ import { fetchJson, loadGames } from './engine/ui/loadGames';
 import { StepLoop } from './engine/ui/loop';
 import { mechanicsChoice, type MechanicsChange } from './engine/ui/mechanicsChoice';
 import { createMenu } from './engine/ui/menu';
-import { parseParams, playUrl } from './engine/ui/params';
+import { parseParams, perksUrl, playUrl } from './engine/ui/params';
+import { OwnedPerks, starsEarned } from './engine/ui/perks';
+import { createPerksScreen } from './engine/ui/perksScreen';
 import { PlayScreen, type WinOffer } from './engine/ui/playScreen';
-import { afterWin, campaignSteps, ChosenDifficulty, Progress } from './engine/ui/progress';
+import { afterWin, campaignSteps, ChosenDifficulty, marksKey, Progress } from './engine/ui/progress';
 import { applySkin, loadFont } from './engine/ui/skin';
 import { withTexts } from './engine/ui/texts';
 import { createAppPanel } from './pwa/app';
@@ -35,6 +38,7 @@ const appPanel = createAppPanel(sayFor());
 const loaded = await loadGames(fetchJson);
 const progress = new Progress(() => localStorage);
 const chosenDifficulty = new ChosenDifficulty(() => localStorage);
+const ownedPerks = new OwnedPerks(() => localStorage);
 let closeScreen = (): void => {};
 /** Cada visita a una dirección; si llega otra mientras se cargaba el arte, la primera se abandona. */
 let visit = 0;
@@ -57,6 +61,7 @@ async function route(): Promise<void> {
   const measuring = new URLSearchParams(location.search).has('medir');
   const free = params.free || measuring;
   const closed = def && level && campaignSteps(def, progress.of(def.id), free).find((step) => step.level === level && step.state === 'closed');
+  if (def?.perks && params.perks) return openPerks(def, params.free, params.art, current);
   const choice = def && mechanicsChoice(def, CATALOG, params);
   const broken = choice?.changed ? validateGame(def, [mechanicsCheck(CATALOG, choice.overrides)]).find((problem) => problem.level === 'error') : undefined;
   if (def && choice) chosenMechanics.set(def.id, { on: choice.on, off: choice.off });
@@ -76,7 +81,8 @@ async function route(): Promise<void> {
     if (missing) notice = say('missingLook', { look: params.art!, used: id });
     if (art.problems.some((problem) => problem.level === 'error')) notice = say('brokenLook', { look: id });
     applySkin(document.documentElement, art.pack);
-    return play(withTexts(withDifficulty(def, difficulty), art.pack), level.id, art, say, { notice, difficulty, overrides: choice.changed ? choice.overrides : undefined });
+    const perks = measuring ? {} : perksOf(def, free).owned;
+    return play(withTexts(withPerks(withDifficulty(def, difficulty), perks), art.pack), level.id, art, say, { notice, difficulty, overrides: choice.changed ? choice.overrides : undefined });
   }
 
   const packs = await packsLoaded();
@@ -100,9 +106,16 @@ async function route(): Promise<void> {
     mechanicsOf: (gameId) => chosenMechanics.get(gameId) ?? { on: [], off: [] },
     onMechanics: (gameId, change) => chosenMechanics.set(gameId, change),
     beatenOf: (gameId) => progress.of(gameId),
-    starsOf: (gameId) => progress.starsOf(gameId, marksKey(gameId, difficultyOf(gameId))),
+    starsOf: (gameId) => progress.starsOf(gameId, marksKey(gameOf(gameId)!, difficultyOf(gameId))),
     difficultyOf,
     onDifficulty: (gameId, id) => chosenDifficulty.set(gameId, id),
+    perksLeftOf: (gameId) => {
+      const game = gameOf(gameId)!;
+      if (!game.perks) return undefined;
+      const { owned, stars } = perksOf(game, params.free);
+      return stars - perksCost(game, owned);
+    },
+    onPerks: (gameId) => goTo(perksUrl(gameId, { art: (loaded.art[gameId] ?? []).length > 0 ? currentArt(gameId) : undefined, free: params.free })),
     free: params.free,
     onPlay: goToLevel,
   });
@@ -110,16 +123,41 @@ async function route(): Promise<void> {
   closeScreen = () => menu.remove();
 }
 
+const gameOf = (gameId: string): GameDefinition | undefined => loaded.games.find(({ id }) => id === gameId);
+
 const difficultyOf = (gameId: string): string | undefined => {
-  const def = loaded.games.find(({ id }) => id === gameId);
+  const def = gameOf(gameId);
   return def && chosenDifficulty.of(def)?.id;
 };
 
-/** Con qué nombre se guardan las estrellas de una dificultad: la de por defecto no lleva. */
-const marksKey = (gameId: string, difficulty: string | undefined): string => {
-  const def = loaded.games.find(({ id }) => id === gameId);
-  return def && difficulty !== defaultDifficulty(def)?.id ? (difficulty ?? '') : '';
-};
+/** Con `&libre` se prueban con todas las estrellas, y aparte: no tocan las compradas de verdad. */
+const perksKey = (gameId: string, free: boolean): string => (free ? `${gameId}/libre` : gameId);
+
+/** Las mejoras que se tienen y se pueden pagar, y las estrellas para hacerlo. */
+function perksOf(def: GameDefinition, free: boolean): { owned: Owned; stars: number } {
+  const { won, total } = starsEarned(def, progress);
+  const stars = free ? total : won;
+  return { owned: affordable(def, ownedPerks.of(perksKey(def.id, free)), stars), stars };
+}
+
+async function openPerks(def: GameDefinition, free: boolean, art: string | null, current: number): Promise<void> {
+  const packs = await packsLoaded();
+  if (current !== visit) return;
+  if (art !== null) chosenArt.set(def.id, chooseArt(loaded.art[def.id] ?? [], art).id);
+  const pack = packs.get(`${def.id}/${currentArt(def.id)}`) ?? SHAPES_PACK;
+  applySkin(document.documentElement, pack);
+  const screen = createPerksScreen(withTexts(def, pack), {
+    say: sayFor(pack),
+    ...perksOf(def, free),
+    onChange: (owned) => ownedPerks.set(perksKey(def.id, free), owned),
+    onBack: goToMenu,
+  });
+  app!.append(screen);
+  scrollTo(0, 0);
+  closeScreen = () => screen.remove();
+}
+
+const goToMenu = (): void => goTo(location.pathname + (parseParams(location.search).free ? '?libre' : ''));
 
 /** Abre un nivel con el aspecto, la dificultad y las mecánicas elegidos para ese juego. */
 function goToLevel(gameId: string, levelId: string): void {
@@ -132,7 +170,7 @@ function win(def: GameDefinition, game: Game, say: Say, trial: boolean, difficul
   const levelId = game.level.id;
   if (def.campaign && trial) return { text: say('trialWon') };
   const stars = def.stars && !trial ? starResult(def.stars, game.lives, game.def.rules.startingLives) : undefined;
-  if (def.campaign || stars) progress.win(def.id, levelId, stars?.won, marksKey(def.id, difficulty));
+  if (def.campaign || stars) progress.win(def.id, levelId, stars?.won, marksKey(def, difficulty));
   const { next, complete } = afterWin(def, progress.of(def.id), levelId);
   if (!next) return { stars, ...(complete && { text: say('campaignDone') }) };
   const { name: level, difficulty: tag } = next;
@@ -192,7 +230,7 @@ function play(def: GameDefinition, levelId: string, art: LoadedArt, say: Say, { 
     difficulty: findDifficulty(def, difficulty)?.name,
     onRetry: () => void route(),
     onWin: measuring ? undefined : () => win(def, game, say, overrides !== undefined, difficulty),
-    onMenu: () => goTo(location.pathname + (parseParams(location.search).free ? '?libre' : '')),
+    onMenu: goToMenu,
   });
   const measure = measuring ? startMeasure(game) : null;
   const loop = new StepLoop();

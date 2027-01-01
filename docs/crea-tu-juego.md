@@ -81,6 +81,17 @@ Lo que no tiene dibujo se pinta con una forma y su inicial, así que se puede ju
 
 La campaña es la misma en todas, y las estrellas van aparte en cada una. Un estilo les puede cambiar el nombre con `texts.difficulties`, y `&difficulty=dificil` en la dirección abre una partida en esa. No es lo mismo que `difficulty` en un nivel, que solo es su etiqueta.
 
+**Mejoras permanentes:** con `perks` en `game.json`, el menú abre una pantalla para gastar las estrellas ganadas en mejoras que valen para todos los niveles, y deshacerlas gratis. Hace falta `stars`:
+
+```json
+"perks": [
+  { "id": "acero", "name": "Puntas de acero", "description": "Para los arqueros.", "costs": [2, 3, 4], "each": { "towerDamage": 0.04 }, "towers": ["arqueros"] },
+  { "id": "arcas", "name": "Arcas llenas", "costs": [2, 3], "each": { "startingMoney": 0.08 } }
+]
+```
+
+`costs` son las estrellas de cada nivel de la mejora, y `each`, lo que suma cada uno en partes (0,04 es un 4 %): `towerDamage`, `towerRange`, `startingMoney` o `spellCooldown`, que va en negativo para recargar antes. `towers` limita el daño y el alcance a esas torres. Se pueden gastar las estrellas de todas las dificultades. Un estilo les cambia el nombre con `texts.perks`, y con `?libre` se prueban con todas las estrellas, sin tocar las tuyas.
+
 **Probar mecánicas:** en el menú, «Mecánicas» las enciende y las apaga sin tocar ningún fichero, y «Copiar para game.json» da el campo `mechanics` con lo elegido. También por dirección: `&on=flying&off=selling,upgrades`. Ganar así no cuenta para la campaña. Para que tus jugadores no vean la lista, pon `"mechanicsMenu": false` en `game.json`; con `?libre` te sigue saliendo a ti. Sus nombres se cambian en `texts.mechanics` del estilo.
 
 **Reglas de cada nivel:** en su fichero se puede poner cualquiera de estos campos. `nivel-2` de la plantilla los usa todos.

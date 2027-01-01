@@ -9,6 +9,13 @@
     { "id": "caballero", "name": "Caballero", "description": "Como está pensado el juego.", "default": true },
     { "id": "leyenda", "name": "Leyenda", "description": "Enemigos más duros y algo menos de dinero. Para quien ya lo ha ganado.", "enemyHealth": 1.2, "startingMoney": 0.95 }
   ],
+  "perks": [
+    { "id": "acero", "name": "Puntas de acero", "description": "Para los arqueros y la ballesta.", "costs": [2, 3, 4], "each": { "towerDamage": 0.04 }, "towers": ["arqueros", "ballesta"] },
+    { "id": "arcano", "name": "Saber arcano", "description": "Para el mago, la bombarda y la escarcha.", "costs": [2, 3, 4], "each": { "towerDamage": 0.04 }, "towers": ["mago", "bombarda", "escarcha"] },
+    { "id": "atalayas", "name": "Atalayas", "description": "Todas las torres ven más lejos.", "costs": [3, 5], "each": { "towerRange": 0.03 } },
+    { "id": "arcas", "name": "Arcas llenas", "description": "Empiezas cada nivel con más dinero.", "costs": [2, 3, 4], "each": { "startingMoney": 0.08 } },
+    { "id": "grimorio", "name": "Grimorio", "description": "Los hechizos se recargan antes.", "costs": [2, 3, 4], "each": { "spellCooldown": -0.08 } }
+  ],
   "rules": {
     "startingMoney": 200,
     "startingLives": 20,
