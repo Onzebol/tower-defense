@@ -22,12 +22,16 @@ const definition: GameDefinition = {
         rows: 4,
         layout: ['A.......', '........', '...A....', '........'],
         legend: { A: { terrain: 'ground', prop: 'arbol' } },
-        paths: { a: [[-1, 1], [7, 1]], b: [[0, 3], [7, 3], [7, 1]] },
+        paths: { a: [[-1, 1], [7, 1]], b: [[0, 1], [0, 3], [7, 3], [7, 1]] },
       },
       waves: [{ groups: [{ enemy: 'peon', count: 1 }] }],
     },
   ],
 };
+
+/** El mismo mapa con otra entrada, abajo. */
+const twoEntrances = structuredClone(definition);
+twoEntrances.levels[0]!.map.paths.b = [[0, 3], [7, 3], [7, 1]];
 
 /** Lienzo de mentira: apunta cada llamada a su contexto. */
 class FakeCanvas {
@@ -50,8 +54,8 @@ class FakeCanvas {
   }
 }
 
-function setup(art?: LoadedArt) {
-  const game = new Game(definition, 'uno');
+function setup(art?: LoadedArt, def = definition) {
+  const game = new Game(def, 'uno');
   const canvas = new FakeCanvas();
   const backgrounds: FakeCanvas[] = [];
   const createCanvas = () => {
@@ -64,6 +68,28 @@ function setup(art?: LoadedArt) {
 }
 
 describe('Renderer', () => {
+  it('señala la entrada por la que viene la siguiente oleada, hasta que se lanza', () => {
+    const { game, canvas, renderer } = setup(undefined, twoEntrances);
+    renderer.resize(800, 400);
+    const marks = () => {
+      canvas.calls.length = 0;
+      renderer.render();
+      const { x, y } = toScreen(renderer.view!, 0.5, 1.5);
+      return canvas.calls.filter(({ name, args }) => name === 'translate' && args[0] === x && args[1] === y).length;
+    };
+    expect(marks()).toBe(1);
+    game.startNextWave();
+    expect(marks()).toBe(0);
+  });
+
+  it('el paquete puede quitar ese aviso', () => {
+    const { canvas, renderer } = setup({ pack: { id: 'p', name: 'P', effects: { incoming: false } }, images: new Map(), problems: [] }, twoEntrances);
+    renderer.resize(800, 400);
+    renderer.render();
+    const { x, y } = toScreen(renderer.view!, 0.5, 1.5);
+    expect(canvas.calls.filter(({ name, args }) => name === 'translate' && args[0] === x && args[1] === y)).toEqual([]);
+  });
+
   it('un enemigo con un efecto se tiñe del color de su tipo, y sin él vuelve a pintarse como siempre', () => {
     const image = { naturalWidth: 10, naturalHeight: 10 } as HTMLImageElement;
     const { game, renderer, backgrounds } = setup({ pack: { id: 'p', name: 'P', enemies: { peon: { image: 'a.png' } }, statuses: { frío: '#0af' } }, images: new Map([['a.png', image]]), problems: [] });
@@ -169,7 +195,7 @@ describe('Renderer', () => {
   });
 
   it('al colocar enseña las casillas libres y, sobre la elegida, la torre con su alcance', () => {
-    const { game, canvas, renderer } = setup();
+    const { game, canvas, renderer } = setup(undefined, twoEntrances);
     renderer.resize(800, 400);
     game.build('torre', 2, 0);
     const draw = (cell: [number, number] | null, valid = true) => {

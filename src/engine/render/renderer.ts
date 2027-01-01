@@ -7,6 +7,7 @@ import { SHAPES_PACK, type LoadedArt, type PathArt, type SpriteDef, type Terrain
 import { enemyView, facesLeft, projectileSprite, terrainArt, towerSprite } from './look';
 import { addEffect, effectsFor, progressOf, type Effect, type Moment } from './effects';
 import { blastFrame, BODY, flightOffset, recoilAt, shotFrame, turnToward, TURN_SPEED, walkFrame } from './motion';
+import { incomingMarks, type IncomingMark } from './incoming';
 import { colorFor, drawOrder, healthBar, initial } from './shapes';
 import { bobOffset, SpritePainter, type Fallback, type Placement } from './sprites';
 import { fitView, screenDirection, slantedFloor, toScreen, type View } from './view';
@@ -60,10 +61,12 @@ const LABEL = {
   kill: { size: 0.34, least: 13, rise: 0.75 },
   leak: { size: 0.6, least: 20, rise: 0.7 },
 } as const;
-const EFFECT_COLORS = { hit: '#fff2b8', beam: '#bff1ff', kill: '#ffd84a', leak: '#ff5a4d' } as const;
+const EFFECT_COLORS = { hit: '#fff2b8', beam: '#bff1ff', kill: '#ffd84a', leak: '#ff5a4d', incoming: '#ff5a4d' } as const;
 /** Medidas de un destello y de un rayo, en casillas. */
 const FLASH = { radius: 0.26, rays: 6 } as const;
 const BEAM_WIDTH = 0.09;
+/** Las flechas que avisan de por dónde viene la siguiente oleada, en casillas, y los segundos que dura su vaivén. */
+const INCOMING = { arrows: 2, gap: 0.3, reach: 0.17, half: 0.27, width: 0.15, edge: 0.08, sway: 0.1, period: 1.2 } as const;
 
 /** Lo que se eleva un enemigo que vuela si su dibujo no dice cuánto, en casillas. */
 const ALTITUDE = 0.6;
@@ -195,6 +198,7 @@ export class Renderer {
     // Encima de todo, para que ningún vecino las tape.
     for (const enemy of game.enemies) this.paintHealth(enemy, view);
     for (const effect of this.effects) if (effect.kind === 'kill' || effect.kind === 'leak') this.paintLabel(effect, view);
+    if (this.art.pack.effects?.incoming !== false) for (const mark of incomingMarks(game)) this.paintIncoming(mark, view);
     if (range) this.paintRange(range, view);
     if (placing?.cell && placing.valid) this.paintPreview(placing.towerId, placing.cell, view);
   }
@@ -523,8 +527,36 @@ export class Renderer {
 
   private effectColor(kind: keyof typeof EFFECT_COLORS): string {
     const { effects, ui } = this.art.pack;
-    const theme = kind === 'kill' ? ui?.colors?.highlight : kind === 'leak' ? ui?.colors?.danger : undefined;
+    const theme = kind === 'kill' ? ui?.colors?.highlight : kind === 'leak' || kind === 'incoming' ? ui?.colors?.danger : undefined;
     return effects?.[kind] || (theme ?? EFFECT_COLORS[kind]);
+  }
+
+  /** Flechas hacia dentro del mapa, que se mueven con el tiempo de la partida: en pausa se quedan quietas. */
+  private paintIncoming({ x, y, dirX, dirY }: IncomingMark, view: View): void {
+    const { ctx, cell } = this;
+    const { arrows, gap, reach, half, width, edge, sway, period } = INCOMING;
+    const at = toScreen(view, x, y);
+    const direction = screenDirection(view, dirX, dirY);
+    const shift = Math.sin((this.game.time / period) * Math.PI * 2) * sway;
+    ctx.save();
+    ctx.translate(at.x, at.y);
+    ctx.rotate(Math.atan2(direction.y, direction.x));
+    ctx.beginPath();
+    for (let i = 0; i < arrows; i++) {
+      const tip = ((i - (arrows - 1) / 2) * gap + reach / 2 + shift) * cell;
+      ctx.moveTo(tip - reach * cell, -half * cell);
+      ctx.lineTo(tip, 0);
+      ctx.lineTo(tip - reach * cell, half * cell);
+    }
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = (width + edge) * cell;
+    ctx.strokeStyle = 'rgba(20, 16, 10, 0.85)';
+    ctx.stroke();
+    ctx.lineWidth = width * cell;
+    ctx.strokeStyle = this.effectColor('incoming');
+    ctx.stroke();
+    ctx.restore();
   }
 
   /** Un destello en el cuerpo del enemigo, donde llega el proyectil. */

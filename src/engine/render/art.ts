@@ -107,6 +107,8 @@ export interface ArtEffects {
   kill?: string | false;
   /** Las vidas que quita quien llega a la meta. */
   leak?: string | false;
+  /** Las flechas de por dónde viene la siguiente oleada, si hay varias entradas. */
+  incoming?: string | false;
 }
 
 export interface ProjectileArt extends SpriteDef {
@@ -397,7 +399,7 @@ function checkProjectile(value: unknown, where: string, check: Checker): void {
   else check.expected(`${where}.hit`, value.hit, 'un color o un dibujo');
 }
 
-const EFFECTS = ['hit', 'beam', 'kill', 'leak'];
+const EFFECTS = ['hit', 'beam', 'kill', 'leak', 'incoming'];
 
 function checkEffects(effects: unknown, check: Checker): void {
   if (effects === undefined || !check.object(effects, 'effects')) return;
