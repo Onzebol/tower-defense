@@ -16,7 +16,8 @@ export interface StatusEffect {
 
 export interface ActiveStatus {
   readonly effect: StatusEffect;
-  readonly by: Tower;
+  /** La torre que lo ha puesto, si ha sido una. */
+  readonly by: Tower | null;
   /** Segundos que le quedan. */
   left: number;
 }
@@ -92,7 +93,7 @@ export const statusEffects: Mechanic = {
 };
 
 /** El mismo efecto se renueva. Los de otra fuerza conviven, y en cada momento cuenta el mayor. */
-function addStatus(enemy: Enemy, effect: StatusEffect, by: Tower): void {
+function addStatus(enemy: Enemy, effect: StatusEffect, by: Tower | null): void {
   const statuses = enemy.statuses ?? [];
   const same = statuses.find((status) => sameEffect(status.effect, effect));
   if (same) same.left = Math.max(same.left, effect.duration);

@@ -22,20 +22,21 @@ export const areaDamage: Mechanic<{ edgeDamage: number }> = {
 
   install(game, { edgeDamage }) {
     game.hooks.filter('hitVictims', (victims, hit) => {
-      const { splash } = hit.attack;
-      if (!splash) return victims;
+      const { attack: { splash }, tower } = hit;
+      // Un golpe a una zona ya trae a los suyos.
+      if (!splash || !tower) return victims;
       const reached = game.enemies.filter(
         (enemy) =>
           enemy.alive &&
           !victims.includes(enemy) &&
           Math.hypot(enemy.x - hit.x, enemy.y - hit.y) <= splash + ROUNDING &&
-          game.hooks.apply('canTarget', true, hit.tower, enemy),
+          game.hooks.apply('canTarget', true, tower, enemy),
       );
       return [...victims, ...reached];
     });
     game.hooks.filter('damage', (amount, hit, victim) => {
       const { splash } = hit.attack;
-      if (!splash || victim === hit.target) return amount;
+      if (!splash || !hit.tower || victim === hit.target) return amount;
       const distance = Math.min(1, Math.hypot(victim.x - hit.x, victim.y - hit.y) / splash);
       return amount * (1 - (1 - edgeDamage) * distance);
     });
