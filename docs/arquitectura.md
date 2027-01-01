@@ -210,6 +210,7 @@ Si nadie escucha un evento ni un filtro, el núcleo se comporta como el juego m�
 
 | Evento | Cuándo |
 |---|---|
+| `tick` | Al empezar cada paso: para lo que se recarga o dura |
 | `waveStarted`, `waveCleared` | Empieza o se supera una oleada |
 | `enemySpawned`, `enemyTick`, `enemyKilled`, `enemyLeaked` | Vida de un enemigo |
 | `towerBuilt`, `towerChanged`, `towerRemoved`, `towerFired` | Vida de una torre |

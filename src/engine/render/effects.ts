@@ -40,7 +40,7 @@ export function effectsFor(moment: Moment): Effect[] {
   const { x, y, tower, target, attack } = moment.hit;
   const { projectile, splash, delivery } = attack;
   const effects: Effect[] = [];
-  if (delivery === 'instant') effects.push({ kind: 'beam', x, y, tower });
+  if (delivery === 'instant' && tower) effects.push({ kind: 'beam', x, y, tower });
   if (moment.area && splash) effects.push({ kind: 'blast', x, y, radius: splash, projectile });
   else if (target) effects.push({ kind: 'hit', x, y, projectile });
   return effects;

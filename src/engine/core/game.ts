@@ -63,13 +63,15 @@ export interface Tower {
 
 /** Un ataque que llega a su destino. */
 export interface Hit {
-  /** Puede haberse quitado del mapa después de disparar. */
-  readonly tower: Tower;
+  /** Puede haberse quitado del mapa después de disparar. `null` si no lo ha lanzado una torre. */
+  readonly tower: Tower | null;
   readonly attack: AttackDef;
   readonly x: number;
   readonly y: number;
-  /** `null` si murió o llegó a la meta antes del impacto. */
+  /** `null` si murió o llegó a la meta antes del impacto, o si el golpe es a una zona. */
   readonly target: Enemy | null;
+  /** El radio de un golpe a una zona (`strike`), en casillas. */
+  readonly radius?: number;
 }
 
 export interface Projectile {
@@ -92,6 +94,8 @@ export type BuildReason = 'finished' | 'unknown-tower' | 'outside' | 'path' | 't
 export type BuildCheck = { ok: true } | { ok: false; reason: BuildReason | (string & {}) };
 
 export interface GameEvents {
+  /** Al empezar cada paso: para lo que se recarga o dura. */
+  tick: [dt: number];
   enemySpawned: [enemy: Enemy];
   /** En cada paso, antes de mover al enemigo. */
   enemyTick: [enemy: Enemy, dt: number];
@@ -378,10 +382,18 @@ export class Game {
     this.hooks.emit('enemyKilled', enemy, by, reward);
   }
 
+  /** Golpea una zona sin que dispare ninguna torre: alcanza por igual a todos los que hay dentro. */
+  strike(attack: AttackDef, x: number, y: number, radius: number): void {
+    if (this.finished) return;
+    const reached = this.enemies.filter((enemy) => enemy.alive && Math.hypot(enemy.x - x, enemy.y - y) <= radius + ROUNDING);
+    this.resolveHit({ tower: null, attack, x, y, target: null, radius }, reached);
+  }
+
   /** Avanza la partida `dt` segundos. Quien la mueve llama siempre con `STEP`. */
   step(dt: number): void {
     if (this.finished) return;
     this.time += dt;
+    this.hooks.emit('tick', dt);
     this.updateCountdown(dt);
     this.spawnPending(dt);
     for (const enemy of this.enemies) this.moveEnemy(enemy, dt);
@@ -527,8 +539,8 @@ export class Game {
     this.resolveHit({ tower, attack, x: targetX, y: targetY, target });
   }
 
-  private resolveHit(hit: Hit): void {
-    const victims = this.hooks.apply('hitVictims', hit.target ? [hit.target] : [], hit);
+  private resolveHit(hit: Hit, reached: readonly Enemy[] = hit.target ? [hit.target] : []): void {
+    const victims = this.hooks.apply('hitVictims', reached, hit);
     this.hooks.emit('impact', hit);
     for (const victim of victims) {
       if (!victim.alive) continue;
