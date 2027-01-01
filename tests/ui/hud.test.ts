@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game, STEP } from '../../src/engine/core/game';
 import type { GameDefinition } from '../../src/engine/core/types';
-import { buildBar, buildInfo, endScreen, refusalText, towerPanel, waveButton, wavePanel } from '../../src/engine/ui/hud';
+import { bossAhead, bossBars, buildBar, buildInfo, endScreen, refusalText, towerPanel, waveButton, wavePanel } from '../../src/engine/ui/hud';
 import { createSay } from '../../src/engine/strings';
 
 const say = createSay();
@@ -57,6 +57,53 @@ describe('wavePanel', () => {
     clearWave(game);
     game.startNextWave();
     expect(wavePanel(game, say)).toBeNull();
+  });
+});
+
+describe('los jefes', () => {
+  const withBoss = (bosses = true) => {
+    const def = definition();
+    def.mechanics = { bosses };
+    def.enemies.jefe!.boss = true;
+    return new Game(def, 'uno');
+  };
+
+  it('en la oleada que viene, va el primero y señalado', () => {
+    expect(waveButton(withBoss(), say).enemies).toEqual([{ id: 'jefe', name: 'Jefe', count: 1, boss: true }, { id: 'peon', name: 'Peón', count: 5 }]);
+    expect(wavePanel(withBoss(), say)!.enemies.map(({ id }) => id)).toEqual(['jefe', 'peon']);
+    expect(waveButton(withBoss(false), say)).toEqual(waveButton(create(), say));
+  });
+
+  it('se anuncia mientras se espera a su oleada, no con otra en curso', () => {
+    const game = withBoss();
+    expect(bossAhead(game)).toBe('Jefe');
+    game.startNextWave();
+    expect(bossAhead(game)).toBeNull();
+    expect(waveButton(game, say).enemies[0]).toMatchObject({ id: 'jefe', boss: true });
+    expect(bossAhead(withBoss(false))).toBeNull();
+    const noBoss = withBoss();
+    noBoss.level.waves[0]!.groups = [{ enemy: 'peon', count: 1 }];
+    expect(bossAhead(noBoss)).toBeNull();
+  });
+
+  it('cada uno tiene su barra mientras vive, y hay sitio para tres', () => {
+    const game = withBoss();
+    expect(bossBars(game)).toEqual([]);
+    game.spawn('peon');
+    const [boss] = [game.spawn('jefe'), game.spawn('jefe')];
+    game.damage(boss!, 4, null);
+    expect(bossBars(game)).toMatchObject([{ enemyId: 'jefe', name: 'Jefe', health: 6, total: 10 }, { health: 10, total: 10 }]);
+    expect(new Set(bossBars(game).map(({ id }) => id)).size).toBe(2);
+    game.damage(boss!, 99, null);
+    expect(bossBars(game)).toHaveLength(1);
+    for (let i = 0; i < 4; i++) game.spawn('jefe');
+    expect(bossBars(game)).toHaveLength(3);
+  });
+
+  it('con la mecánica apagada no hay barras', () => {
+    const game = withBoss(false);
+    game.spawn('jefe');
+    expect(bossBars(game)).toEqual([]);
   });
 });
 

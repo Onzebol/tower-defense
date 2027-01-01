@@ -9,8 +9,9 @@ import { colorFor, initial } from '../render/shapes';
 import { cellAt, toScreen } from '../render/view';
 import type { Say } from '../strings';
 import { ScreenAwake } from './awake';
+import { BossBars } from './bossBars';
 import { button, element, setText } from './dom';
-import { buildBar, buildInfo, endScreen, refusalText, towerPanel, waveButton, wavePanel, type WaveButton } from './hud';
+import { bossAhead, bossBars, buildBar, buildInfo, endScreen, refusalText, towerPanel, waveButton, wavePanel, type WaveButton } from './hud';
 import { IDLE, interact, type Interaction, type UserInput } from './interaction';
 import { layoutFor, SIDES, type Layout } from './layout';
 import { starHint, starRow } from './stars';
@@ -75,6 +76,7 @@ export class PlayScreen {
   private readonly waveTitle = element('span', 'play-wave-name');
   private readonly waveCountdown = element('span', 'play-wave-countdown');
   private readonly waveLead = element('span', 'play-wave-lead');
+  private readonly waveBoss = element('span', 'play-wave-boss');
   private readonly waveContent = element('strong', 'play-wave-content');
   private readonly waveInfo: HTMLButtonElement;
   private readonly launchButton: HTMLButtonElement;
@@ -87,6 +89,9 @@ export class PlayScreen {
   private readonly card: TowerCard;
   private readonly waveCard: WaveCard;
   private readonly message = element('p', 'play-message');
+  private readonly bosses: BossBars;
+  /** La última oleada de la que se ha anunciado un jefe. */
+  private announced = -1;
 
   private readonly renderer: Renderer;
   private readonly observer: ResizeObserver;
@@ -134,7 +139,10 @@ export class PlayScreen {
       icon: (id) => this.enemyIcon(id),
       onClose: () => this.send({ type: 'cancel' }),
     });
-    this.map.append(this.canvas, this.card.root, this.waveCard.root, this.confirmBox, this.message);
+    this.bosses = new BossBars(options.say, (id) => this.enemyIcon(id));
+    const top = element('div', 'play-map-top');
+    top.append(this.bosses.root, this.message);
+    this.map.append(this.canvas, top, this.card.root, this.waveCard.root, this.confirmBox);
     this.root.style.setProperty('--paused', JSON.stringify(options.say('paused')));
     this.root.append(this.topBar(), this.map, this.bottomBar());
     container.append(this.root);
@@ -154,6 +162,10 @@ export class PlayScreen {
     // El iPhone no deja vibrar, y Safari no tiene ni la función.
     const stopBuzz = game.hooks.on('enemyLeaked', () => navigator.vibrate?.(LEAK_BUZZ_MS));
     this.listeners.signal.addEventListener('abort', stopBuzz);
+    const stopBosses = game.hooks.on('enemySpawned', ({ defId, def }) => {
+      if (game.bosses?.has(defId)) this.say(options.say('bossArrives', { name: def.name }));
+    });
+    this.listeners.signal.addEventListener('abort', stopBosses);
     this.update();
     if (options.notice) this.say(options.notice);
   }
@@ -204,6 +216,8 @@ export class PlayScreen {
     const running = game.phase === 'wave' || game.countdown !== null;
     this.awake.set(running && !game.finished && !this.paused && !document.hidden);
 
+    this.bosses.show(bossBars(game));
+    this.announceBoss();
     this.placeConfirm();
     this.placeCard();
     const sinceEnd = this.updateEnd();
@@ -270,12 +284,13 @@ export class PlayScreen {
     this.waveContent.classList.toggle('play-wave-stats', lines !== undefined);
     if (lines) {
       setText(this.waveLead, '');
+      setText(this.waveBoss, '');
       this.waveContent.replaceChildren(...statSpans(lines));
       return;
     }
-    const items = enemies.map(({ id, name, count }) => {
+    const items = enemies.map(({ id, name, count, boss }) => {
       const drawing = this.enemyIcon(id);
-      const item = element('span', 'play-wave-enemy');
+      const item = element('span', boss ? 'play-wave-enemy play-wave-enemy-boss' : 'play-wave-enemy');
       if (!drawing) {
         item.textContent = `${count} × ${name}`;
         return item;
@@ -287,6 +302,7 @@ export class PlayScreen {
     });
     // «Después:» va en la línea del título: así los dibujos caben en una.
     setText(this.waveLead, items.length > 0 ? content : '');
+    setText(this.waveBoss, enemies.some(({ boss }) => boss) ? this.options.say('bossWave') : '');
     this.waveContent.replaceChildren(...(items.length > 0 ? items : [content]));
   }
 
@@ -294,7 +310,7 @@ export class PlayScreen {
     const next = this.waveInfo;
     next.title = this.options.say('seeEnemies');
     const title = element('span', 'play-wave-title');
-    title.append(this.waveTitle, this.waveCountdown, this.waveLead);
+    title.append(this.waveTitle, this.waveCountdown, this.waveLead, this.waveBoss);
     next.append(title, ' ', this.waveContent);
 
     const towers = element('div', 'play-towers');
@@ -374,6 +390,15 @@ export class PlayScreen {
     clearTimeout(this.messageTimer);
     this.message.textContent = text;
     if (text) this.messageTimer = window.setTimeout(() => (this.message.textContent = ''), MESSAGE_MS);
+  }
+
+  /** Una vez por oleada, en cuanto se sabe que es la siguiente. */
+  private announceBoss(): void {
+    const { game } = this;
+    const name = this.announced === game.wave ? null : bossAhead(game);
+    if (name === null) return;
+    this.announced = game.wave;
+    this.say(this.options.say('bossAhead', { name }));
   }
 
   private togglePause(): void {

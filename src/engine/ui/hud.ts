@@ -9,6 +9,8 @@ export interface WaveEnemy {
   id: string;
   name: string;
   count: number;
+  /** Es un jefe: se señala. */
+  boss?: true;
 }
 
 export interface WaveButton {
@@ -57,7 +59,36 @@ export function waveButton(game: Game, say: Say): WaveButton {
 function waveEnemies(game: Game, wave: WaveDef): WaveEnemy[] {
   const counts = new Map<string, number>();
   for (const { enemy, count } of wave.groups) counts.set(enemy, (counts.get(enemy) ?? 0) + count);
-  return [...counts].map(([id, count]) => ({ id, name: game.def.enemies[id]?.name ?? id, count }));
+  const isBoss = (id: string): boolean => game.bosses?.has(id) ?? false;
+  return [...counts]
+    .sort(([a], [b]) => Number(isBoss(b)) - Number(isBoss(a)))
+    .map(([id, count]) => ({ id, name: game.def.enemies[id]?.name ?? id, count, ...(isBoss(id) && { boss: true as const }) }));
+}
+
+/** El nombre del jefe que trae la próxima oleada, mientras se espera a que salga. */
+export function bossAhead(game: Game): string | null {
+  if (game.phase !== 'build' || !game.nextWave) return null;
+  return waveEnemies(game, game.nextWave).find(({ boss }) => boss)?.name ?? null;
+}
+
+export interface BossBar {
+  /** El de la partida: dos jefes iguales tienen cada uno el suyo. */
+  id: number;
+  enemyId: string;
+  name: string;
+  health: number;
+  total: number;
+}
+
+/** Más taparían el mapa. */
+const MAX_BOSS_BARS = 3;
+
+/** Las barras de los jefes que hay en el mapa, por orden de llegada. */
+export function bossBars(game: Game): BossBar[] {
+  return game.enemies
+    .filter(({ defId, alive }) => alive && game.bosses?.has(defId))
+    .slice(0, MAX_BOSS_BARS)
+    .map(({ id, defId, def, health }) => ({ id, enemyId: defId, name: def.name, health, total: def.health }));
 }
 
 export interface EnemyInfo extends WaveEnemy {

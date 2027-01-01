@@ -35,7 +35,7 @@ Lo que tienen todos los juegos y no se puede apagar:
 
 ## Mecánicas básicas
 
-Las nueve mecánicas del hito 2. Son las que aparecen en casi cualquier tower defense de camino fijo.
+Las nueve mecánicas del hito 2 y los jefes. Son las que aparecen en casi cualquier tower defense de camino fijo.
 
 | id | Qué añade | Configuración | En «Almenas» | Issue |
 |---|---|---|---|---|
@@ -48,6 +48,7 @@ Las nueve mecánicas del hito 2. Son las que aparecen en casi cualquier tower de
 | `flying` | Enemigos que vuelan (`enemies.<id>.flying`) y torres que solo atacan a unos: `towers.<id>.targets`, una lista con `ground`, `air` o los dos, que es lo que vale sin ella | — | Apagada | #23 |
 | `earlyCall` | Dinero por lanzar la oleada antes de que acabe la cuenta atrás, por cada segundo adelantado | `bonusPerSecond` | Encendida | #24 |
 | `interest` | Interés sobre el dinero ahorrado | `rate`, `max` | Apagada | #25 |
+| `bosses` | Jefes (`enemies.<id>.boss`): se anuncian antes de su oleada y al entrar, y tienen una barra de vida grande. Sus cifras son las de sus datos; para que no se les pueda frenar, `immune` | — | Encendida | #42 |
 
 «Almenas» lleva datos preparados para las apagadas, de modo que se pueden encender desde el menú para probarlas.
 
@@ -57,12 +58,10 @@ Salen del [estudio de mercado](estudio-de-mercado.md), que las ordena en cuatro 
 
 ### Tanda 1 · Baratas y casi universales
 
-De esta tanda ya están en el hito 2 las mejoras, la venta, el daño en área, la ralentización, los modos de objetivo, la armadura, los voladores y el bono de oleada.
+De esta tanda ya están en el hito 2 las mejoras, la venta, el daño en área, la ralentización, los modos de objetivo, la armadura, los voladores y el bono de oleada. Después se han añadido las estrellas y las dificultades (`stars` y `difficulties` en `game.json`, #178 y #181) y los jefes (`bosses`, #42).
 
 | Candidata | Qué añade | Dónde aparece | Qué necesita del motor | Coste | Issue |
 |---|---|---|---|---|---|
-| Estrellas y dificultades | Valoración de 1 a 3 al ganar; varios niveles de dificultad | Kingdom Rush, Orcs Must Die!, Defense Grid, Bloons TD 6 | Cálculo al ganar; la dificultad transforma los datos | Bajo | #41 |
-| Jefes y oleadas hito | Oleadas señaladas con un jefe anunciado | Kingdom Rush, Bloons TD 6, Plants vs. Zombies | Aviso, barra de vida e inmunidades | Bajo | #42 |
 | Rasgos de enemigo | Escudo, regeneración, sanador, invocador, división, sigilo | Bloons TD 6, Defense Grid, Kingdom Rush | Una mecánica pequeña por rasgo; un gancho nuevo para aparecer a mitad de camino | Bajo por rasgo | #43 |
 | Mejoras con ramas | Elegir especialización en el último nivel | Kingdom Rush, Bloons TD 6 | Ampliar los datos de `upgrades` | Bajo en código, medio en contenido | #44 |
 | Solares de construcción | Torres solo en puntos fijos | Kingdom Rush, Defense Grid, Thronefall | Ya se puede con datos; falta el dibujo del solar | Bajo | #45 |
