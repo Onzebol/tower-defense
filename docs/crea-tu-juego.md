@@ -67,6 +67,8 @@ Lo que no tiene dibujo se pinta con una forma y su inicial, así que se puede ju
 
 **Campaña de básico a experto:** con `"campaign": true` en `game.json`, los niveles se abren en orden: hay que superar uno para jugar el siguiente. El menú enseña «Empezar» o «Continuar» con el que toca, y el progreso se guarda en el dispositivo. Sin ese campo están todos abiertos. En cada nivel, `"difficulty": "Básico"` pone la etiqueta que se ve en el menú y al ganar el anterior; es solo un texto, no cambia las reglas. Para probar un nivel cerrado, añade `&libre` a la dirección (o `?libre` en la del menú).
 
+**Estrellas:** con `"stars": [0.5, 0.9]` en `game.json`, ganar un nivel da una estrella, y otra por cada límite alcanzado: aquí, acabar con la mitad de las vidas iniciales y con el 90 %. Puede haber más o menos límites. Se guarda la mejor marca, y el menú enseña las de cada nivel y el total. Las partidas de prueba no las dan.
+
 **Probar mecánicas:** en el menú, «Mecánicas» las enciende y las apaga sin tocar ningún fichero, y «Copiar para game.json» da el campo `mechanics` con lo elegido. También por dirección: `&on=flying&off=selling,upgrades`. Ganar así no cuenta para la campaña. Para que tus jugadores no vean la lista, pon `"mechanicsMenu": false` en `game.json`; con `?libre` te sigue saliendo a ti. Sus nombres se cambian en `texts.mechanics` del estilo.
 
 **Reglas de cada nivel:** en su fichero se puede poner cualquiera de estos campos. `nivel-2` de la plantilla los usa todos.

@@ -251,6 +251,13 @@ describe('la campaña en los datos', () => {
     expect(problemsAfter((g) => { g.mechanicsMenu = 'no'; })).toEqual([{ level: 'error', where: 'mechanicsMenu', message: 'debe ser true o false.' }]);
   });
 
+  it('stars es una lista de límites de menor a mayor, entre 0 y 1', () => {
+    for (const stars of [[0.5, 0.9], [1]]) expect(problemsAfter((g) => { g.stars = stars; })).toEqual([]);
+    for (const stars of [[], [0.9, 0.5], [0.5, 0.5], [0, 0.5], [0.5, 1.1], ['0.5'], 0.5, true]) {
+      expect(problemsAfter((g) => { g.stars = stars; }), JSON.stringify(stars)).toMatchObject([{ level: 'error', where: 'stars' }]);
+    }
+  });
+
   it('campaign es true o false, y difficulty un texto', () => {
     expect(problemsAfter((g) => { g.campaign = 'sí'; g.levels[0].difficulty = 3; })).toEqual([
       { level: 'error', where: 'campaign', message: 'debe ser true o false.' },

@@ -1,5 +1,6 @@
 import { formatNumber } from '../core/format';
 import type { Game, StatLine, Tower } from '../core/game';
+import type { StarResult } from '../core/stars';
 import type { Cell } from '../core/types';
 import type { IconDef, LoadedArt } from '../render/art';
 import { Renderer, type RenderOptions } from '../render/renderer';
@@ -11,6 +12,7 @@ import { button, element, setText } from './dom';
 import { buildBar, buildInfo, endScreen, refusalText, towerPanel, waveButton, wavePanel, type WaveButton } from './hud';
 import { IDLE, interact, type Interaction, type UserInput } from './interaction';
 import { layoutFor, SIDES, type Layout } from './layout';
+import { starHint, starRow } from './stars';
 import { statSpans, TowerCard } from './towerCard';
 import { WaveCard } from './waveCard';
 import './playScreen.css';
@@ -28,6 +30,8 @@ export interface PlayScreenOptions {
 }
 
 export interface WinOffer {
+  /** La valoración, si el juego la tiene. */
+  stars?: StarResult | undefined;
   /** Qué viene ahora, en una frase. */
   text?: string | undefined;
   /** Ir al siguiente nivel, si lo hay. */
@@ -467,7 +471,7 @@ export class PlayScreen {
     if (!end || this.ended) return;
     this.ended = true;
     this.say('');
-    const { text, onNext } = (this.game.phase === 'won' && this.options.onWin?.()) || {};
+    const { stars, text, onNext } = (this.game.phase === 'won' && this.options.onWin?.()) || {};
     const retry = button(onNext ? 'play-button' : 'play-button play-launch', () => this.options.onRetry(), say('retry'));
     const main = onNext ? button('play-button play-launch', onNext, say('nextLevel')) : retry;
     const actions = element('div', 'play-end-actions');
@@ -477,7 +481,10 @@ export class PlayScreen {
     const box = element('div', 'play-end-box');
     box.role = 'dialog';
     box.ariaLabel = end.title;
-    box.append(title, element('p', '', end.detail));
+    box.append(title);
+    if (stars) box.append(starRow(stars, say));
+    box.append(element('p', '', end.detail));
+    if (stars?.next) box.append(element('p', '', starHint(stars.next, say)));
     if (text) box.append(element('p', '', text));
     box.append(actions);
     // Lo de detrás deja de responder, también al teclado.

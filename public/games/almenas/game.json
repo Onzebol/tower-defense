@@ -3,6 +3,7 @@
   "name": "Almenas",
   "description": "El ejército rojo marcha sobre el castillo. Levanta torres junto al camino y que no pase nadie.",
   "campaign": true,
+  "stars": [0.5, 0.9],
   "rules": {
     "startingMoney": 200,
     "startingLives": 20,

@@ -114,6 +114,9 @@ export function validateGame(input: unknown, extensions: readonly GameValidator[
   check.text(input, 'name', '');
   check.text(input, 'description', '', { optional: true });
   if (input.campaign !== undefined && typeof input.campaign !== 'boolean') check.error('campaign', 'debe ser true o false.');
+  if (input.stars !== undefined && !areStarLimits(input.stars)) {
+    check.expected('stars', input.stars, 'una lista de números de menor a mayor, mayores que 0 y hasta 1');
+  }
   if (input.mechanicsMenu !== undefined && typeof input.mechanicsMenu !== 'boolean') check.error('mechanicsMenu', 'debe ser true o false.');
   checkRules(input.rules, check);
   checkMechanics(input.mechanics, 'mechanics', check);
@@ -147,6 +150,9 @@ export function assertValidGame(
 function namesOf(entries: [id: string, value: unknown][]): Set<string> | undefined {
   return entries.length > 0 ? new Set(entries.map(([id]) => id)) : undefined;
 }
+
+const areStarLimits = (value: unknown): boolean =>
+  Array.isArray(value) && value.length > 0 && value.every((limit, i) => typeof limit === 'number' && limit > (i === 0 ? 0 : value[i - 1]) && limit <= 1);
 
 function checkRules(rules: unknown, check: Checker): void {
   if (!check.object(rules, 'rules')) return;

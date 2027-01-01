@@ -6,8 +6,9 @@ import type { Say } from '../strings';
 import { button, element } from './dom';
 import type { LoadedGames } from './loadGames';
 import { mechanicsChoice, mechanicsJson, showsMechanics, toggle, type MechanicsChange } from './mechanicsChoice';
-import { campaignSteps, pendingLevel, type CampaignStep } from './progress';
+import { campaignSteps, pendingLevel, starTotal, type CampaignStep } from './progress';
 import { applySkin } from './skin';
+import { starCount, starRow } from './stars';
 import { withTexts } from './texts';
 import './menu.css';
 
@@ -27,15 +28,15 @@ export interface MenuOptions {
   /** Las mecánicas cambiadas en un juego. */
   mechanicsOf(gameId: string): MechanicsChange;
   onMechanics(gameId: string, change: MechanicsChange): void;
-  /** Los niveles superados de un juego. */
-  beatenOf(gameId: string): ReadonlySet<string>;
+  /** Los niveles superados de un juego, con su mejor marca de estrellas. */
+  starsOf(gameId: string): ReadonlyMap<string, number>;
   /** Todos los niveles abiertos, para probar. */
   free: boolean;
   onPlay(gameId: string, levelId: string): void;
 }
 
 /** El menú para elegir juego y nivel, y los juegos que no se han podido cargar. */
-export function createMenu({ games, art, failures }: LoadedGames, { title, sayFor, notice, panel, artOf, packOf, onArt, mechanicsOf, onMechanics, beatenOf, free, onPlay }: MenuOptions): HTMLElement {
+export function createMenu({ games, art, failures }: LoadedGames, { title, sayFor, notice, panel, artOf, packOf, onArt, mechanicsOf, onMechanics, starsOf, free, onPlay }: MenuOptions): HTMLElement {
   const menu = element('div', 'menu');
   menu.append(element('h1', '', title));
   if (notice) {
@@ -55,9 +56,11 @@ export function createMenu({ games, art, failures }: LoadedGames, { title, sayFo
     applySkin(skinTarget(card), pack);
     card.replaceChildren(element('h2', '', game.name));
     if (game.description) card.append(element('p', '', game.description));
-    const beaten = beatenOf(game.id);
+    const best = starsOf(game.id);
+    const beaten = new Set(best.keys());
+    if (game.stars) card.append(starCount(starTotal(game, best), say));
     if (game.campaign) card.append(campaignHead(game, beaten, say, (levelId) => onPlay(game.id, levelId)));
-    for (const step of campaignSteps(game, beaten, free)) card.append(levelButton(step, say, () => onPlay(game.id, step.level.id)));
+    for (const step of campaignSteps(game, beaten, free)) card.append(levelButton(step, game.stars && best.has(step.level.id) ? { won: best.get(step.level.id)!, total: game.stars.length + 1 } : null, say, () => onPlay(game.id, step.level.id)));
     if (showsMechanics(game, free)) card.append(mechanicsPicker(game, pack, say, mechanicsOf(game.id), (change) => onMechanics(game.id, change)));
     const packs = art[game.id] ?? [];
     if (packs.length > 0) {
@@ -94,13 +97,18 @@ function campaignHead(game: GameDefinition, beaten: ReadonlySet<string>, say: Sa
   return button('menu-continue', () => onPlay(pending.id), say(started ? 'continueLevel' : 'startLevel', { level: pending.name }));
 }
 
-function levelButton({ level, state, after }: CampaignStep, say: Say, onPlay: () => void): HTMLElement {
+function levelButton({ level, state, after }: CampaignStep, stars: { won: number; total: number } | null, say: Say, onPlay: () => void): HTMLElement {
   const play = button(`menu-level menu-level-${state}`, onPlay);
   play.disabled = state === 'closed';
   const head = element('span', 'menu-level-head');
   head.append(element('strong', '', level.name));
   if (level.difficulty) head.append(element('span', 'menu-tag', level.difficulty));
-  if (state !== 'open') head.append(element('span', 'menu-state', state === 'beaten' ? `✓ ${say('beaten')}` : say('closed')));
+  // Las estrellas ya dicen que está superado.
+  if (stars) {
+    const row = starRow(stars, say);
+    row.classList.add('menu-state');
+    head.append(row);
+  } else if (state !== 'open') head.append(element('span', 'menu-state', state === 'beaten' ? `✓ ${say('beaten')}` : say('closed')));
   const waves = level.waves.length === 1 ? say('oneWave') : say('waves', { waves: level.waves.length });
   const about = after ? say('closedReason', { level: after.name }) : level.description;
   play.append(head, element('span', '', after ? about : about ? `${about} ${waves}.` : `${waves}.`));

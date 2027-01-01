@@ -24,6 +24,12 @@ export interface GameDefinition {
   enemies: Record<string, EnemyDef>;
   /** Los niveles se abren en orden, al superar el anterior. Sin este campo están todos abiertos. */
   campaign?: boolean;
+  /**
+   * Estrellas al ganar: una por superar el nivel y otra por cada límite
+   * alcanzado. Son partes de las vidas iniciales, de menor a mayor: `[0.5, 0.9]`.
+   * Sin este campo no hay estrellas.
+   */
+  stars?: number[];
   /** Con `false`, el menú no enseña la lista para encender y apagar mecánicas. */
   mechanicsMenu?: boolean;
   levels: LevelDef[];

@@ -4,6 +4,7 @@ import { bestCell, greedy, passive, playLevel } from '../../src/engine/core/bot'
 import { Game, STEP } from '../../src/engine/core/game';
 import type { AssembledGame } from '../../src/engine/core/levels';
 import { GameMap } from '../../src/engine/core/map';
+import { starResult } from '../../src/engine/core/stars';
 import type { GameDefinition } from '../../src/engine/core/types';
 import { validateArt, type ArtPack, type SpriteDef } from '../../src/engine/render/art';
 import { loaderOf } from './disk';
@@ -140,6 +141,11 @@ function almenas({ game, problems }: AssembledGame): void {
     it('es una campaña que va de básico a experto', () => {
       expect(def.campaign).toBe(true);
       expect(def.levels.map(({ difficulty }) => difficulty)).toEqual(['Básico', 'Fácil', 'Medio', 'Avanzado', 'Difícil', 'Experto']);
+    });
+
+    it('da tres estrellas con 18 vidas de 20 y dos con 10', () => {
+      const stars = (lives: number) => starResult(def.stars!, lives, def.rules.startingLives).won;
+      expect([1, 9, 10, 17, 18, 20].map(stars)).toEqual([1, 1, 2, 2, 3, 3]);
     });
 
     it('«Tierra de nadie» es automático: el mapa y las oleadas', () => {
