@@ -1,4 +1,5 @@
 import type { GameDefinition, LevelDef } from '../core/types';
+import { isObject } from '../core/validate';
 
 /** La campaña: qué niveles se han superado, cuáles se pueden jugar y cuál toca. */
 
@@ -15,35 +16,44 @@ const keyOf = (gameId: string): string => `tower-defense/progreso/${gameId}`;
  * que se cierra la página.
  */
 export class Progress {
-  private readonly beaten = new Map<string, Set<string>>();
+  private readonly best = new Map<string, Map<string, number>>();
 
   /** `open` puede lanzar: hay navegadores que prohíben hasta mirar el almacén. */
   constructor(private readonly open: () => ProgressStore) {}
 
   of(gameId: string): ReadonlySet<string> {
+    return new Set(this.starsOf(gameId).keys());
+  }
+
+  /** La mejor marca de cada nivel superado: una estrella como poco. */
+  starsOf(gameId: string): ReadonlyMap<string, number> {
     // Se relee cada vez: otra pestaña puede haber superado algo.
-    const all = new Set([...this.read(gameId), ...(this.beaten.get(gameId) ?? [])]);
-    this.beaten.set(gameId, all);
+    const all = this.read(gameId);
+    for (const [id, stars] of this.best.get(gameId) ?? []) all.set(id, Math.max(stars, all.get(id) ?? 0));
+    this.best.set(gameId, all);
     return all;
   }
 
-  win(gameId: string, levelId: string): void {
-    const all = new Set(this.of(gameId)).add(levelId);
-    this.beaten.set(gameId, all);
+  win(gameId: string, levelId: string, stars = 1): void {
+    const all = new Map(this.starsOf(gameId));
+    all.set(levelId, Math.max(stars, all.get(levelId) ?? 0));
+    this.best.set(gameId, all);
     try {
-      this.open().setItem(keyOf(gameId), JSON.stringify({ version: VERSION, beaten: [...all] }));
+      this.open().setItem(keyOf(gameId), JSON.stringify({ version: VERSION, beaten: [...all.keys()], stars: Object.fromEntries(all) }));
     } catch {
       // Sin sitio o sin permiso: queda en memoria.
     }
   }
 
-  private read(gameId: string): string[] {
+  private read(gameId: string): Map<string, number> {
     try {
-      const saved = JSON.parse(this.open().getItem(keyOf(gameId)) ?? 'null') as { version?: unknown; beaten?: unknown } | null;
-      if (saved?.version !== VERSION || !Array.isArray(saved.beaten)) return [];
-      return saved.beaten.filter((id): id is string => typeof id === 'string');
+      const saved = JSON.parse(this.open().getItem(keyOf(gameId)) ?? 'null') as { version?: unknown; beaten?: unknown; stars?: unknown } | null;
+      if (saved?.version !== VERSION || !Array.isArray(saved.beaten)) return new Map();
+      const stars = isObject(saved.stars) ? saved.stars : {};
+      const marked = (id: string): number => (Object.hasOwn(stars, id) && Number.isInteger(stars[id]) ? Math.max(1, Number(stars[id])) : 1);
+      return new Map(saved.beaten.filter((id): id is string => typeof id === 'string').map((id) => [id, marked(id)]));
     } catch {
-      return [];
+      return new Map();
     }
   }
 }
@@ -71,6 +81,12 @@ export const isOpen = (def: GameDefinition, beaten: ReadonlySet<string>, levelId
 /** El primero sin superar. Siempre está abierto. */
 export const pendingLevel = ({ levels }: GameDefinition, beaten: ReadonlySet<string>): LevelDef | undefined =>
   levels.find(({ id }) => !beaten.has(id));
+
+/** Las estrellas conseguidas en los niveles de un juego, y las que hay. */
+export function starTotal({ levels, stars = [] }: GameDefinition, best: ReadonlyMap<string, number>): { won: number; total: number } {
+  const each = stars.length + 1;
+  return { won: levels.reduce((sum, { id }) => sum + Math.min(each, best.get(id) ?? 0), 0), total: levels.length * each };
+}
 
 /** Qué viene después de ganar un nivel que ya está apuntado como superado. */
 export function afterWin(def: GameDefinition, beaten: ReadonlySet<string>, levelId: string): { next: LevelDef | undefined; complete: boolean } {

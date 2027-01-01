@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameDefinition } from '../../src/engine/core/types';
-import { afterWin, campaignSteps, isOpen, pendingLevel, Progress, type ProgressStore } from '../../src/engine/ui/progress';
+import { afterWin, campaignSteps, isOpen, pendingLevel, Progress, starTotal, type ProgressStore } from '../../src/engine/ui/progress';
 
 const game = (ids: string[], campaign = true): GameDefinition =>
   ({ id: 'juego', name: 'Juego', campaign, levels: ids.map((id) => ({ id, name: id.toUpperCase() })) }) as unknown as GameDefinition;
@@ -47,6 +47,15 @@ describe('la campaña', () => {
   });
 });
 
+describe('el total de estrellas', () => {
+  it('suma las de los niveles que hay, sin pasar del máximo de cada uno', () => {
+    const def = { ...abc, stars: [0.5, 0.9] };
+    expect(starTotal(def, new Map())).toEqual({ won: 0, total: 9 });
+    expect(starTotal(def, new Map([['a', 3], ['b', 1], ['viejo', 3]]))).toEqual({ won: 4, total: 9 });
+    expect(starTotal({ ...abc, stars: [1] }, new Map([['a', 3]]))).toEqual({ won: 2, total: 6 });
+  });
+});
+
 describe('el progreso guardado', () => {
   it('se recuerda al volver a abrir, y cada juego lleva el suyo', () => {
     const store = memoryStore();
@@ -64,6 +73,40 @@ describe('el progreso guardado', () => {
     two.win('juego', 'a');
     one.win('juego', 'b');
     expect([...new Progress(() => store).of('juego')].sort()).toEqual(['a', 'b']);
+  });
+
+  it('guarda la mejor marca de estrellas: repetir un nivel no la baja', () => {
+    const store = memoryStore();
+    const progress = new Progress(() => store);
+    progress.win('juego', 'a', 2);
+    progress.win('juego', 'a', 1);
+    progress.win('juego', 'b', 1);
+    progress.win('juego', 'b', 3);
+    expect([...new Progress(() => store).starsOf('juego')]).toEqual([['a', 2], ['b', 3]]);
+    expect([...new Progress(() => store).of('juego')]).toEqual(['a', 'b']);
+  });
+
+  it('dos pestañas se quedan con la mejor marca de las dos', () => {
+    const store = memoryStore();
+    const [one, two] = [new Progress(() => store), new Progress(() => store)];
+    one.win('juego', 'a', 1);
+    two.win('juego', 'a', 3);
+    one.win('juego', 'a', 2);
+    expect(one.starsOf('juego').get('a')).toBe(3);
+    expect(new Progress(() => store).starsOf('juego').get('a')).toBe(3);
+  });
+
+  it('lo superado antes de que hubiera estrellas se conserva y cuenta con una', () => {
+    const store = memoryStore({ 'tower-defense/progreso/juego': '{"version":1,"beaten":["a","b"]}' });
+    const progress = new Progress(() => store);
+    expect([...progress.starsOf('juego')]).toEqual([['a', 1], ['b', 1]]);
+    progress.win('juego', 'b', 2);
+    expect([...new Progress(() => store).starsOf('juego')]).toEqual([['a', 1], ['b', 2]]);
+  });
+
+  it.each(['7', '[]', '{"a":"3"}', '{"a":-2}', '{"a":1.5}', '{"otro":3}'])('si las estrellas guardadas son %s, queda una', (stars) => {
+    const saved = `{"version":1,"beaten":["a"],"stars":${stars}}`;
+    expect([...new Progress(() => memoryStore({ 'tower-defense/progreso/juego': saved })).starsOf('juego')]).toEqual([['a', 1]]);
   });
 
   it.each(['{', 'null', '[]', '7', '{"version":2,"beaten":["a"]}', '{"version":1}', '{"version":1,"beaten":"a"}'])('si lo guardado es %s, se empieza de cero', (saved) => {

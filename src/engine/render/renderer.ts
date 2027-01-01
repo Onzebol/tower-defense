@@ -39,6 +39,8 @@ export interface RenderOptions {
   range?: Point & { range: number };
   /** Torre que se está colocando. Sin `cell` solo se señalan las casillas libres. */
   placing?: { towerId: string; cell: Cell | null; valid: boolean };
+  /** Segundos desde que acabó la partida: su tiempo ya no corre, pero los efectos tienen que terminar. */
+  sinceEnd?: number;
 }
 
 /** Algo que se pinta de pie sobre el mapa, en el orden que toque. */
@@ -102,6 +104,7 @@ export class Renderer {
   /** Cuándo disparó cada torre por última vez. */
   private readonly firedAt = new WeakMap<Tower, number>();
   private effects: Running[] = [];
+  private sinceEnd = 0;
   /** Los textos ya pintados: repasar letras con borde en cada fotograma es caro. */
   private readonly labels = new Map<string, HTMLCanvasElement>();
   /** A qué altura va cada proyectil. Se guarda porque su objetivo puede morir antes. */
@@ -161,7 +164,8 @@ export class Renderer {
     this.labels.clear();
   }
 
-  render({ range, placing }: RenderOptions = {}): void {
+  render({ range, placing, sinceEnd = 0 }: RenderOptions = {}): void {
+    this.sinceEnd = sinceEnd;
     const { ctx, game, view } = this;
     if (!view || view.width === 0 || view.height === 0) return;
     this.background ??= this.paintBackground(view);
@@ -171,7 +175,7 @@ export class Renderer {
     const standing: Standing[] = [...this.scenery];
     for (const tower of game.towers) {
       const fired = this.firedAt.get(tower);
-      const shot = { since: fired === undefined ? undefined : game.time - fired, cooldown: tower.stats.cooldown };
+      const shot = { since: fired === undefined ? undefined : this.now - fired, cooldown: tower.stats.cooldown };
       standing.push({ x: tower.x, y: tower.y, paint: (at) => this.paintTower(at, tower.defId, this.aimOf(tower, view), shot, tower.level) });
     }
     const airborne: Standing[] = [];
@@ -187,9 +191,9 @@ export class Renderer {
       for (const item of drawOrder(layer, view)) item.paint(toScreen(view, item.x, item.y));
     }
 
-    for (const projectile of game.projectiles) this.paintProjectile(projectile, view);
-    // Al acabar, el tiempo se para: se quedarían a medias.
-    this.effects = game.finished ? [] : this.effects.filter(({ kind, start }) => progressOf(kind, start, game.time) !== null);
+    // Al acabar, los que van por el aire se quedarían colgados.
+    if (!game.finished) for (const projectile of game.projectiles) this.paintProjectile(projectile, view);
+    this.effects = this.effects.filter(({ kind, start }) => progressOf(kind, start, this.now) !== null);
     for (const effect of this.effects) {
       if (effect.kind === 'blast') this.paintBlast(effect, view);
       else if (effect.kind === 'beam') this.paintBeam(effect, view);
@@ -562,7 +566,7 @@ export class Renderer {
   /** Un destello en el cuerpo del enemigo, donde llega el proyectil. */
   private paintHit({ x, y, altitude, projectile, start, kind }: RunningOf<'hit'>, view: View): void {
     const { ctx, cell } = this;
-    const progress = progressOf(kind, start, this.game.time) ?? 1;
+    const progress = progressOf(kind, start, this.now) ?? 1;
     const own = projectileSprite(this.art.pack, projectile)?.hit;
     const at = toScreen(view, x, y);
     ctx.save();
@@ -598,7 +602,7 @@ export class Renderer {
     const from = toScreen(view, tower.x, tower.y);
     const to = toScreen(view, x, y);
     ctx.save();
-    ctx.globalAlpha = 1 - (progressOf(kind, start, this.game.time) ?? 1);
+    ctx.globalAlpha = 1 - (progressOf(kind, start, this.now) ?? 1);
     ctx.beginPath();
     ctx.moveTo(from.x + offset.x * cell, from.y + offset.y * cell);
     ctx.lineTo(to.x, to.y - (altitude + BODY) * cell);
@@ -616,7 +620,7 @@ export class Renderer {
   private paintLabel({ x, y, kind, amount, start, altitude, above }: RunningOf<'kill' | 'leak'>, view: View): void {
     const { ctx, cell } = this;
     const { size, least, rise } = LABEL[kind];
-    const progress = progressOf(kind, start, this.game.time) ?? 1;
+    const progress = progressOf(kind, start, this.now) ?? 1;
     const label = this.label(kind, amount, Math.round(Math.max(size * cell, least * view.density)));
     const at = toScreen(view, x, y);
     const left = Math.min(Math.max(at.x - label.width / 2, 0), view.width - label.width);
@@ -659,7 +663,7 @@ export class Renderer {
 
   /** Ocupa justo el área a la que daña. */
   private paintBlast({ kind, x, y, altitude, radius, start, projectile }: RunningOf<'blast'>, view: View): void {
-    const since = this.game.time - start;
+    const since = this.now - start;
     const sprite = projectileSprite(this.art.pack, projectile)?.blast;
     const step = blastFrame(sprite ?? {}, since);
     if (step === null) return;
@@ -672,7 +676,7 @@ export class Renderer {
       this.ctx.restore();
       return;
     }
-    const progress = progressOf(kind, start, this.game.time) ?? 1;
+    const progress = progressOf(kind, start, this.now) ?? 1;
     onFloor(this.ctx, view, (floor) => {
       const at = toScreen(floor, x, y);
       this.circle({ x: at.x, y: at.y - altitude * floor.cell }, radius * floor.cell * (0.3 + 0.7 * progress));
@@ -759,6 +763,11 @@ export class Renderer {
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
     ctx.stroke();
     ctx.restore();
+  }
+
+  /** El tiempo de los efectos: el de la partida, que al acabar sigue un poco. */
+  private get now(): number {
+    return this.game.time + this.sinceEnd;
   }
 
   private get cell(): number {

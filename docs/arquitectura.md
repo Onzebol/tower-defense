@@ -106,7 +106,7 @@ El fichero lleva lo mismo que un nivel escrito dentro, y su `id` es su nombre. `
 
 ### Campaña
 
-Con `campaign: true`, un nivel está abierto si es el primero, si se ha superado el anterior o si ya se superó él. `src/engine/ui/progress.ts` guarda en `localStorage`, por juego y con versión, los ids superados y no por qué número se va: así se pueden añadir o reordenar niveles sin estropear lo guardado. Manda lo que hay en memoria: si el navegador no deja guardar, se avanza igual hasta cerrar la página. `difficulty` es el texto que se enseña en cada nivel. `&libre` abre todos, y `&medir` también, sin apuntar nada.
+Con `campaign: true`, un nivel está abierto si es el primero, si se ha superado el anterior o si ya se superó él. `src/engine/ui/progress.ts` guarda en `localStorage`, por juego y con versión, los ids superados y no por qué número se va: así se pueden añadir o reordenar niveles sin estropear lo guardado. Manda lo que hay en memoria: si el navegador no deja guardar, se avanza igual hasta cerrar la página. `difficulty` es el texto que se enseña en cada nivel. Junto a los ids va la mejor marca de estrellas de cada uno (`stars` en `game.json`, calculada en `src/engine/core/stars.ts`); a lo guardado antes de que las hubiera le cuenta una. `&libre` abre todos, y `&medir` también, sin apuntar nada.
 
 ### Mecánicas cambiadas desde el menú
 

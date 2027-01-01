@@ -86,6 +86,10 @@ export const STRINGS = {
   refusedMoney: 'No tienes dinero suficiente.',
   oneWave: '1 oleada',
   waves: '{waves} oleadas',
+  /** Las estrellas: lo que leen los lectores de pantalla, y cómo conseguir la siguiente. */
+  starsWon: '{won} de {total} estrellas',
+  starsNext: 'Con {lives} te llevas {stars} estrellas.',
+  starsTotal: '{won} de {total}',
   /** La campaña: el botón del nivel que toca y el estado de cada uno. */
   startLevel: 'Empezar: {level}',
   continueLevel: 'Continuar: {level}',

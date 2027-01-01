@@ -1,7 +1,9 @@
 import { formatNumber } from '../core/format';
 import type { Game, StatLine, Tower } from '../core/game';
+import type { StarResult } from '../core/stars';
 import type { Cell } from '../core/types';
 import type { IconDef, LoadedArt } from '../render/art';
+import { END_DELAY } from '../render/effects';
 import { Renderer, type RenderOptions } from '../render/renderer';
 import { colorFor, initial } from '../render/shapes';
 import { cellAt, toScreen } from '../render/view';
@@ -11,6 +13,7 @@ import { button, element, setText } from './dom';
 import { buildBar, buildInfo, endScreen, refusalText, towerPanel, waveButton, wavePanel, type WaveButton } from './hud';
 import { IDLE, interact, type Interaction, type UserInput } from './interaction';
 import { layoutFor, SIDES, type Layout } from './layout';
+import { starHint, starRow } from './stars';
 import { statSpans, TowerCard } from './towerCard';
 import { WaveCard } from './waveCard';
 import './playScreen.css';
@@ -28,6 +31,8 @@ export interface PlayScreenOptions {
 }
 
 export interface WinOffer {
+  /** La valoración, si el juego la tiene. */
+  stars?: StarResult | undefined;
   /** Qué viene ahora, en una frase. */
   text?: string | undefined;
   /** Ir al siguiente nivel, si lo hay. */
@@ -90,7 +95,9 @@ export class PlayScreen {
   private messageTimer = 0;
   /** Lo último que se ha pintado en `waveContent`. */
   private shownWave = '';
-  private ended = false;
+  /** El final: cuándo ha sido, en milisegundos del reloj, y lo que se ofrece después. */
+  private ending: { at: number; offer: WinOffer } | null = null;
+  private endShown = false;
 
   constructor(
     container: HTMLElement,
@@ -197,8 +204,8 @@ export class PlayScreen {
 
     this.placeConfirm();
     this.placeCard();
-    this.showEnd();
-    this.renderer.render(this.marks());
+    const sinceEnd = this.updateEnd();
+    this.renderer.render({ ...this.marks(), sinceEnd });
   }
 
   destroy(): void {
@@ -461,13 +468,26 @@ export class PlayScreen {
     confirmBox.style.transform = `translate(${Math.round(left)}px, ${Math.round(y)}px)`;
   }
 
-  private showEnd(): void {
+  /** Segundos desde que acabó la partida. Pasado un momento, sale la ventana que dice cómo. */
+  private updateEnd(): number {
+    if (!this.game.finished) return 0;
+    if (!this.ending) {
+      // La victoria se apunta ya: se puede salir antes de que salga la ventana.
+      this.ending = { at: performance.now(), offer: (this.game.phase === 'won' && this.options.onWin?.()) || {} };
+      this.say('');
+    }
+    const since = (performance.now() - this.ending.at) / 1000;
+    if (since >= END_DELAY && !this.endShown) {
+      this.endShown = true;
+      this.showEnd(this.ending.offer);
+    }
+    return since;
+  }
+
+  private showEnd({ stars, text, onNext }: WinOffer): void {
     const { say } = this.options;
     const end = endScreen(this.game, say);
-    if (!end || this.ended) return;
-    this.ended = true;
-    this.say('');
-    const { text, onNext } = (this.game.phase === 'won' && this.options.onWin?.()) || {};
+    if (!end) return;
     const retry = button(onNext ? 'play-button' : 'play-button play-launch', () => this.options.onRetry(), say('retry'));
     const main = onNext ? button('play-button play-launch', onNext, say('nextLevel')) : retry;
     const actions = element('div', 'play-end-actions');
@@ -477,7 +497,10 @@ export class PlayScreen {
     const box = element('div', 'play-end-box');
     box.role = 'dialog';
     box.ariaLabel = end.title;
-    box.append(title, element('p', '', end.detail));
+    box.append(title);
+    if (stars) box.append(starRow(stars, say));
+    box.append(element('p', '', end.detail));
+    if (stars?.next) box.append(element('p', '', starHint(stars.next, say)));
     if (text) box.append(element('p', '', text));
     box.append(actions);
     // Lo de detrás deja de responder, también al teclado.

@@ -2,6 +2,7 @@ import appJson from '../app.json';
 import { Game, STEP } from './engine/core/game';
 import { CATALOG, mechanicsCheck, type MechanicSettings } from './engine/core/mechanics';
 import type { GameDefinition } from './engine/core/types';
+import { starResult } from './engine/core/stars';
 import { validateGame } from './engine/core/validate';
 import { fetchImage, loadArt, loadPack, SHAPES_PACK, type ArtPack, type LoadedArt } from './engine/render/art';
 import { chooseArt } from './engine/render/look';
@@ -91,7 +92,7 @@ async function route(): Promise<void> {
     onArt: (gameId, art) => chosenArt.set(gameId, art),
     mechanicsOf: (gameId) => chosenMechanics.get(gameId) ?? { on: [], off: [] },
     onMechanics: (gameId, change) => chosenMechanics.set(gameId, change),
-    beatenOf: (gameId) => progress.of(gameId),
+    starsOf: (gameId) => progress.starsOf(gameId),
     free: params.free,
     onPlay: goToLevel,
   });
@@ -106,14 +107,16 @@ function goToLevel(gameId: string, levelId: string): void {
 }
 
 /** Apunta la victoria y dice qué viene después. Con las mecánicas cambiadas, una campaña no avanza. */
-function win(def: GameDefinition, levelId: string, say: Say, trial: boolean): WinOffer {
+function win(def: GameDefinition, game: Game, say: Say, trial: boolean): WinOffer {
+  const levelId = game.level.id;
   if (def.campaign && trial) return { text: say('trialWon') };
-  if (def.campaign) progress.win(def.id, levelId);
+  const stars = def.stars && !trial ? starResult(def.stars, game.lives, game.def.rules.startingLives) : undefined;
+  if (def.campaign || stars) progress.win(def.id, levelId, stars?.won);
   const { next, complete } = afterWin(def, progress.of(def.id), levelId);
-  if (!next) return complete ? { text: say('campaignDone') } : {};
+  if (!next) return { stars, ...(complete && { text: say('campaignDone') }) };
   const { name: level, difficulty } = next;
   const text = difficulty ? say('nextUpDifficulty', { level, difficulty: difficulty.toLowerCase() }) : say('nextUp', { level });
-  return { text, onNext: () => goToLevel(def.id, next.id) };
+  return { stars, text, onNext: () => goToLevel(def.id, next.id) };
 }
 
 let packLoads: Promise<Map<string, ArtPack>> | null = null;
@@ -166,7 +169,7 @@ function play(def: GameDefinition, levelId: string, art: LoadedArt, say: Say, { 
     say,
     notice,
     onRetry: () => void route(),
-    onWin: measuring ? undefined : () => win(def, levelId, say, overrides !== undefined),
+    onWin: measuring ? undefined : () => win(def, game, say, overrides !== undefined),
     onMenu: () => goTo(location.pathname + (parseParams(location.search).free ? '?libre' : '')),
   });
   const measure = measuring ? startMeasure(game) : null;

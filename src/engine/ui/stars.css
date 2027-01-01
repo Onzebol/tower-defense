@@ -1,0 +1,23 @@
+.stars {
+  color: var(--highlight);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.stars-missing {
+  color: var(--border);
+}
+
+.menu .stars-count {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.menu-level .stars {
+  font-size: 1.15em;
+}
+
+.play-end-box > .stars {
+  font-size: 2.6em;
+  line-height: 1;
+}
