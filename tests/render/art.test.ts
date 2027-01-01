@@ -88,7 +88,7 @@ describe('validateArt: efectos', () => {
   const problems = (part: object) => validateArt({ id: 'p', name: 'P', ...part }, game).map(({ level, where }) => [level, where]);
 
   it('un color por efecto, o `false` para quitarlo', () => {
-    expect(problems({ effects: { hit: '#fff', beam: false, kill: '#fd4', leak: false } })).toEqual([]);
+    expect(problems({ effects: { hit: '#fff', beam: false, kill: '#fd4', leak: false, incoming: '#f00' } })).toEqual([]);
     expect(problems({ effects: { hit: true, kill: 3 } })).toEqual([['error', 'effects.hit'], ['error', 'effects.kill']]);
     expect(problems({ effects: { humo: '#fff' } })).toEqual([['note', 'effects.humo']]);
     expect(problems({ effects: 'no' })).toEqual([['error', 'effects']]);
