@@ -44,6 +44,14 @@ function almenas({ game, problems }: AssembledGame): void {
     }
   });
 
+  it('el señor de la guerra es el único jefe, y solo sale en la última oleada de la campaña', () => {
+    const { levels, enemies } = load();
+    expect([...new Game(load(), 'camino-real').bosses!]).toEqual(['senor']);
+    expect(enemies.senor!.boss).toBe(true);
+    const withBoss = levels.flatMap(({ id, waves }) => waves.flatMap(({ groups }, i) => (groups.some(({ enemy }) => enemy === 'senor') ? [`${id} ${i + 1}/${waves.length}`] : [])));
+    expect(withBoss).toEqual(['camino-real 9/9']);
+  });
+
   it('en «Almenas», el paquete «dibujos» tiene todas las torres y la meta', () => {
     const pack = loadPack('almenas', 'dibujos');
     expect(Object.keys(pack.towers ?? {}).sort()).toEqual(Object.keys(load().towers).sort());

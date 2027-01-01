@@ -47,6 +47,12 @@ export const STRINGS = {
   targetAir: 'aire',
   targetBoth: 'todos',
   flies: 'Vuela',
+  /** Los jefes: en su ficha, en la oleada que viene, los avisos y su barra de vida. */
+  boss: 'Jefe',
+  bossWave: '¡Jefe!',
+  bossAhead: 'Ahora viene un jefe: {name}.',
+  bossArrives: '¡Entra el jefe: {name}!',
+  bossHealth: 'Vida de {name}',
   /** Con el modo detrás: «Dispara al más fuerte». */
   targetMode: 'Dispara al',
   targetFirst: 'primero',
